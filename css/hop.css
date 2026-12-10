@@ -171,3 +171,4 @@ input, select, textarea {
 .texte-long h2 { font-size: 20px; margin-top: 26px; }
 .texte-long li { margin: 4px 0; }
 .zone-enfants { margin-bottom: 18px; }
+.details-erreur { white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 10px; max-height: 240px; overflow: auto; }

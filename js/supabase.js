@@ -14,6 +14,8 @@ let client = null;
 /** Attend que le script supabase-js (attribut defer) soit chargé. */
 function attendreBibliotheque() {
   if (globalThis.supabase?.createClient) return Promise.resolve();
+  // Page déjà chargée et bibliothèque absente (CDN injoignable) : inutile d'attendre.
+  if (document.readyState !== 'loading') return Promise.reject(new Error('supabase-js indisponible (hors connexion ?)'));
   return new Promise((ok, ko) => {
     window.addEventListener('DOMContentLoaded', () => {
       globalThis.supabase?.createClient ? ok() : ko(new Error('supabase-js indisponible (hors connexion ?)'));

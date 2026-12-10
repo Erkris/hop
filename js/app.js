@@ -122,7 +122,9 @@ async function router() {
 window.addEventListener('hashchange', router);
 
 // Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
-verifierSession().finally(() => {
+// Au plus 6 secondes d'attente : l'appli s'affiche même si le réseau ne répond pas.
+const delai = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+Promise.race([verifierSession(), delai(6000)]).catch(() => {}).finally(() => {
   // Lien d'e-mail : écran « Choisissez votre mot de passe » (session déjà ouverte).
   if (arrivee) history.replaceState(null, '', arrivee);
   router();
