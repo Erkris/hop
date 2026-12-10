@@ -12,6 +12,8 @@ export const METHODES = {
   exercices: 'Exemple résolu, puis à toi',
   ordre: 'Remettre en ordre, puis appliquer',
   figure: 'Comprendre avant de répondre',
+  conjugaison: 'Exemple résolu, puis à toi',
+  experience: 'Exemple résolu, puis à toi',
   bilan: 'Bilan et conseils',
 };
 

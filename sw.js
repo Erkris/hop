@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v5';
+const VERSION = 'hop-v6';
 
 const COQUILLE = [
   './',
@@ -31,6 +31,8 @@ const COQUILLE = [
   './js/couloirs/bilan.js',
   './js/couloirs/cartes.js',
   './js/couloirs/commun.js',
+  './js/couloirs/conjugaison.js',
+  './js/couloirs/experience.js',
   './js/couloirs/exercices.js',
   './js/couloirs/figure.js',
   './js/couloirs/ordre.js',
@@ -38,12 +40,14 @@ const COQUILLE = [
   './js/fonctions.js',
   './js/envois/photos.js',
   './js/formule.js',
+  './js/conjugaison.js',
   './js/gabarits.js',
   './js/progression/leitner.js',
   './js/progression/locale.js',
   './js/progression/sync.js',
   './js/supabase.js',
   './js/util/dom.js',
+  './js/util/svg-propre.js',
   './js/vues/accueil.js',
   './js/vues/cadre.js',
   './js/vues/chapitre.js',
