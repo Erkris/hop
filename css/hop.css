@@ -148,3 +148,26 @@ input, select, textarea {
 .chapitre .titre { font-weight: 600; font-size: 18px; }
 .chapitre progress { width: 100%; height: 10px; accent-color: var(--tar); }
 .scores-couloirs { margin: 0; padding-left: 20px; font-size: 14px; }
+
+/* --- Espace parent ---------------------------------------------------------- */
+.btn.danger { border-color: var(--ko); color: var(--ko); }
+.btn.petit { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.enfant h2 { margin: 0 0 4px; font-size: 22px; }
+.enfant .row { margin-top: 12px; }
+.enfant form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.identifiants {
+  display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0;
+  padding: 12px 14px; border-radius: 12px; background: var(--okb);
+}
+.identifiants dt { font-weight: 600; }
+.identifiants dd { margin: 0; font: 600 20px ui-monospace, Menlo, monospace; letter-spacing: 1px; }
+.case { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.case input { width: 24px; min-height: 24px; flex: none; margin-top: 2px; accent-color: var(--tar); }
+.champ-code { display: flex; gap: 8px; }
+.champ-code input { flex: 1; }
+
+/* --- Page de confidentialité --------------------------------------------- */
+.texte-long { max-width: 720px; }
+.texte-long h2 { font-size: 20px; margin-top: 26px; }
+.texte-long li { margin: 4px 0; }
+.zone-enfants { margin-bottom: 18px; }

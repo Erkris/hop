@@ -28,4 +28,6 @@ export const CONFIG = Object.freeze({
   enLocal,
   // Domaine technique des comptes élèves (e-mails non distribuables)
   domaineEleves: 'eleves.hop.local',
+  // Adresse de contact affichée sur la page Confidentialité
+  contact: 'hop@rubs.ovh',
 });

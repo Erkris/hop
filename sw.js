@@ -6,11 +6,11 @@
 // - supabase-js (CDN, version fixée donc immuable) : cache d'abord.
 // - API Supabase : JAMAIS mise en cache ici (données personnelles, jetons).
 //   Les contenus et la progression hors connexion sont gérés par l'appli
-//   elle-même (IndexedDB), étape 3.
+//   elle-même (localStorage).
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v3';
+const VERSION = 'hop-v4';
 
 const COQUILLE = [
   './',
@@ -34,6 +34,7 @@ const COQUILLE = [
   './js/couloirs/figure.js',
   './js/couloirs/ordre.js',
   './js/couloirs/qcm.js',
+  './js/fonctions.js',
   './js/formule.js',
   './js/gabarits.js',
   './js/progression/leitner.js',
@@ -44,10 +45,13 @@ const COQUILLE = [
   './js/vues/accueil.js',
   './js/vues/cadre.js',
   './js/vues/chapitre.js',
+  './js/vues/confidentialite.js',
   './js/vues/connexion.js',
+  './js/vues/lien.js',
   './js/vues/matieres.js',
   './js/vues/moi.js',
   './js/vues/mon-bilan.js',
+  './js/vues/parent.js',
   './contenus/6e/physique-chimie/vitesse.json',
 ];
 

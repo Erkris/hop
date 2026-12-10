@@ -9,9 +9,12 @@ import { ProgressionLocale } from '../progression/locale.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
 
-/** Progression d'un chapitre : cartes sues (boîte 3 ou plus), à revoir, meilleurs scores. */
-export function resumeChapitre(contenu) {
-  const prog = new ProgressionLocale(contenu.id);
+/**
+ * Progression d'un chapitre : cartes sues (boîte 3 ou plus), à revoir, meilleurs scores.
+ * prog : la progression de l'élève sur cet appareil, ou celle lue en base
+ * pour le bilan vu par un parent (mêmes méthodes etatsCartes et couloir).
+ */
+export function resumeChapitre(contenu, prog = new ProgressionLocale(contenu.id)) {
   const etats = prog.etatsCartes();
   const cartes = contenu.donnees.couloirs.filter((c) => c.type === 'cartes').flatMap((c) => c.cartes);
   const sues = cartes.filter((c) => (etats[c.id]?.boite ?? 1) >= 3).length;

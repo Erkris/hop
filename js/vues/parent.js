@@ -1,0 +1,289 @@
+// =============================================================================
+// Hop · espace parent
+// - Mes enfants : ajouter un enfant (pseudo, classe, code), changer son code
+//   ou sa classe, supprimer son compte.
+// - Bilan d'un enfant : sa progression, lue en base (lecture seule).
+// Les lectures passent par la RLS (un parent ne voit que ses enfants) ; les
+// modifications passent par les fonctions serveur creer-eleve et gerer-eleve.
+// =============================================================================
+
+import { h, riche, remplacer } from '../util/dom.js';
+import { sb } from '../supabase.js';
+import { appeler } from '../fonctions.js';
+import { listerContenus, chargerContenu } from '../contenu/charger.js';
+import { resumeChapitre } from './matieres.js';
+import { cadre } from './cadre.js';
+
+const PSEUDO = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+
+/** Code à 6 chiffres tiré au hasard (générateur cryptographique). */
+function codeAuHasard() {
+  return String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+}
+
+/** Vérifie un code ou mot de passe d'élève (mêmes règles que le serveur). */
+function verifierCode(v) {
+  if (/^\d{6}$/.test(v) || (v.length >= 8 && v.length <= 72)) return null;
+  return 'Choisissez un code de 6 chiffres ou un mot de passe d\'au moins 8 caractères.';
+}
+
+const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+
+/** Message de retour (ok / ko) d'un formulaire. */
+function retour(fb, ok, texte) {
+  fb.className = `fb ${ok ? 'ok' : 'ko'}`;
+  remplacer(fb, texte);
+}
+
+/** Bloc qui affiche les identifiants à transmettre à l'enfant. */
+function identifiants(pseudo, code) {
+  return h('dl', { class: 'identifiants' },
+    h('dt', {}, 'Pseudo'), h('dd', {}, pseudo),
+    h('dt', {}, 'Code'), h('dd', {}, code));
+}
+
+/** Champ code avec bouton « Nouveau code » (pré-rempli au hasard). */
+function champCode(id) {
+  const input = h('input', {
+    id, value: codeAuHasard(), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', required: true,
+  });
+  return {
+    input,
+    el: h('div', { class: 'champ-code' }, input,
+      h('button', { class: 'btn petit', type: 'button', onclick: () => { input.value = codeAuHasard(); } }, 'Autre')),
+  };
+}
+
+// --- Mes enfants -------------------------------------------------------------
+
+export async function vueParent(profil) {
+  const liste = h('div', { class: 'liste-chapitres' });
+  const zone = h('div', { class: 'zone-enfants' }, liste);
+
+  async function rafraichir() {
+    if (!navigator.onLine) {
+      remplacer(liste, h('p', { class: 'card' }, 'Pas de connexion internet : l\'espace parent a besoin du réseau.'));
+      return;
+    }
+    const client = await sb();
+    const [enfants, activite] = await Promise.all([
+      client.from('profils').select('id, pseudo, classe, cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
+      client.from('progression_couloirs').select('eleve_id, dernier_passage').order('dernier_passage', { ascending: false }).limit(500),
+    ]);
+    if (enfants.error) {
+      remplacer(liste, h('p', { class: 'card erreur' }, 'Impossible de charger vos enfants. Réessayez dans un instant.'));
+      return;
+    }
+    const dernier = {};
+    for (const a of activite.data ?? []) dernier[a.eleve_id] ??= a.dernier_passage;
+    remplacer(liste, enfants.data.length
+      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir))
+      : h('p', { class: 'card' }, 'Aucun compte enfant pour l\'instant. Créez-le ci-dessous : votre enfant pourra se connecter tout de suite.'));
+  }
+
+  await rafraichir();
+
+  return cadre(profil, '#/parent',
+    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
+      h('h1', {}, 'Mes enfants'),
+      h('p', {}, 'Créez le compte de votre enfant, suivez ses révisions, changez son code s\'il l\'oublie.'))),
+    h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
+      zone,
+      formulaireAjout(rafraichir),
+      h('p', { class: 'small' },
+        'Hop ne garde de votre enfant que son pseudo et sa classe. ',
+        h('a', { href: '#/confidentialite' }, 'En savoir plus'), '.'))),
+  );
+}
+
+/** Carte d'un enfant, avec ses actions. */
+function carteEnfant(enfant, dernierPassage, rafraichir) {
+  const fb = h('div', { class: 'fb', role: 'alert' });
+  const zoneForm = h('div', {});
+
+  const ouvrir = (form) => { remplacer(zoneForm, form); fb.className = 'fb'; form.querySelector('input')?.focus(); };
+  const fermer = () => remplacer(zoneForm);
+
+  // Changer le code
+  const formCode = () => {
+    const { input, el } = champCode(`code-${enfant.id}`);
+    const bouton = h('button', { class: 'btn p petit', type: 'submit' }, 'Enregistrer');
+    return h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        const err = verifierCode(input.value);
+        if (err) return retour(fb, false, err);
+        bouton.disabled = true;
+        try {
+          await appeler('gerer-eleve', { action: 'code', eleve_id: enfant.id, motDePasse: input.value });
+          fermer();
+          retour(fb, true, ['Nouveau code enregistré. À transmettre à votre enfant :', identifiants(enfant.pseudo, input.value)]);
+        } catch (er) { retour(fb, false, er.message); bouton.disabled = false; }
+      },
+    },
+    h('label', { for: `code-${enfant.id}` }, 'Nouveau code (6 chiffres) ou mot de passe'), el,
+    h('div', { class: 'row' }, bouton, h('button', { class: 'btn petit', type: 'button', onclick: fermer }, 'Annuler')));
+  };
+
+  // Changer la classe
+  const formClasse = () => {
+    const input = h('input', { id: `classe-${enfant.id}`, value: enfant.classe ?? '', maxlength: 20, required: true });
+    const bouton = h('button', { class: 'btn p petit', type: 'submit' }, 'Enregistrer');
+    return h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        bouton.disabled = true;
+        try {
+          await appeler('gerer-eleve', { action: 'classe', eleve_id: enfant.id, classe: input.value });
+          await rafraichir();
+        } catch (er) { retour(fb, false, er.message); bouton.disabled = false; }
+      },
+    },
+    h('label', { for: `classe-${enfant.id}` }, 'Classe'), input,
+    h('div', { class: 'row' }, bouton, h('button', { class: 'btn petit', type: 'button', onclick: fermer }, 'Annuler')));
+  };
+
+  const supprimer = async (e) => {
+    if (!confirm(`Supprimer le compte « ${enfant.pseudo} » ? Sa progression et ses envois seront effacés définitivement.`)) return;
+    e.target.disabled = true;
+    try {
+      await appeler('gerer-eleve', { action: 'supprimer', eleve_id: enfant.id });
+      await rafraichir();
+    } catch (er) { retour(fb, false, er.message); e.target.disabled = false; }
+  };
+
+  return h('article', { class: 'card enfant' },
+    h('h2', {}, enfant.pseudo),
+    h('p', { class: 'small' }, [
+      enfant.classe,
+      dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
+    ].filter(Boolean).join(' · ')),
+    h('div', { class: 'row' },
+      h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
+      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
+      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe'),
+      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
+    zoneForm,
+    fb,
+  );
+}
+
+/** Formulaire « Ajouter un enfant ». */
+function formulaireAjout(rafraichir) {
+  const pseudo = h('input', {
+    id: 'pseudo', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
+    maxlength: 20, placeholder: 'ex. eclair-du-36', required: true,
+  });
+  const classe = h('input', { id: 'classe', value: '6e', maxlength: 20, required: true });
+  const { input: code, el: elCode } = champCode('code');
+  const accord = h('input', { id: 'accord', type: 'checkbox', required: true });
+  const fb = h('div', { class: 'fb', role: 'alert' });
+  const bouton = h('button', { class: 'btn p', type: 'submit' }, 'Créer le compte');
+
+  const form = h('form', {
+    class: 'card',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      const p = pseudo.value.trim().toLowerCase();
+      if (!PSEUDO.test(p)) return retour(fb, false, 'Pseudo : 3 à 20 caractères, lettres minuscules sans accent, chiffres, point ou tiret, sans espace.');
+      const err = verifierCode(code.value);
+      if (err) return retour(fb, false, err);
+      if (!accord.checked) return retour(fb, false, 'Cochez la case d\'accord parental pour continuer.');
+      bouton.disabled = true;
+      try {
+        const r = await appeler('creer-eleve', { pseudo: p, classe: classe.value, motDePasse: code.value, consentement: true });
+        retour(fb, true, [
+          `Compte créé ! Votre enfant peut se connecter sur hop.rubs.ovh avec :`,
+          identifiants(r.pseudo, code.value),
+          'Notez-les : le code ne sera plus affiché (vous pourrez toujours le changer).',
+        ]);
+        pseudo.value = '';
+        code.value = codeAuHasard();
+        accord.checked = false;
+        await rafraichir();
+      } catch (er) {
+        retour(fb, false, er.message);
+      } finally {
+        bouton.disabled = false;
+      }
+    },
+  },
+  h('h2', {}, 'Ajouter un enfant'),
+  h('label', { for: 'pseudo' }, 'Pseudo'),
+  pseudo,
+  h('p', { class: 'small' }, 'Pas de nom ni de prénom : un surnom que votre enfant retiendra.'),
+  h('label', { for: 'classe' }, 'Classe'),
+  classe,
+  h('label', { for: 'code' }, 'Code de connexion (6 chiffres) ou mot de passe'),
+  elCode,
+  h('label', { class: 'case', for: 'accord' }, accord,
+    h('span', {}, 'Je suis le parent ou le responsable légal de cet enfant et j\'accepte la création de son compte, conformément à la ',
+      h('a', { href: '#/confidentialite' }, 'politique de confidentialité'), '.')),
+  fb,
+  h('div', { class: 'row' }, bouton));
+  return form;
+}
+
+// --- Bilan d'un enfant (lecture seule) ---------------------------------------------
+
+/** Progression lue en base, présentée comme celle de l'appareil (pour resumeChapitre). */
+function progressionLue(cartes, couloirs, contenuId) {
+  const etats = {};
+  for (const c of cartes) if (c.contenu_id === contenuId) etats[c.carte_id] = c;
+  const stats = {};
+  for (const c of couloirs) if (c.contenu_id === contenuId) stats[c.couloir_id] = c;
+  return { etatsCartes: () => etats, couloir: (id) => stats[id] ?? null };
+}
+
+export async function vueBilanEnfant(profil, eleveId) {
+  if (!navigator.onLine) throw new Error('Pas de connexion internet : le bilan de votre enfant a besoin du réseau.');
+  const client = await sb();
+  const [enfant, cartes, couloirs, liste] = await Promise.all([
+    client.from('profils').select('id, pseudo, classe').eq('id', eleveId).eq('parent_id', profil.id).maybeSingle(),
+    client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision').eq('eleve_id', eleveId),
+    client.from('progression_couloirs').select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage').eq('eleve_id', eleveId),
+    listerContenus(),
+  ]);
+  if (!enfant.data) throw new Error('Cet enfant n\'est pas rattaché à votre compte.');
+  if (cartes.error || couloirs.error) throw new Error('Impossible de charger le bilan. Réessayez dans un instant.');
+
+  const blocs = [];
+  const conseils = new Set();
+  let totalARevoir = 0;
+  for (const ch of liste) {
+    let contenu;
+    try { contenu = await chargerContenu(ch.id); } catch { continue; }
+    const r = resumeChapitre(contenu, progressionLue(cartes.data, couloirs.data, ch.id));
+    if (!r.commence) continue;
+    totalARevoir += r.aRevoir;
+    const erreurs = new Set(r.scores.flatMap((s) => Object.keys(s.stats?.erreurs ?? {})));
+    contenu.donnees.couloirs.filter((c) => c.type === 'bilan').flatMap((c) => c.conseils)
+      .filter((k) => k.si_erreur && erreurs.has(k.si_erreur)).forEach((k) => conseils.add(k.texte));
+    const pourcent = r.cartes ? Math.round((100 * r.sues) / r.cartes) : 0;
+
+    blocs.push(h('div', { class: 'card chapitre' },
+      h('span', { class: 'titre' }, ch.titre),
+      h('span', { class: 'jauge', role: 'img', 'aria-label': `${r.sues} cartes sues sur ${r.cartes}` }, h('progress', { max: 100, value: pourcent })),
+      h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
+      h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},
+        `${s.couloir.titre} : `,
+        h('strong', {}, `${s.stats.reussites} bonnes réponses sur ${s.stats.tentatives}`),
+        s.stats.meilleur_score ? ` (meilleure séance ${s.stats.meilleur_score} %)` : '',
+        s.stats.dernier_passage ? ` · le ${dateCourte(s.stats.dernier_passage)}` : ''))),
+    ));
+  }
+
+  const e = enfant.data;
+  return cadre(profil, '#/parent',
+    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
+      h('p', { class: 'fil' }, h('a', { href: '#/parent' }, '← Mes enfants')),
+      h('h1', {}, `Bilan de ${e.pseudo}`),
+      h('p', {}, blocs.length
+        ? `${totalARevoir} carte${totalARevoir > 1 ? 's' : ''} à revoir aujourd'hui.`
+        : 'Pas encore de révision enregistrée.'))),
+    h('div', { class: 'band' }, h('div', { class: 'wrap' },
+      blocs.length ? h('div', { class: 'liste-chapitres' }, blocs) : h('p', { class: 'card' }, `Dès que ${e.pseudo} aura révisé un chapitre (connecté à internet), son bilan apparaîtra ici.`),
+      conseils.size ? [h('h3', {}, 'Points à retravailler'), h('ul', { class: 'tips' }, [...conseils].map((t) => h('li', {}, riche(t))))] : null,
+      h('p', { class: 'small' }, 'Les révisions faites sans réseau apparaissent ici dès que le téléphone de votre enfant se reconnecte.'))),
+  );
+}
