@@ -1,14 +1,15 @@
 // =============================================================================
 // Hop · outil d'administration en ligne de commande (sans dépendance)
 // -----------------------------------------------------------------------------
-// En attendant l'espace admin (étape 6) : importer un contenu, créer des
-// comptes de test. La clé « secret » est récupérée à l'exécution et n'est
+// En attendant l'espace admin (étape 6) : importer un contenu, inviter un
+// parent, créer des comptes de test. La clé « secret » est récupérée à l'exécution et n'est
 // jamais affichée ni écrite sur le disque :
 //   - pile locale  : via « npx supabase status »
 //   - projet       : via l'API de gestion, avec SUPABASE_ACCESS_TOKEN
 //
 // Usage (depuis la racine du dépôt) :
 //   node outils/admin.mjs [--local] contenu <fichier.json> [--publier]
+//   node outils/admin.mjs [--local] inviter <email>
 //   node outils/admin.mjs [--local] parent <email> [mot-de-passe]
 //   node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]
 // =============================================================================
@@ -95,6 +96,22 @@ const COMMANDES = {
     console.log(`Contenu « ${r.titre} » : id ${r.id}, version ${r.version}, ${r.publie ? 'publié' : 'non publié'}.`);
   },
 
+  /**
+   * Invite un vrai parent : e-mail d'invitation en français (lien valable 1 h),
+   * puis rôle parent. Même logique que la fonction serveur inviter-parent :
+   * réinviter renvoie l'e-mail, un compte d'un autre rôle n'est jamais modifié.
+   */
+  async inviter(email) {
+    const e = String(email ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.endsWith('.hop.local')) arreter('adresse e-mail invalide');
+    const c = await cible();
+    const u = await appel(c, '/auth/v1/invite', { method: 'POST', body: JSON.stringify({ email: e }) });
+    const role = u.app_metadata?.role;
+    if (role && role !== 'parent') arreter(`${e} a déjà un compte (${role}) : rien n'a été modifié`);
+    await appel(c, `/auth/v1/admin/users/${u.id}`, { method: 'PUT', body: JSON.stringify({ app_metadata: { role: 'parent' } }) });
+    console.log(`Invitation envoyée à ${e} (id ${u.id}).`);
+  },
+
   /** Crée un compte parent, e-mail déjà confirmé (compte de test). */
   async parent(email, motDePasse) {
     if (!email?.includes('@')) arreter('e-mail du parent manquant');
@@ -131,7 +148,7 @@ const COMMANDES = {
 };
 
 if (!COMMANDES[commande]) {
-  console.log('Usage :\n  node outils/admin.mjs [--local] contenu <fichier.json> [--publier]\n  node outils/admin.mjs [--local] parent <email> [mot-de-passe]\n  node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]');
+  console.log('Usage :\n  node outils/admin.mjs [--local] contenu <fichier.json> [--publier]\n  node outils/admin.mjs [--local] inviter <email>\n  node outils/admin.mjs [--local] parent <email> [mot-de-passe]\n  node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]');
   process.exit(commande ? 1 : 0);
 }
 await COMMANDES[commande](...params);
