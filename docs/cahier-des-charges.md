@@ -9,7 +9,7 @@ Hop est une application web de révision pour élèves de 6ème, utilisable sur 
 **Dans la V1**
 
 - Une seule application qui affiche tous les chapitres à partir de contenus stockés en base (plus une page HTML par chapitre).
-- Les couloirs d'exercices actuels : cartes mémoire avec boîtes de Leitner, questions mélangées, exemple résolu puis exercices générés avec indices, correction expliquée, bilan et conseils.
+- Les couloirs d'exercices actuels : cartes mémoire avec boîtes de Leitner, questions mélangées, exemple résolu puis exercices générés avec indices, remise en ordre, schémas à légender, conjugaison en saisie libre, lecture d'expérience, correction expliquée, bilan et conseils.
 - Comptes élèves créés par un parent, connexion depuis mobile.
 - Progression et scores sauvegardés par élève.
 - Envoi de cours par les élèves (photos ou texte) vers un espace admin.
@@ -149,6 +149,10 @@ Un chapitre = un fichier JSON stocké dans `contenus.donnees` : l'application sa
 | `cartes` | Rappel actif, boîtes de Leitner | Liste de cartes recto / verso, chacune avec un `id` stable |
 | `qcm` | Questions mélangées | Questions, choix, bonne réponse, explication |
 | `exercices` | Exemple résolu puis exercices au hasard | Un exemple résolu, des gabarits avec variables, indices pas à pas, erreurs fréquentes |
+| `ordre` | Remettre en ordre, puis appliquer | Étapes dans le bon ordre, ou plusieurs séquences tirées au hasard ; nom et aide propres à chaque étape ; question d'application facultative |
+| `figure` | Comprendre avant de répondre | Un modèle de figure : `chronophotographie` (dessin généré par l'appli) ou `legende` (schéma SVG numéroté fourni dans le JSON) |
+| `conjugaison` | Exemple résolu, puis à toi | Le temps (imparfait ou passé simple) et les listes de verbes ; les règles sont dans le code |
+| `experience` | Exemple résolu, puis à toi | Des expériences : témoin, expérience, résultats, seule différence, conclusion juste et deux fausses |
 | `bilan` | Bilan et conseils | Conseils de révision selon le score et les erreurs |
 
 ```json
@@ -204,7 +208,16 @@ Un chapitre = un fichier JSON stocké dans `contenus.donnees` : l'application sa
 - Le champ `schema` permet de faire évoluer le format sans casser les anciens contenus.
 - Les `id` des cartes et couloirs ne changent jamais d'une version à l'autre, sinon la progression des élèves serait perdue.
 - L'import vérifie le JSON (champs obligatoires, types connus) avant de l'enregistrer.
-- Certains couloirs de la page modèle (chronophotographies dessinées, remise en ordre d'un protocole) ne rentrent pas dans ces 4 types : prévoir un type `ordre` (étapes à remettre dans l'ordre) et un type `figure` (schéma généré + question), ou les traiter comme des QCM en V1.
+- Le détail de chaque type, avec des exemples, est dans [format-contenu.md](format-contenu.md).
+- **Couleur principale selon la matière** : bleu `#2f6fb5` pour le Français, vert `#2f8f5b` pour la SVT, rouge `#c8442a` pour la Physique-chimie.
+
+### Types ajoutés pour « Le conte » et « La plante à fleurs »
+
+- **`conjugaison`** : verbe tiré au hasard, personne au hasard, saisie libre. Le pronom est affiché à part (j' devant voyelle ou h, il ou elle au hasard). Correction tolérante sur la casse et sur un pronom retapé. Les règles restent dans le code du moteur (`js/conjugaison.js`) : radical de l'imparfait pris sur « nous » au présent, -ç- et -ge- devant a, -iss- au 2e groupe, « être » en ét-, passé simple du 3e groupe en I, U ou IN. Le JSON fournit seulement les listes de verbes par groupe et, pour le 3e groupe, la forme « nous » au présent (imparfait) ou la forme « il » au passé simple. Diagnostics : présent au lieu d'imparfait, passé simple au lieu d'imparfait et inversement, cédille oubliée, e devant a oublié ou inutile devant i, -iss- oublié, accents, accent circonflexe de nous et vous, terminaison d'un autre groupe, mauvais type I/U/IN au 3e groupe. Deux essais, trois indices pas à pas, réussite comptée seulement du premier coup et sans indice.
+- **`figure` modèle `legende`** : un ou plusieurs schémas SVG avec des numéros (`<g class="n" data-n="3">`), et trois sortes de questions : quel nom pour ce numéro, quel numéro pour ce nom, organe mâle ou femelle. Le SVG est fourni dans le JSON ; il est refusé à l'import s'il contient du script, des attributs `on…`, des liens ou `url()`, et il est reconstruit à l'affichage avec une liste blanche de balises et d'attributs de dessin (jamais inséré tel quel).
+- **`experience`** : témoin et expérience côte à côte, trois conclusions possibles (une juste, deux fausses), indices pas à pas : comparer au témoin, trouver la seule différence, conclure.
+- **`ordre`** (enrichi) : plusieurs séquences tirées au hasard (`sequences`, ex. plusieurs contes pour le schéma narratif), un nom et une aide propres à chaque étape (`noms_etapes`, `aides`). Sert aussi au cycle de vie de la plante.
+- **`qcm`** (options) : choix gardés dans l'ordre (`melanger: false`, pour Oui / Non), libellés de retour et de numérotation (`retours`, `nom_question`).
 
 ## Architecture et hébergement
 
