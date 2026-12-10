@@ -1,0 +1,94 @@
+// =============================================================================
+// Hop · service worker
+// -----------------------------------------------------------------------------
+// - Coquille de l'application (HTML, CSS, JS, police, icônes) mise en cache
+//   à l'installation : l'appli s'ouvre sans réseau.
+// - supabase-js (CDN, version fixée donc immuable) : cache d'abord.
+// - API Supabase : JAMAIS mise en cache ici (données personnelles, jetons).
+//   Les contenus et la progression hors connexion sont gérés par l'appli
+//   elle-même (IndexedDB), étape 3.
+// Changer VERSION à chaque déploiement pour renouveler le cache.
+// =============================================================================
+
+const VERSION = 'hop-v1';
+
+const COQUILLE = [
+  './',
+  './index.html',
+  './config.js',
+  './manifest.webmanifest',
+  './css/hop.css',
+  './fonts/lexend-latin-wght.woff2',
+  './icons/favicon.svg',
+  './icons/icon-192.png',
+  './icons/apple-touch-icon.png',
+  './js/app.js',
+  './js/supabase.js',
+  './js/util/dom.js',
+  './js/vues/accueil.js',
+];
+
+const CDN_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(COQUILLE);
+    // Requête CORS pour que la vérification d'intégrité (SRI) reste possible.
+    try { await cache.add(new Request(CDN_SUPABASE, { mode: 'cors' })); } catch { /* réessayé au prochain chargement */ }
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const cle of await caches.keys()) if (cle !== VERSION) await caches.delete(cle);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // supabase-js depuis le CDN : cache d'abord (URL versionnée).
+  if (url.href === CDN_SUPABASE) {
+    e.respondWith(cacheDabord(req));
+    return;
+  }
+
+  // Tout autre domaine (API Supabase en particulier) : le navigateur s'en charge.
+  if (url.origin !== self.location.origin) return;
+
+  // Navigation : réseau d'abord, la page en cache si hors connexion.
+  if (req.mode === 'navigate') {
+    e.respondWith(fetch(req).catch(() => caches.match('./index.html')));
+    return;
+  }
+
+  // Fichiers du site : réponse immédiate depuis le cache, mise à jour en arrière-plan.
+  e.respondWith(cachePuisReseau(e, req));
+});
+
+async function cacheDabord(req) {
+  const enCache = await caches.match(req);
+  if (enCache) return enCache;
+  const rep = await fetch(req);
+  if (rep.ok) (await caches.open(VERSION)).put(req, rep.clone());
+  return rep;
+}
+
+async function cachePuisReseau(e, req) {
+  const cache = await caches.open(VERSION);
+  const enCache = await cache.match(req);
+  const reseau = fetch(req).then((rep) => {
+    if (rep.ok) cache.put(req, rep.clone());
+    return rep;
+  });
+  if (enCache) {
+    e.waitUntil(reseau.catch(() => {}));
+    return enCache;
+  }
+  return reseau;
+}
