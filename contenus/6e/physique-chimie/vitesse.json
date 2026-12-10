@@ -1,0 +1,283 @@
+{
+  "schema": 1,
+  "niveau": "6e",
+  "matiere": "Physique-chimie",
+  "chapitre": "Vitesse",
+  "titre": "La vitesse : je m'entraîne",
+  "intro": "Six couloirs d'entraînement, environ 20 minutes. Fais-les dans l'ordre, puis reviens demain refaire les cartes mémoire.",
+  "couloirs": [
+    {
+      "id": "cartes-vitesse",
+      "type": "cartes",
+      "titre": "Cartes mémoire",
+      "sous_titre": "Je me souviens de la leçon",
+      "consigne": "Lis la question et **réponds dans ta tête ou à voix haute avant** de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.",
+      "cartes": [
+        { "id": "c1", "recto": "Quelle est la formule de la vitesse ?", "verso": "v = d ÷ t (la distance divisée par la durée)" },
+        { "id": "c2", "recto": "Comment calculer une distance si je connais la vitesse et la durée ?", "verso": "d = v × t" },
+        { "id": "c3", "recto": "La distance est en km et la durée en h. Quelle est l'unité de la vitesse ?", "verso": "km/h (kilomètres par heure)" },
+        { "id": "c4", "recto": "La distance est en m et la durée en s. Quelle est l'unité de la vitesse ?", "verso": "m/s (mètres par seconde)" },
+        { "id": "c5", "recto": "Qu'est-ce qu'une chronophotographie ?", "verso": "Plusieurs photos d'un objet en mouvement, prises à intervalles de temps égaux" },
+        { "id": "c6", "recto": "Mouvement uniforme : que fait la distance entre 2 photos ?", "verso": "Elle reste la même, donc la vitesse reste la même" },
+        { "id": "c7", "recto": "Mouvement accéléré : que fait la distance entre 2 photos ?", "verso": "Elle augmente, donc la vitesse augmente" },
+        { "id": "c8", "recto": "Mouvement ralenti : que fait la distance entre 2 photos ?", "verso": "Elle diminue, donc la vitesse diminue" },
+        { "id": "c9", "recto": "Quelles sont les 2 mesures nécessaires pour trouver une vitesse ?", "verso": "Une distance et une durée" },
+        { "id": "c10", "recto": "Avec quel instrument mesure-t-on une durée ?", "verso": "Un chronomètre" },
+        { "id": "c11", "recto": "Avec quoi mesure-t-on une distance ?", "verso": "Un mètre, un décamètre (ruban) ou une règle" },
+        { "id": "c12", "recto": "Combien de minutes dans 1 heure ?", "verso": "60 minutes" },
+        { "id": "c13", "recto": "Combien de secondes dans 1 minute ?", "verso": "60 secondes" },
+        { "id": "c14", "recto": "Combien de mètres dans 1 kilomètre ?", "verso": "1 000 mètres" },
+        { "id": "c15", "recto": "30 minutes, c'est combien d'heure ?", "verso": "0,5 h (une demi-heure)" },
+        { "id": "c16", "recto": "Comment passer des m/s aux km/h ?", "verso": "On multiplie par 3,6" },
+        { "id": "c17", "recto": "Comment passer des km/h aux m/s ?", "verso": "On divise par 3,6" },
+        { "id": "c18", "recto": "1 m/s, c'est combien de km/h ?", "verso": "3,6 km/h" },
+        { "id": "c19", "recto": "Quel est le « coureur » le plus rapide de l'univers ?", "verso": "La lumière : 300 000 km/s" }
+      ]
+    },
+    {
+      "id": "qui-va-vite",
+      "type": "qcm",
+      "titre": "Qui va le plus vite ?",
+      "sous_titre": "Les ordres de grandeur",
+      "consigne": "Ce sont les « coureurs » de l'exercice 1 de ta fiche. Les questions changent à chaque fois.",
+      "questions": [
+        { "id": "q1", "question": "Quelle est la vitesse d'un escargot ?", "choix": ["4 m/h", "35 km/h", "0,25 km/h"], "bonne": 0, "explication": "Un escargot va à 4 m/h : 4 mètres en une heure !" },
+        { "id": "q2", "question": "Quelle est la vitesse d'une tortue ?", "choix": ["0,25 km/h", "70 km/h", "4 m/h"], "bonne": 0, "explication": "Une tortue va à 0,25 km/h." },
+        { "id": "q3", "question": "Quelle est la vitesse d'un sprinter ?", "choix": ["35 km/h", "110 km/h", "0,25 km/h"], "bonne": 0, "explication": "Un sprinter va à 35 km/h." },
+        { "id": "q4", "question": "Quelle est la vitesse d'un cheval au galop ?", "choix": ["70 km/h", "300 km/h", "35 km/h"], "bonne": 0, "explication": "Un cheval au galop va à 70 km/h." },
+        { "id": "q5", "question": "Quelle est la vitesse d'un guépard ?", "choix": ["110 km/h", "35 km/h", "2 200 km/h"], "bonne": 0, "explication": "Un guépard va à 110 km/h." },
+        { "id": "q6", "question": "Quelle est la vitesse de pointe d'un TGV ?", "choix": ["300 km/h", "70 km/h", "8 000 km/h"], "bonne": 0, "explication": "Un TGV va à 300 km/h en vitesse de pointe." },
+        { "id": "q7", "question": "Quelle est la vitesse du Concorde ?", "choix": ["2 200 km/h", "300 km/h", "108 000 km/h"], "bonne": 0, "explication": "Le Concorde volait à 2 200 km/h." },
+        { "id": "q8", "question": "Quelle est la vitesse d'une fusée après le décollage ?", "choix": ["8 000 km/h", "110 km/h", "300 000 km/s"], "bonne": 0, "explication": "Une fusée après le décollage va à 8 000 km/h." },
+        { "id": "q9", "question": "Quelle est la vitesse de la Terre autour du Soleil ?", "choix": ["108 000 km/h", "2 200 km/h", "35 km/h"], "bonne": 0, "explication": "La Terre tourne autour du Soleil à 108 000 km/h." },
+        { "id": "q10", "question": "Quelle est la vitesse de la lumière ?", "choix": ["300 000 km/s", "8 000 km/h", "108 000 km/h"], "bonne": 0, "explication": "La lumière va à 300 000 km/s : c'est la plus rapide de l'univers." },
+        { "id": "q11", "question": "Qui va le plus vite ?", "choix": ["Un escargot", "Une tortue"], "bonne": 1, "explication": "Un escargot : 4 m/h · une tortue : 0,25 km/h, soit 250 m/h." },
+        { "id": "q12", "question": "Qui va le plus vite ?", "choix": ["Un sprinter", "Un cheval au galop"], "bonne": 1, "explication": "Un sprinter : 35 km/h · un cheval au galop : 70 km/h." },
+        { "id": "q13", "question": "Qui va le plus vite ?", "choix": ["Un guépard", "Un cheval au galop"], "bonne": 0, "explication": "Un guépard : 110 km/h · un cheval au galop : 70 km/h." },
+        { "id": "q14", "question": "Qui va le plus vite ?", "choix": ["Un TGV (vitesse de pointe)", "Un guépard"], "bonne": 0, "explication": "Un TGV : 300 km/h · un guépard : 110 km/h." },
+        { "id": "q15", "question": "Qui va le plus vite ?", "choix": ["Le Concorde", "Une fusée après le décollage"], "bonne": 1, "explication": "Le Concorde : 2 200 km/h · une fusée : 8 000 km/h." },
+        { "id": "q16", "question": "Qui va le plus vite ?", "choix": ["La Terre autour du Soleil", "Une fusée après le décollage"], "bonne": 0, "explication": "La Terre : 108 000 km/h · une fusée : 8 000 km/h." },
+        { "id": "q17", "question": "Qui va le plus vite ?", "choix": ["La lumière", "La Terre autour du Soleil"], "bonne": 0, "explication": "La lumière : 300 000 km/s, c'est-à-dire plus d'un milliard de km/h !" },
+        { "id": "q18", "question": "Qui va le plus vite ?", "choix": ["Un TGV (vitesse de pointe)", "Le Concorde"], "bonne": 1, "explication": "Un TGV : 300 km/h · le Concorde : 2 200 km/h." }
+      ]
+    },
+    {
+      "id": "chronophotographies",
+      "type": "figure",
+      "titre": "Chronophotographies",
+      "sous_titre": "Uniforme, accéléré ou ralenti",
+      "consigne": "Méthode de l'activité 3 : **entre 2 photos, il s'écoule toujours la même durée**. Regarde la distance parcourue entre deux photos : augmente, reste la même ou diminue ?",
+      "modele": "chronophotographie",
+      "parametres": { "intervalles": [1, 2, 10] }
+    },
+    {
+      "id": "calculer-vitesse",
+      "type": "exercices",
+      "titre": "Calculer une vitesse",
+      "sous_titre": "v = d ÷ t",
+      "exemple": {
+        "titre": "Exemple résolu",
+        "enonce": "Un cycliste parcourt 30 km en 2 h. Quelle est sa vitesse ?",
+        "etapes": [
+          "Je relève : d = 30 km, t = 2 h.",
+          "J'écris la formule : v = d ÷ t",
+          "Je calcule : v = 30 ÷ 2 = **15 km/h**"
+        ],
+        "astuce": "Astuce : km et h donnent des km/h, m et s donnent des m/s. Pour trouver une distance : d = v × t."
+      },
+      "gabarits": [
+        {
+          "id": "ms",
+          "poids": 2,
+          "niveau": "Niveau 1",
+          "variables": {
+            "n": { "valeurs": ["Léa", "Tom", "Inès", "Hugo", "Jade", "Nolan"] },
+            "v": { "valeurs": [2, 3, 4, 5, 6, 8] },
+            "t": { "valeurs": [2, 4, 5, 10] }
+          },
+          "calculs": { "d": "v * t" },
+          "enonce": "{n} court {d} m en {t} s. Calcule sa vitesse.",
+          "reponse": "d / t",
+          "unite": "m/s",
+          "indices": ["Je relève : d = {d} m et t = {t} s.", "La formule : v = d ÷ t", "v = {d} ÷ {t} = {=d / t} m/s"],
+          "erreurs": [
+            { "si": "d * t", "code": "operation_inverse", "message": "Tu as multiplié : pour une vitesse, on divise la distance par la durée." },
+            { "si": "t / d", "code": "division_inversee", "message": "Tu as divisé la durée par la distance : c'est la distance qu'on divise par la durée." }
+          ]
+        },
+        {
+          "id": "kmh",
+          "poids": 2,
+          "niveau": "Niveau 1",
+          "lignes": [
+            { "qui": "Un train", "v": 100 }, { "qui": "Un train", "v": 150 }, { "qui": "Un train", "v": 200 },
+            { "qui": "Une voiture", "v": 50 }, { "qui": "Une voiture", "v": 60 }, { "qui": "Une voiture", "v": 80 }, { "qui": "Une voiture", "v": 90 },
+            { "qui": "Un cycliste", "v": 12 }, { "qui": "Un cycliste", "v": 15 }, { "qui": "Un cycliste", "v": 20 }, { "qui": "Un cycliste", "v": 25 }
+          ],
+          "variables": { "t": { "valeurs": [2, 3, 4] } },
+          "calculs": { "d": "v * t" },
+          "enonce": "{qui} parcourt {d} km en {t} h. Calcule sa vitesse.",
+          "reponse": "d / t",
+          "unite": "km/h",
+          "indices": ["Je relève : d = {d} km et t = {t} h.", "La formule : v = d ÷ t", "v = {d} ÷ {t} = {=d / t} km/h"],
+          "erreurs": [
+            { "si": "d * t", "code": "operation_inverse", "message": "Tu as multiplié : pour une vitesse, on divise la distance par la durée." },
+            { "si": "t / d", "code": "division_inversee", "message": "Tu as divisé la durée par la distance : c'est la distance qu'on divise par la durée." }
+          ]
+        },
+        {
+          "id": "minutes",
+          "poids": 1,
+          "niveau": "Niveau 2 · attention aux unités",
+          "lignes": [
+            { "duree": "30 min", "minutes": 30, "h": 0.5, "nom": "une demi-heure" },
+            { "duree": "15 min", "minutes": 15, "h": 0.25, "nom": "un quart d'heure" }
+          ],
+          "variables": {
+            "n": { "valeurs": ["Léa", "Tom", "Inès", "Hugo", "Jade", "Nolan"] },
+            "v": { "valeurs": [8, 12, 16, 20] }
+          },
+          "calculs": { "d": "v * h" },
+          "enonce": "{n} fait {d} km à vélo en {duree}. Calcule sa vitesse en km/h.",
+          "reponse": "d / h",
+          "unite": "km/h",
+          "indices": [
+            "Il faut une durée en heures : {duree} = {h} h ({nom}).",
+            "Je relève : d = {d} km et t = {h} h. La formule : v = d ÷ t",
+            "v = {d} ÷ {h} = {=d / h} km/h"
+          ],
+          "erreurs": [
+            { "si": "d / minutes", "code": "unite", "message": "Attention : la durée doit être en heures, pas en minutes. {duree} = {h} h." },
+            { "si": "d * h", "code": "operation_inverse", "message": "Tu as multiplié : pour une vitesse, on divise la distance par la durée." }
+          ]
+        },
+        {
+          "id": "distance",
+          "poids": 1,
+          "niveau": "Défi · trouver la distance",
+          "variables": {
+            "n": { "valeurs": ["Léa", "Tom", "Inès", "Hugo", "Jade", "Nolan"] },
+            "v": { "valeurs": [4, 5, 10, 15, 20] },
+            "t": { "valeurs": [2, 3] }
+          },
+          "enonce": "{n} marche ou roule à {v} km/h pendant {t} h. Quelle distance parcourt-il ou elle ?",
+          "reponse": "v * t",
+          "unite": "km",
+          "indices": ["Je relève : v = {v} km/h et t = {t} h.", "Pour une distance, la formule devient : d = v × t", "d = {v} × {t} = {=v * t} km"],
+          "erreurs": [
+            { "si": "v / t", "code": "operation_inverse", "message": "Tu as divisé : pour une distance, on multiplie la vitesse par la durée." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "convertir",
+      "type": "exercices",
+      "titre": "Convertir les m/s et les km/h",
+      "sous_titre": "× 3,6 ou ÷ 3,6",
+      "methode": "Comprendre la règle, puis s'entraîner",
+      "exemple": {
+        "titre": "Pourquoi 3,6 ?",
+        "regle": { "gauche": "m/s", "droite": "km/h", "aller": "× 3,6", "retour": "÷ 3,6" },
+        "enonce": "Rouler à 1 m/s, c'est faire 1 m chaque seconde. En 1 heure il y a 3 600 secondes, donc on fait 3 600 m, soit 3,6 km. Donc **1 m/s = 3,6 km/h**.",
+        "etapes": [
+          "Exemple : 10 m/s = 10 × 3,6 = **36 km/h**.",
+          "Et 72 km/h = 72 ÷ 3,6 = **20 m/s**."
+        ],
+        "astuce": "Pour vérifier : le nombre en km/h est toujours plus grand que le nombre en m/s."
+      },
+      "gabarits": [
+        {
+          "id": "vers-kmh",
+          "poids": 2,
+          "niveau": "m/s → km/h",
+          "lignes": [
+            { "m": 1, "qui": "Un piéton" }, { "m": 2, "qui": "Un joggeur" }, { "m": 5, "qui": "Un cycliste" },
+            { "m": 10, "qui": "Un sprinter" }, { "m": 15, "qui": "Une voiture en ville" }, { "m": 20, "qui": "Un cheval au galop" },
+            { "m": 25, "qui": "Une voiture sur route" }, { "m": 30, "qui": "Un guépard" }, { "m": 40, "qui": "Une voiture sur autoroute" }
+          ],
+          "enonce": "{qui} va à {m} m/s. Quelle est sa vitesse en km/h ?",
+          "reponse": "m * 3.6",
+          "unite": "km/h",
+          "indices": ["De m/s vers km/h, on multiplie par 3,6.", "{m} × 3,6 = {=m * 3.6}", "Donc {m} m/s = {=m * 3.6} km/h"],
+          "erreurs": [
+            { "si": "m / 3.6", "code": "operation_inverse", "message": "Tu as fait l'opération inverse. Vers les km/h on multiplie, vers les m/s on divise." }
+          ]
+        },
+        {
+          "id": "vers-ms",
+          "poids": 2,
+          "niveau": "km/h → m/s",
+          "lignes": [
+            { "m": 1, "qui": "Un piéton" }, { "m": 2, "qui": "Un joggeur" }, { "m": 5, "qui": "Un cycliste" },
+            { "m": 10, "qui": "Un sprinter" }, { "m": 15, "qui": "Une voiture en ville" }, { "m": 20, "qui": "Un cheval au galop" },
+            { "m": 25, "qui": "Une voiture sur route" }, { "m": 30, "qui": "Un guépard" }, { "m": 40, "qui": "Une voiture sur autoroute" }
+          ],
+          "calculs": { "k": "m * 3.6" },
+          "enonce": "{qui} roule ou court à {k} km/h. Quelle est sa vitesse en m/s ?",
+          "reponse": "k / 3.6",
+          "unite": "m/s",
+          "indices": ["De km/h vers m/s, on divise par 3,6.", "{k} ÷ 3,6 = {=k / 3.6}", "Donc {k} km/h = {=k / 3.6} m/s"],
+          "erreurs": [
+            { "si": "k * 3.6", "code": "operation_inverse", "message": "Tu as fait l'opération inverse. Vers les km/h on multiplie, vers les m/s on divise." }
+          ]
+        },
+        {
+          "id": "comparer",
+          "poids": 1,
+          "niveau": "Comparer · convertis d'abord",
+          "variables": {
+            "m": { "valeurs": [5, 10, 15, 20, 25] },
+            "e": { "valeurs": [-14, -9, -4, 4, 10, 18] }
+          },
+          "calculs": { "k": "m * 3.6", "o": "k + e" },
+          "enonce": "Qui va le plus vite : A à {m} m/s ou B à {o} km/h ?",
+          "choix": [
+            { "texte": "A : {m} m/s", "formule": "k" },
+            { "texte": "B : {o} km/h", "formule": "o" }
+          ],
+          "bonne": "max",
+          "explication": "{m} m/s = {m} × 3,6 = {k} km/h, à comparer avec {o} km/h."
+        }
+      ]
+    },
+    {
+      "id": "protocole",
+      "type": "ordre",
+      "titre": "Le protocole de mesure",
+      "sous_titre": "Mesurer la vitesse d'un camarade",
+      "consigne": "Touche les étapes **dans le bon ordre** pour mesurer la vitesse d'un camarade sur 10 m.",
+      "etapes": [
+        "Tracer la ligne de départ avec une craie.",
+        "Tracer la ligne d'arrivée à 10 mètres, avec un outil de mesure de distance.",
+        "Placer le coureur sur la ligne de départ.",
+        "Compter jusqu'à 3, annoncer le départ et déclencher le chronomètre en même temps.",
+        "Arrêter le chronomètre quand le coureur arrive sur la ligne d'arrivée."
+      ],
+      "explication_erreur": "Les lignes se tracent avant de placer le coureur.",
+      "suite": {
+        "variables": { "t": { "valeurs": [2, 2.5, 4, 5] } },
+        "enonce": "Ton camarade met {t} s pour parcourir les 10 m. Quelle est sa vitesse ?",
+        "reponse": "10 / t",
+        "unite": "m/s",
+        "explication": "v = d ÷ t = 10 ÷ {t} = {=10 / t} m/s.",
+        "erreurs": [
+          { "si": "t / 10", "code": "division_inversee", "message": "Tu as divisé la durée par la distance : c'est la distance qu'on divise par la durée." }
+        ]
+      }
+    },
+    {
+      "id": "bilan",
+      "type": "bilan",
+      "conseils": [
+        { "si_score_inferieur": 60, "texte": "Revois les **cartes mémoire** avant de refaire les exercices." },
+        { "si_erreur": "operation_inverse", "texte": "Tu as parfois **inversé l'opération**. Redis-toi : pour une vitesse je divise, vers les km/h je multiplie par 3,6." },
+        { "si_erreur": "unite", "texte": "**Attention aux unités** : convertis les minutes en heures avant de calculer une vitesse en km/h." },
+        { "texte": "**Reviens demain** et refais seulement les cartes mémoire : c'est en espaçant les révisions qu'on retient le mieux." },
+        { "texte": "**Explique à quelqu'un** la différence entre un mouvement uniforme, accéléré et ralenti, sans regarder ta fiche." },
+        { "texte": "**Refais un calcul en entier sur papier** en écrivant les 3 étapes : je relève, la formule, le calcul avec l'unité." },
+        { "texte": "Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur." }
+      ]
+    }
+  ]
+}
