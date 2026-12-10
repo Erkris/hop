@@ -118,3 +118,33 @@ input, select, textarea {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* --- Écrans connectés : barre d'onglets en bas et bandeau de synchronisation --- */
+.avec-onglets { padding-bottom: calc(72px + var(--safe-bottom)); }
+.onglets {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; justify-content: space-around;
+  background: var(--card); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + var(--safe-bottom));
+}
+.onglets a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 12px; font-weight: 600; text-decoration: none; color: var(--soft);
+  padding: 4px; border-radius: 10px; min-height: 48px; justify-content: center;
+}
+.onglets a span { font-size: 22px; line-height: 1; }
+.onglets a[aria-current=page] { color: var(--tar); background: var(--tar2); }
+.bandeau-sync {
+  position: sticky; top: 0; z-index: 10; padding: calc(8px + var(--safe-top)) 16px 8px;
+  background: var(--acc); color: #1b2333; font-size: 14px; font-weight: 600; text-align: center;
+}
+
+/* --- Listes de chapitres --------------------------------------------------- */
+.etroit { max-width: 480px; }
+.matiere + .matiere { margin-top: 26px; }
+.matiere h2 { font-size: 22px; margin-bottom: 12px; }
+.liste-chapitres { display: grid; gap: 12px; }
+.chapitre { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); }
+.chapitre .titre { font-weight: 600; font-size: 18px; }
+.chapitre progress { width: 100%; height: 10px; accent-color: var(--tar); }
+.scores-couloirs { margin: 0; padding-left: 20px; font-size: 14px; }

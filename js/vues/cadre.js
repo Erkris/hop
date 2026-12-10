@@ -1,0 +1,46 @@
+// =============================================================================
+// Hop · cadre des écrans connectés : barre d'onglets en bas (comme une appli)
+// et bandeau d'état de la synchronisation.
+// =============================================================================
+
+import { h } from '../util/dom.js';
+import { etat as etatSync } from '../progression/sync.js';
+import { nombreAEnvoyer } from '../progression/locale.js';
+
+const ONGLETS = {
+  eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/moi', 'Moi', '🙂']],
+  parent: [['#/parent', 'Mes enfants', '👪'], ['#/moi', 'Moi', '🙂']],
+  admin: [['#/admin', 'Admin', '🛠️'], ['#/moi', 'Moi', '🙂']],
+};
+
+/** Texte de l'état de synchronisation (null si tout est à jour). */
+export function texteSync(etat = etatSync) {
+  const n = nombreAEnvoyer();
+  if (etat === 'hors-ligne') return n ? `Hors connexion : ${n} réponse${n > 1 ? 's' : ''} gardée${n > 1 ? 's' : ''} sur le téléphone.` : 'Hors connexion : tu peux réviser, tout est gardé sur le téléphone.';
+  if (etat === 'erreur') return 'Envoi de ta progression impossible pour l\'instant, nouvel essai bientôt.';
+  return null;
+}
+
+/** Entoure une vue avec le bandeau d'état et la barre d'onglets du rôle. */
+export function cadre(profil, actif, ...contenu) {
+  const bandeau = h('div', { class: 'bandeau-sync', role: 'status', hidden: true });
+  const majBandeau = (e) => {
+    // Écran quitté : on se désabonne.
+    if (e && !bandeau.isConnected) { window.removeEventListener('hop:sync', majBandeau); return; }
+    const t = texteSync(e?.detail?.etat);
+    bandeau.hidden = !t;
+    bandeau.textContent = t ?? '';
+  };
+  majBandeau();
+  window.addEventListener('hop:sync', majBandeau);
+  window.addEventListener('offline', () => majBandeau({ detail: { etat: 'hors-ligne' } }), { once: true });
+
+  return h('div', { class: 'avec-onglets' },
+    bandeau,
+    contenu,
+    h('nav', { class: 'onglets', 'aria-label': 'Menu principal' },
+      (ONGLETS[profil.role] ?? []).map(([href, texte, icone]) => h('a', {
+        href, 'aria-current': href === actif ? 'page' : false,
+      }, h('span', { 'aria-hidden': 'true' }, icone), texte))),
+  );
+}
