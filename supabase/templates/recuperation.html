@@ -1,0 +1,13 @@
+<!-- Hop · e-mail « mot de passe oublié » (parents ; les élèves n'ont pas d'e-mail) -->
+<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1b2333;">
+  <h1 style="color: #c8442a;">Nouveau mot de passe</h1>
+  <p>Bonjour,</p>
+  <p>Une demande de nouveau mot de passe a été faite pour votre compte Hop.</p>
+  <p style="margin: 28px 0;">
+    <a href="{{ .SiteURL }}/#/nouveau-mot-de-passe?token_hash={{ .TokenHash }}&type=recovery"
+       style="background: #c8442a; color: #ffffff; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: bold;">
+      Choisir un nouveau mot de passe
+    </a>
+  </p>
+  <p style="font-size: 13px; color: #5b6475;">Ce lien est valable 1 heure. Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe reste inchangé.</p>
+</div>

@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Modèles d'e-mails en français (Hop). Le lien transmet un token_hash
+      // que l'appli vérifie elle-même (compatible avec le routeur par « # »).
+      "template": {
+        "invite": {
+          "subject": "Votre invitation à Hop",
+          "content_path": "./supabase/templates/invitation.html"
+        },
+        "recovery": {
+          "subject": "Hop : choisir un nouveau mot de passe",
+          "content_path": "./supabase/templates/recuperation.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
