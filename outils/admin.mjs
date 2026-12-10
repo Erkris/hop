@@ -51,7 +51,7 @@ async function cible() {
 async function appel({ url, cle }, chemin, options = {}) {
   const rep = await fetch(url + chemin, {
     ...options,
-    headers: { apikey: cle, 'Content-Type': 'application/json', ...(options.headers ?? {}) },
+    headers: { apikey: cle, Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json', ...(options.headers ?? {}) },
   });
   const texte = await rep.text();
   const corps = texte ? JSON.parse(texte) : null;
