@@ -1,0 +1,255 @@
+# Hop – Cahier des charges
+
+10 décembre 2026 · Pierre
+
+## Objectif et périmètre de la V1
+
+Hop est une application web de révision pour élèves de 6ème, utilisable sur téléphone, où chaque élève a un compte et retrouve sa progression sur tous ses appareils.
+
+**Dans la V1**
+
+- Une seule application qui affiche tous les chapitres à partir de contenus stockés en base (plus une page HTML par chapitre).
+- Les couloirs d'exercices actuels : cartes mémoire avec boîtes de Leitner, questions mélangées, exemple résolu puis exercices générés avec indices, correction expliquée, bilan et conseils.
+- Comptes élèves créés par un parent, connexion depuis mobile.
+- Progression et scores sauvegardés par élève.
+- Envoi de cours par les élèves (photos ou texte) vers un espace admin.
+- Espace admin pour Pierre : traiter les envois, importer et publier les contenus.
+
+**Hors V1**
+
+- Contenus créés par des parents ou des professeurs.
+- Autres niveaux que la 6ème (le modèle de données le permet déjà).
+- Application native App Store.
+
+## Rôles et authentification
+
+Trois rôles, et chaque enfant a un seul parent, qui crée son compte, pour respecter le RGPD (consentement parental avant 15 ans).
+
+| Rôle | Qui | Peut faire |
+| --- | --- | --- |
+| Parent | Adulte qui inscrit son enfant | Créer le compte de l'enfant, voir sa progression, supprimer le compte |
+| Élève | Enfant inscrit par un parent | Réviser, voir sa progression, envoyer des cours |
+| Admin | Pierre | Tout voir, traiter les envois, publier les contenus |
+
+**Connexion**
+
+- Parent : e-mail et mot de passe, avec confirmation par e-mail.
+- Élève : pseudo et mot de passe ou code à 6 chiffres définis par le parent, sans e-mail. Techniquement, un e-mail interne non distribuable est généré (ex. `pseudo@eleves.hop.local`).
+- Session gardée sur le téléphone : l'élève ne se reconnecte pas à chaque fois.
+- Inscription sur invitation uniquement : Pierre invite chaque parent par e-mail depuis l'espace admin, l'inscription libre est désactivée côté Supabase. Les comptes élèves passent par une fonction serveur appelée par le parent.
+- Le rôle (`parent`, `eleve`, `admin`) est stocké dans `app_metadata`, que l'utilisateur ne peut pas modifier.
+
+**Données personnelles**
+
+- Élève : pseudo et classe seulement. Aucun nom, aucune photo de profil.
+- Hébergement Supabase en région Europe (Paris).
+- Page de confidentialité et bouton « Supprimer le compte » (supprime progression et envois).
+- Photos de cours supprimées après publication du contenu.
+
+## Écrans
+
+L'application reste une seule page web, pensée d'abord pour iPhone, avec le style de la page « vitesse » (docs/modele-vitesse.html).
+
+| Espace | Écran | Contenu |
+| --- | --- | --- |
+| Public | Accueil | Présentation, bouton « Se connecter », lien parent « Créer un compte » (sur invitation) |
+| Public | Connexion | Pseudo ou e-mail, mot de passe |
+| Élève | Mes matières | Matières, puis chapitres publiés, avec un indicateur de progression par chapitre |
+| Élève | Chapitre | Les couloirs d'exercices, chacun avec sa méthode d'apprentissage indiquée |
+| Élève | Couloir | Exercice en cours, indices pas à pas, correction expliquée |
+| Élève | Mon bilan | Scores par chapitre, cartes à revoir aujourd'hui, conseils de révision |
+| Élève | Envoyer un cours | Matière, titre du chapitre, photos ou texte, consigne de masquer son nom |
+| Élève | Mes envois | Liste des envois avec statut (reçu, en cours, publié, refusé) |
+| Parent | Mes enfants | Ajouter un enfant, voir son bilan, réinitialiser son mot de passe, supprimer le compte |
+| Admin | Envois reçus | Liste filtrable par statut et matière, aperçu des photos, téléchargement |
+| Admin | Contenus | Import d'un JSON, aperçu comme un élève, publier ou dépublier |
+| Admin | Utilisateurs | Inviter un parent, nombre de comptes, activité, suppression |
+
+## Progression par élève
+
+Chaque élève a sa propre progression, liée à son compte et synchronisée entre ses appareils (téléphone, tablette, ordinateur).
+
+**Ce qui est sauvegardé**
+
+- Pour chaque carte mémoire : sa boîte de Leitner (1 à 5) et sa date de prochaine révision.
+- Pour chaque couloir : nombre de réponses, bonnes réponses, meilleur score, date du dernier passage.
+- Les erreurs fréquentes rencontrées (ex. oubli d'unité, opération inverse), pour cibler les conseils du bilan.
+
+**Boîtes de Leitner**
+
+| Boîte | Prochaine révision |
+| --- | --- |
+| 1 | le jour même |
+| 2 | 1 jour |
+| 3 | 3 jours |
+| 4 | 7 jours |
+| 5 | 14 jours |
+
+Bonne réponse : la carte monte d'une boîte. Mauvaise réponse : elle revient en boîte 1.
+
+**Fonctionnement hors connexion**
+
+- Chaque réponse est d'abord enregistrée sur le téléphone, puis envoyée à Supabase dès que le réseau est là.
+- En cas de conflit entre deux appareils, la mise à jour la plus récente gagne, carte par carte.
+
+## Envoi de cours et circuit de traitement
+
+Les élèves envoient leurs cours depuis l'application, Pierre les traite dans l'espace admin, et le contenu généré est publié pour tous les élèves.
+
+1. **Envoi** : l'élève choisit la matière, saisit le titre du chapitre, ajoute jusqu'à 10 photos et/ou du texte. Les photos sont compressées sur le téléphone avant l'envoi (environ 1 600 px de large).
+2. **Réception** : les photos vont dans le stockage privé `envois`, une ligne est créée dans la table `envois` avec le statut « reçu ». Un e-mail de notification part vers Pierre.
+3. **Traitement** : Pierre ouvre l'envoi, télécharge les photos et passe le statut à « en cours ».
+4. **Génération** : Pierre transmet les photos à Claude, qui produit le contenu au format JSON (section Format JSON) et signale les erreurs relevées sur la fiche.
+5. **Import** : Pierre importe le JSON dans l'espace admin, vérifie l'aperçu, puis publie. L'envoi passe à « publié » et est relié au contenu.
+6. **Nettoyage** : les photos de l'envoi sont supprimées 30 jours après publication.
+
+**Règles**
+
+- Un même chapitre envoyé par plusieurs élèves donne un seul contenu : l'admin peut rattacher un envoi à un contenu existant.
+- Un envoi refusé (illisible, hors programme) passe au statut « refusé » avec un court message visible par l'élève.
+- Limite : 5 envois par élève et par semaine, pour éviter les abus.
+
+## Modèle de données Supabase
+
+Cinq tables et un espace de stockage privé, toutes protégées par la sécurité au niveau des lignes (RLS).
+
+| Table | Colonnes principales | Rôle |
+| --- | --- | --- |
+| `profils` | `id` (= utilisateur), `role`, `pseudo`, `classe`, `parent_id`, `cree_le` | Un profil par compte, l'élève pointe vers son parent |
+| `contenus` | `id`, `niveau`, `matiere`, `chapitre`, `titre`, `version`, `donnees` (jsonb), `publie`, `maj` | Un chapitre de cours au format JSON |
+| `progression_cartes` | `eleve_id`, `contenu_id`, `carte_id`, `boite`, `prochaine_revision`, `maj` | Une ligne par carte mémoire et par élève |
+| `progression_couloirs` | `eleve_id`, `contenu_id`, `couloir_id`, `tentatives`, `reussites`, `meilleur_score`, `erreurs` (jsonb), `dernier_passage` | Une ligne par couloir et par élève |
+| `envois` | `id`, `eleve_id`, `matiere`, `chapitre`, `texte`, `photos` (liste des chemins), `statut`, `contenu_id`, `message_admin`, `cree_le` | Un cours envoyé par un élève |
+
+Stockage `envois` : privé, chemin `{eleve_id}/{envoi_id}/{n}.jpg`, jamais de lien public (liens signés de courte durée pour l'admin).
+
+**Règles d'accès (RLS)**
+
+| Donnée | Élève | Parent | Admin |
+| --- | --- | --- | --- |
+| `profils` | Lire le sien | Lire le sien et celui de son enfant | Tout |
+| `contenus` | Lire les contenus publiés | Lire les contenus publiés | Tout, publier |
+| `progression_*` | Lire et écrire la sienne | Lire celle de son enfant | Lire |
+| `envois` | Créer et lire les siens | Lire ceux de son enfant | Tout, changer le statut |
+| Photos | Déposer dans son dossier | Aucun accès | Lire, supprimer |
+
+**Points de vigilance**
+
+- Le rôle admin est lu dans `app_metadata` (jamais `user_metadata`, modifiable par l'utilisateur).
+- Les règles de mise à jour vérifient le propriétaire avant ET après (`using` + `with check`), pour qu'un élève ne puisse pas attribuer une ligne à un autre.
+- Un élève ne peut pas modifier le `statut` de ses envois : seul l'admin le peut.
+- La clé `secret` de Supabase reste uniquement dans les fonctions serveur, jamais dans la page.
+
+## Format JSON d'un contenu
+
+Un chapitre = un fichier JSON stocké dans `contenus.donnees` : l'application sait afficher chaque type de couloir, Claude produit seulement les données.
+
+| Type de couloir | Méthode affichée | Données |
+| --- | --- | --- |
+| `cartes` | Rappel actif, boîtes de Leitner | Liste de cartes recto / verso, chacune avec un `id` stable |
+| `qcm` | Questions mélangées | Questions, choix, bonne réponse, explication |
+| `exercices` | Exemple résolu puis exercices au hasard | Un exemple résolu, des gabarits avec variables, indices pas à pas, erreurs fréquentes |
+| `bilan` | Bilan et conseils | Conseils de révision selon le score et les erreurs |
+
+```json
+{
+  "schema": 1,
+  "niveau": "6e",
+  "matiere": "Physique-chimie",
+  "chapitre": "Vitesse",
+  "titre": "Vitesse, distance et durée",
+  "couloirs": [
+    {
+      "id": "cartes-vitesse",
+      "type": "cartes",
+      "cartes": [
+        { "id": "c1", "recto": "Formule de la vitesse", "verso": "vitesse = distance ÷ durée" }
+      ]
+    },
+    {
+      "id": "qcm-vitesse",
+      "type": "qcm",
+      "questions": [
+        { "id": "q1", "question": "Quelle unité pour une vitesse ?", "choix": ["km/h", "km", "h"], "bonne": 0, "explication": "Une vitesse est une distance par unité de temps." }
+      ]
+    },
+    {
+      "id": "ex-vitesse",
+      "type": "exercices",
+      "exemple": { "enonce": "...", "etapes": ["...", "..."] },
+      "gabarits": [
+        {
+          "id": "g1",
+          "enonce": "Un cycliste parcourt {d} km en {t} h. Quelle est sa vitesse ?",
+          "variables": { "d": { "min": 10, "max": 60, "pas": 5 }, "t": { "min": 1, "max": 4, "pas": 1 } },
+          "reponse": "d / t",
+          "unite": "km/h",
+          "indices": ["On cherche une vitesse.", "vitesse = distance ÷ durée"],
+          "erreurs": [
+            { "si": "d * t", "message": "Tu as multiplié : pour une vitesse, on divise la distance par la durée." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bilan",
+      "type": "bilan",
+      "conseils": [ { "si_score_inferieur": 60, "texte": "Revois les cartes mémoire avant de refaire les exercices." } ]
+    }
+  ]
+}
+```
+
+- Les formules (`reponse`, `si`) sont calculées par un petit évaluateur maison (+ − × ÷, parenthèses, variables), jamais par `eval`.
+- Le champ `schema` permet de faire évoluer le format sans casser les anciens contenus.
+- Les `id` des cartes et couloirs ne changent jamais d'une version à l'autre, sinon la progression des élèves serait perdue.
+- L'import vérifie le JSON (champs obligatoires, types connus) avant de l'enregistrer.
+- Certains couloirs de la page modèle (chronophotographies dessinées, remise en ordre d'un protocole) ne rentrent pas dans ces 4 types : prévoir un type `ordre` (étapes à remettre dans l'ordre) et un type `figure` (schéma généré + question), ou les traiter comme des QCM en V1.
+
+## Architecture et hébergement
+
+Aucun serveur à maintenir : GitHub Pages sert la page, Supabase gère comptes, données, photos et fonctions serveur.
+
+```
+Élève / Parent / Pierre (admin)  --HTTPS-->  GitHub Pages : hop.rubs.ovh (HTML + JS)
+Pierre (admin)  <-->  Claude (photos de cours -> contenu JSON)
+
+GitHub Pages  --supabase-js + clé publishable-->  Supabase (région Paris)
+    - Authentification : comptes et sessions, rôle dans app_metadata
+    - Base Postgres : tables + règles RLS (contenus, progression, envois)
+    - Stockage privé : photos des cours, liens signés
+    - Fonctions serveur (Edge Functions) : création comptes élèves, invitation parents, e-mail à l'admin
+```
+
+- **GitHub Pages** : gratuit pour un dépôt public. Le code peut être public, il ne contient aucun secret.
+- **Supabase** : plan gratuit au départ (projet mis en pause après environ une semaine sans activité, relance en un clic). Passer au plan payant si l'appli est utilisée par plusieurs familles.
+- **Mobile** : page installable sur l'écran d'accueil de l'iPhone (manifeste web + icône), fonctionnement hors connexion pour réviser sans réseau.
+- **Bibliothèque** : supabase-js chargée depuis un CDN avec une version fixée.
+
+**Adresse : hop.rubs.ovh**
+
+- Chez OVH, zone DNS de rubs.ovh : un enregistrement CNAME `hop` vers `ton-pseudo.github.io`.
+- Dans GitHub, Settings > Pages : domaine personnalisé `hop.rubs.ovh`, puis « Enforce HTTPS ».
+- Dans Supabase, Authentication > URL Configuration : `https://hop.rubs.ovh` comme Site URL (liens d'invitation et de réinitialisation).
+
+## Plan de réalisation
+
+Six étapes, chacune utilisable avant de passer à la suivante : l'appli est utilisable pour réviser dès l'étape 3.
+
+1. **Socle** : projet Supabase (région Paris), dépôt GitHub, page publiée sur GitHub Pages à l'adresse hop.rubs.ovh, tables et règles RLS.
+2. **Moteur de contenu** : affichage des types de couloirs à partir d'un JSON, avec le style « vitesse ». Conversion de la page modèle au format JSON.
+3. **Comptes et progression** : connexion, profil élève créé à la main par l'admin, progression synchronisée, hors connexion.
+4. **Espace parent** : invitation et création de compte parent, ajout de l'enfant, bilan de l'enfant, suppression de compte, page de confidentialité.
+5. **Envoi de cours** : formulaire élève, stockage privé, notification e-mail, écran « Mes envois ».
+6. **Espace admin** : invitation des parents, liste des envois, import et aperçu des JSON, publication, nettoyage des photos.
+
+**Décisions**
+
+- Nom : Hop (Révizo est déjà une marque déposée à l'INPI).
+- Adresse : hop.rubs.ovh, sous-domaine du domaine rubs.ovh déjà détenu chez OVH.
+- Inscription : seulement les parents invités par Pierre.
+- Un seul compte parent par enfant.
+
+**Question ouverte**
+
+- [ ] Vérifier le nom Hop sur data.inpi.fr (classe 41, éducation), si l'appli devait sortir du cercle des invités.

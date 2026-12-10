@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vitesse : je m'entraîne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: encourageant, clair, pour un élève de 6ème
+IDEA: une piste d'athlétisme, chaque exercice est un couloir
+PICTURE: la piste en tartan dont les couloirs mènent aux exercices
+COLOUR and TYPE: tartan #c8442a, blanc, encre #1b2333, accent jaune / Lexend
+LAYOUT: bandes pleine largeur, une colonne calme de cartes d'exercice */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf5,#141821);--ink:light-dark(#1b2333,#eef1f6);--soft:light-dark(#5b6475,#a9b1c0);--card:light-dark(#fff,#1e2430);--line:light-dark(#ecdcd0,#323a49);--tar:#c8442a;--tar2:light-dark(#fbe3da,#3a221c);--acc:#ffc93c;--ok:light-dark(#1d7a46,#5fd08f);--okb:light-dark(#e2f5e9,#16301f);--ko:light-dark(#b3261e,#ff8a80);--kob:light-dark(#fde4e1,#3a1a18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:820px;margin:0 auto}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.meth{display:inline-block;background:var(--acc);color:#1b2333;border-radius:99px;padding:3px 12px;font-size:14px;font-weight:600;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px);box-shadow:0 2px 0 var(--line)}
+.btn{font:600 16px Lexend,sans-serif;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--tar);border-color:var(--tar);color:#fff}.btn:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;display:none}.fb.ok{display:block;background:var(--okb);color:var(--ok)}.fb.ko{display:block;background:var(--kob);color:var(--ko)}
+.small{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hero{background:var(--tar);color:#fff;padding-bottom:0}
+.hero h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.hero p{margin:0 0 22px;max-width:60ch;font-size:17px;opacity:.95}
+.track{border-top:3px solid #fff;margin:0 calc(-1*max(5vw,16px))}
+.lane{display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px max(5vw,16px);border-bottom:3px solid #fff;color:#fff;text-decoration:none;position:relative}
+.lane b{font-size:28px;font-weight:800;text-align:center}.lane span{font-weight:600}.lane small{display:block;font-weight:400;opacity:.85;font-size:14px}
+.lane i{width:22px;height:22px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px #ffffff55;transition:transform .5s}
+.lane:hover i,.lane:focus-visible i{transform:translateX(-14px)}
+.lane:hover{background:#ffffff14}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>La vitesse : je m'entraîne</h1>
+<p>Physique-chimie 6ème. Six couloirs d'entraînement, environ 20 minutes. Fais-les dans l'ordre, puis reviens demain refaire les cartes mémoire.</p>
+</div>
+<nav class="track" aria-label="Exercices">
+<a class="lane" href="#cartes"><b>1</b><span>Cartes mémoire<small>Je me souviens de la leçon</small></span><i></i></a>
+<a class="lane" href="#qui"><b>2</b><span>Qui va le plus vite ?<small>Les ordres de grandeur</small></span><i></i></a>
+<a class="lane" href="#chrono"><b>3</b><span>Chronophotographies<small>Uniforme, accéléré ou ralenti</small></span><i></i></a>
+<a class="lane" href="#calcul"><b>4</b><span>Calculer une vitesse<small>v = d ÷ t</small></span><i></i></a>
+<a class="lane" href="#conv"><b>5</b><span>Convertir m/s et km/h<small>× 3,6 ou ÷ 3,6</small></span><i></i></a>
+<a class="lane" href="#proto"><b>6</b><span>Le protocole de mesure<small>Mesurer la vitesse d'un camarade</small></span><i></i></a>
+</nav></header>
+
+<style>.flash{text-align:center;min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.flash .q{font-size:clamp(20px,3.5vw,26px);font-weight:600;text-wrap:balance}
+.flash .a{margin-top:16px;font-size:19px;color:var(--tar);font-weight:600;text-wrap:balance}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.boxes div{border:2px dashed var(--line);border-radius:12px;padding:8px;text-align:center;font-size:14px}.boxes strong{display:block;font-size:24px}</style>
+<section class="band" id="cartes"><div class="wrap">
+<h2>1. Cartes mémoire</h2><span class="meth">Rappel actif + répétition espacée</span>
+<p>Lis la question et <strong>réponds dans ta tête ou à voix haute avant</strong> de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.</p>
+<div class="card flash"><div class="small" id="fn"></div><div class="q" id="fq"></div><div class="a" id="fa" hidden></div>
+<div class="row" style="justify-content:center"><button class="btn p" id="fshow">Retourner la carte</button><button class="btn" id="fagain" hidden>À revoir</button><button class="btn p" id="fknow" hidden>Je savais</button></div></div>
+<div class="boxes"><div>Boîte 1 · à apprendre<strong id="b1">0</strong></div><div>Boîte 2 · presque<strong id="b2">0</strong></div><div>Boîte 3 · sue<strong id="b3">0</strong></div></div>
+<p class="small">Les boîtes sont gardées sur cet appareil. Objectif : toutes les cartes en boîte 3, sur plusieurs jours.</p>
+</div></section>
+
+<style>.opts{display:grid;gap:10px;margin-top:14px}.opts .btn{text-align:left}.opts .btn.good{background:var(--okb);border-color:var(--ok);color:var(--ok)}.opts .btn.bad{background:var(--kob);border-color:var(--ko);color:var(--ko)}
+.qq{font-size:20px;font-weight:600}</style>
+<section class="band" id="qui" style="background:var(--tar2)"><div class="wrap">
+<h2>2. Qui va le plus vite ?</h2><span class="meth">Questions mélangées</span>
+<p>Ce sont les « coureurs » de l'exercice 1 de ta fiche. Les questions changent à chaque fois.</p>
+<div class="card"><div class="small" id="qn"></div><div class="qq" id="qq"></div><div class="opts" id="qo"></div><div class="fb" id="qf"></div>
+<div class="row"><button class="btn p" id="qnext" hidden>Question suivante</button></div></div>
+</div></section>
+
+<style>.fig{position:relative;height:190px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}</style>
+<section class="band" id="chrono"><div class="wrap">
+<h2>3. Chronophotographies</h2><span class="meth">Comprendre avant de répondre</span>
+<p>Méthode de l'activité 3 : <strong>entre 2 photos, il s'écoule toujours la même durée</strong>. Regarde la distance parcourue entre deux photos : augmente, reste la même ou diminue ?</p>
+<div class="card"><div class="small" id="cn"></div><div class="fig"><svg id="cs" role="img" aria-label="Chronophotographie d'un coureur"></svg></div>
+<div class="row" id="co"></div><div class="fb" id="cf"></div><div class="row"><button class="btn p" id="cnext" hidden>Autre chronophotographie</button></div></div>
+</div></section>
+
+<style>.ex{border-left:5px solid var(--acc);padding:4px 0 4px 16px;margin:0 0 18px}.ex p{margin:4px 0}
+.calc input{font:600 18px Lexend,sans-serif;width:9em;min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.steps{margin:12px 0 0;padding-left:22px}.steps li{margin:4px 0}.lvl{font-size:13px;font-weight:600;color:var(--tar);text-transform:none}
+.unit{font-weight:600;align-self:center}</style>
+<section class="band" id="calcul" style="background:var(--tar2)"><div class="wrap">
+<h2>4. Calculer une vitesse</h2><span class="meth">Exemple résolu, puis à toi</span>
+<div class="card"><div class="ex"><strong>Exemple résolu</strong>
+<p>Un cycliste parcourt 30 km en 2 h. Quelle est sa vitesse ?</p>
+<p>① Je relève : d = 30 km, t = 2 h.</p><p>② J'écris la formule : v = d ÷ t</p><p>③ Je calcule : v = 30 ÷ 2 = <strong>15 km/h</strong></p>
+<p class="small">Astuce : km et h donnent des km/h, m et s donnent des m/s. Pour trouver une distance : d = v × t.</p></div>
+<div class="calc"><div class="lvl" id="kl"></div><div class="qq" id="kq"></div>
+<div class="row"><input id="ki" inputmode="decimal" autocomplete="off" aria-label="Ta réponse"><span class="unit" id="ku"></span><button class="btn p" id="kgo">Vérifier</button><button class="btn" id="khint">Un indice</button></div>
+<ol class="steps" id="ks"></ol><div class="fb" id="kf"></div><div class="row"><button class="btn p" id="knext" hidden>Problème suivant</button></div></div></div>
+</div></section>
+
+<style>.pick{display:grid;gap:10px;margin-top:12px}.pick .btn{text-align:left}.order{margin:0;padding-left:26px}.order li{margin:6px 0;color:var(--ok);font-weight:600}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .3s;border-color:var(--ko)!important}</style>
+<style>.rule{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;text-align:center;font-weight:800;font-size:clamp(20px,4vw,26px);margin:6px 0 14px}
+.rule span{background:var(--tar2);border-radius:12px;padding:10px 6px}.rule div{font-size:14px;font-weight:600;color:var(--tar);line-height:1.3}</style>
+<section class="band" id="conv"><div class="wrap">
+<h2>5. Convertir les m/s et les km/h</h2><span class="meth">Comprendre la règle, puis s'entraîner</span>
+<div class="card"><div class="rule"><span>m/s</span><div>× 3,6 →<br>← ÷ 3,6</div><span>km/h</span></div>
+<div class="ex"><strong>Pourquoi 3,6 ?</strong>
+<p>Rouler à 1 m/s, c'est faire 1 m chaque seconde. En 1 heure il y a 3 600 secondes, donc on fait 3 600 m, soit 3,6 km. Donc <strong>1 m/s = 3,6 km/h</strong>.</p>
+<p>Exemple : 10 m/s = 10 × 3,6 = <strong>36 km/h</strong>. Et 72 km/h = 72 ÷ 3,6 = <strong>20 m/s</strong>.</p>
+<p class="small">Pour vérifier : le nombre en km/h est toujours plus grand que le nombre en m/s.</p></div>
+<div class="calc"><div class="lvl" id="vl"></div><div class="qq" id="vq"></div>
+<div class="opts" id="vo" hidden></div>
+<div class="row" id="vrow"><input id="vi" inputmode="decimal" autocomplete="off" aria-label="Ta réponse"><span class="unit" id="vu"></span><button class="btn p" id="vgo">Vérifier</button><button class="btn" id="vhint">Un indice</button></div>
+<ol class="steps" id="vs"></ol><div class="fb" id="vf"></div><div class="row"><button class="btn p" id="vnext" hidden>Exercice suivant</button></div></div></div>
+</div></section>
+
+<section class="band" id="proto" style="background:var(--tar2)"><div class="wrap">
+<h2>6. Le protocole de mesure</h2><span class="meth">Remettre en ordre, puis appliquer</span>
+<p>Touche les étapes <strong>dans le bon ordre</strong> pour mesurer la vitesse d'un camarade sur 10 m.</p>
+<div class="card"><ol class="order" id="po"></ol><div class="pick" id="pp"></div><div class="fb" id="pf"></div>
+<div id="pcalc" hidden><p class="qq" id="pq"></p><div class="row calc"><input id="pi" inputmode="decimal" autocomplete="off" aria-label="Vitesse en m/s"><span class="unit">m/s</span><button class="btn p" id="pgo">Vérifier</button></div><div class="fb" id="pf2"></div></div>
+<div class="row"><button class="btn" id="pre">Recommencer</button></div></div>
+</div></section>
+
+<style>.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.score div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.score strong{display:block;font-size:26px;color:var(--tar)}
+.tips li{margin:6px 0}</style>
+<section class="band" id="bilan" style="border-top:6px solid var(--tar)"><div class="wrap">
+<h2>Bilan de l'entraînement</h2>
+<div class="score" id="sc"></div>
+<h3>Pour bien retenir</h3>
+<ul class="tips">
+<li><strong>Reviens demain</strong> et refais seulement les cartes mémoire : c'est en espaçant les révisions qu'on retient le mieux.</li>
+<li><strong>Explique à quelqu'un</strong> la différence entre un mouvement uniforme, accéléré et ralenti, sans regarder ta fiche.</li>
+<li><strong>Refais un calcul en entier sur papier</strong> en écrivant les 3 étapes : je relève, la formule, le calcul avec l'unité.</li>
+<li>Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur.</li>
+</ul></div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>String(Math.round(n*100)/100).replace('.',',');
+const num=s=>Number(String(s).trim().replace(/\s/g,'').replace(',','.'));
+let store={};try{store=JSON.parse(localStorage.getItem('vitesse6')||'{}')||{}}catch(e){store={}}
+const save=()=>{try{localStorage.setItem('vitesse6',JSON.stringify(store))}catch(e){}};
+const stats={flash:[0,0],qui:[0,0],chrono:[0,0],calc:[0,0],conv:[0,0],proto:[0,0]};
+const LAB={flash:'Cartes sues',qui:'Qui va vite',chrono:'Chronophotos',calc:'Calculs',conv:'Conversions',proto:'Protocole'};
+function mark(k,ok){stats[k][1]++;if(ok)stats[k][0]++;drawScore()}
+function drawScore(){$('#sc').innerHTML=Object.keys(stats).map(k=>`<div>${LAB[k]}<strong>${stats[k][0]} / ${stats[k][1]}</strong></div>`).join('')}
+
+/* 1. Cartes */
+const CARDS=[
+['Quelle est la formule de la vitesse ?','v = d ÷ t (la distance divisée par la durée)'],
+['Comment calculer une distance si je connais la vitesse et la durée ?','d = v × t'],
+['La distance est en km et la durée en h. Quelle est l\'unité de la vitesse ?','km/h (kilomètres par heure)'],
+['La distance est en m et la durée en s. Quelle est l\'unité de la vitesse ?','m/s (mètres par seconde)'],
+['Qu\'est-ce qu\'une chronophotographie ?','Plusieurs photos d\'un objet en mouvement, prises à intervalles de temps égaux'],
+['Mouvement uniforme : que fait la distance entre 2 photos ?','Elle reste la même, donc la vitesse reste la même'],
+['Mouvement accéléré : que fait la distance entre 2 photos ?','Elle augmente, donc la vitesse augmente'],
+['Mouvement ralenti : que fait la distance entre 2 photos ?','Elle diminue, donc la vitesse diminue'],
+['Quelles sont les 2 mesures nécessaires pour trouver une vitesse ?','Une distance et une durée'],
+['Avec quel instrument mesure-t-on une durée ?','Un chronomètre'],
+['Avec quoi mesure-t-on une distance ?','Un mètre, un décamètre (ruban) ou une règle'],
+['Combien de minutes dans 1 heure ?','60 minutes'],
+['Combien de secondes dans 1 minute ?','60 secondes'],
+['Combien de mètres dans 1 kilomètre ?','1 000 mètres'],
+['30 minutes, c\'est combien d\'heure ?','0,5 h (une demi-heure)'],
+['Comment passer des m/s aux km/h ?','On multiplie par 3,6'],
+['Comment passer des km/h aux m/s ?','On divise par 3,6'],
+['1 m/s, c\'est combien de km/h ?','3,6 km/h'],
+['Quel est le « coureur » le plus rapide de l\'univers ?','La lumière : 300 000 km/s']];
+store.box=store.box||{};
+let fq=[],cur=0;
+const box=i=>store.box[i]||1;
+function fill(){fq=shuf(CARDS.map((c,i)=>i)).sort((a,b)=>box(a)-box(b))}
+function counts(){const c=[0,0,0];CARDS.forEach((x,i)=>c[box(i)-1]++);$('#b1').textContent=c[0];$('#b2').textContent=c[1];$('#b3').textContent=c[2]}
+function nextCard(){if(!fq.length)fill();cur=fq.shift();$('#fn').textContent='Boîte '+box(cur);$('#fq').textContent=CARDS[cur][0];$('#fa').textContent=CARDS[cur][1];$('#fa').hidden=true;$('#fshow').hidden=false;$('#fknow').hidden=true;$('#fagain').hidden=true;counts()}
+$('#fshow').onclick=()=>{$('#fa').hidden=false;$('#fshow').hidden=true;$('#fknow').hidden=false;$('#fagain').hidden=false;$('#fknow').focus()};
+$('#fknow').onclick=()=>{store.box[cur]=Math.min(3,box(cur)+1);save();mark('flash',true);nextCard()};
+$('#fagain').onclick=()=>{store.box[cur]=1;save();fq.splice(Math.min(2,fq.length),0,cur);mark('flash',false);nextCard()};
+nextCard();
+
+/* 2. Qui va le plus vite */
+const RUN=[['un escargot','4 m/h'],['une tortue','0,25 km/h'],['un sprinter','35 km/h'],['un cheval au galop','70 km/h'],['un guépard','110 km/h'],['un TGV (vitesse de pointe)','300 km/h'],['le Concorde','2 200 km/h'],['une fusée après le décollage','8 000 km/h'],['la Terre autour du Soleil','108 000 km/h'],['la lumière','300 000 km/s']];
+let qnum=0;
+function newQ(){qnum++;$('#qn').textContent='Question '+qnum;$('#qf').className='fb';$('#qnext').hidden=true;
+ const idx=shuf(RUN.map((r,i)=>i));let q,opts,good;
+ if(Math.random()<.55){const i=idx[0];q=`Quelle est la vitesse de ${RUN[i][0]} ?`;opts=shuf([i,idx[1],idx[2]]);good=i;
+  $('#qo').innerHTML=opts.map(o=>`<button class="btn" data-o="${o}">${RUN[o][1]}</button>`).join('');
+  $('#qq').textContent=q;$('#qo').dataset.expl=`${RUN[i][0][0].toUpperCase()+RUN[i][0].slice(1)} va à ${RUN[i][1]}.`}
+ else{const a=idx[0],b=idx[1];good=Math.max(a,b);q='Qui va le plus vite ?';opts=[a,b];
+  $('#qo').innerHTML=opts.map(o=>`<button class="btn" data-o="${o}">${RUN[o][0][0].toUpperCase()+RUN[o][0].slice(1)}</button>`).join('');
+  $('#qq').textContent=q;$('#qo').dataset.expl=`${RUN[a][0]} : ${RUN[a][1]} · ${RUN[b][0]} : ${RUN[b][1]}.`}
+ $('#qo').dataset.good=good}
+$('#qo').onclick=e=>{const t=e.target.closest('button');if(!t||$('#qo').dataset.done==='1'&&!$('#qnext').hidden)return;
+ const good=$('#qo').dataset.good,ok=t.dataset.o===good;
+ $('#qo').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.o===good)b.classList.add('good')});if(!ok)t.classList.add('bad');
+ $('#qf').className='fb '+(ok?'ok':'ko');$('#qf').textContent=(ok?'Bravo ! ':'Pas tout à fait. ')+$('#qo').dataset.expl;
+ mark('qui',ok);$('#qnext').hidden=false;$('#qnext').focus()};
+$('#qnext').onclick=newQ;newQ();
+
+/* 3. Chronophotographies */
+let ch={},cnum=0;const svg=$('#cs');
+function newChrono(){cnum++;const k=rnd(['uniforme','accéléré','ralenti']);let st;
+ if(k==='uniforme'){const s=rnd([20,30,40,50]);st=[s,s,s,s]}else{const a=rnd([10,20]),b=rnd([10,20]);st=[a,a+b,a+2*b,a+3*b];if(k==='ralenti')st.reverse()}
+ const pos=[0];st.forEach(s=>pos.push(pos[pos.length-1]+s));ch={k,st,pos,dt:rnd([1,2,10])};
+ $('#cn').textContent=`Chronophotographie ${cnum} · une photo toutes les ${ch.dt} s`;$('#cf').className='fb';$('#cnext').hidden=true;
+ $('#co').innerHTML=['accéléré','uniforme','ralenti'].map(x=>`<button class="btn" data-k="${x}">${x[0].toUpperCase()+x.slice(1)}</button>`).join('');draw()}
+function draw(){if(!ch.pos)return;const W=svg.clientWidth,H=svg.clientHeight,m=26,max=ch.pos[4],X=d=>m+(W-2*m)*d/max,y=H/2+6;
+ let s=`<line x1="${m}" y1="${y+22}" x2="${W-m}" y2="${y+22}" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>`;
+ ch.pos.forEach((d,i)=>{const x=X(d),up=i%2?28:0;
+  s+=`<line x1="${x}" y1="${y+16}" x2="${x}" y2="${y+28}" stroke="currentColor" stroke-opacity=".5"/>`;
+  s+=`<circle cx="${x}" cy="${y-8}" r="9" fill="#c8442a" opacity="${.35+i*.16}"/><circle cx="${x}" cy="${y-24}" r="6" fill="none" stroke="#c8442a" stroke-width="2.5" opacity="${.35+i*.16}"/>`;
+  s+=`<text x="${x}" y="${y-44-up}" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">${d} m</text>`;
+  s+=`<text x="${x}" y="${y+46+up}" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".7">${i*ch.dt} s</text>`});
+ svg.innerHTML=s}
+const cro=new ResizeObserver(draw);cro.observe(svg);
+$('#co').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const ok=t.dataset.k===ch.k;
+ $('#co').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.k===ch.k)b.classList.add('p')});
+ const verb={uniforme:'restent les mêmes',accéléré:'augmentent',ralenti:'diminuent'}[ch.k];
+ $('#cf').className='fb '+(ok?'ok':'ko');
+ $('#cf').innerHTML=`${ok?'Exact !':'Regarde bien.'} Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : ${ch.st.map(s=>'+'+s+' m').join(', ')}. Elles ${verb}, donc le mouvement est <strong>${ch.k}</strong>.`;
+ mark('chrono',ok);$('#cnext').hidden=false};
+$('#cnext').onclick=newChrono;newChrono();
+
+/* 4. Calculs */
+const NAMES=['Léa','Tom','Inès','Hugo','Jade','Nolan'];
+function genCalc(){const kind=rnd(['ms','ms','kmh','kmh','min','dist']);
+ if(kind==='ms'){const v=rnd([2,3,4,5,6,8]),t=rnd([2,4,5,10]),d=v*t,n=rnd(NAMES);
+  return{l:'Niveau 1',q:`${n} court ${d} m en ${t} s. Calcule sa vitesse.`,a:v,u:'m/s',s:[`Je relève : d = ${d} m et t = ${t} s.`,'La formule : v = d ÷ t',`v = ${d} ÷ ${t} = ${v} m/s`]}}
+ if(kind==='kmh'){const o=rnd([['Un train',[100,150,200]],['Une voiture',[50,60,80,90]],['Un cycliste',[12,15,20,25]]]),v=rnd(o[1]),t=rnd([2,3,4]),d=v*t;
+  return{l:'Niveau 1',q:`${o[0]} parcourt ${d} km en ${t} h. Calcule sa vitesse.`,a:v,u:'km/h',s:[`Je relève : d = ${d} km et t = ${t} h.`,'La formule : v = d ÷ t',`v = ${d} ÷ ${t} = ${v} km/h`]}}
+ if(kind==='min'){const v=rnd([8,12,16,20]),T=rnd([['30 min',.5,'une demi-heure'],['15 min',.25,'un quart d\'heure']]),d=v*T[1],n=rnd(NAMES);
+  return{l:'Niveau 2 · attention aux unités',q:`${n} fait ${fmt(d)} km à vélo en ${T[0]}. Calcule sa vitesse en km/h.`,a:v,u:'km/h',s:[`Il faut une durée en heures : ${T[0]} = ${fmt(T[1])} h (${T[2]}).`,`Je relève : d = ${fmt(d)} km et t = ${fmt(T[1])} h. La formule : v = d ÷ t`,`v = ${fmt(d)} ÷ ${fmt(T[1])} = ${v} km/h`]}}
+ const v=rnd([4,5,10,15,20]),t=rnd([2,3]),n=rnd(NAMES);
+ return{l:'Défi · trouver la distance',q:`${n} marche ou roule à ${v} km/h pendant ${t} h. Quelle distance parcourt-il ou elle ?`,a:v*t,u:'km',s:[`Je relève : v = ${v} km/h et t = ${t} h.`,'Pour une distance, la formule devient : d = v × t',`d = ${v} × ${t} = ${v*t} km`]}}
+let K={},kh=0,kt=0;
+function newCalc(){K=genCalc();kh=0;kt=0;$('#kl').textContent=K.l;$('#kq').textContent=K.q;$('#ku').textContent=K.u;$('#ki').value='';$('#ks').innerHTML='';$('#kf').className='fb';$('#knext').hidden=true;$('#kgo').disabled=false;$('#khint').disabled=false}
+const showSteps=n=>{$('#ks').innerHTML=K.s.slice(0,n).map(x=>`<li>${x}</li>`).join('')};
+$('#khint').onclick=()=>{kh=Math.min(K.s.length-1,kh+1);showSteps(kh);if(kh>=K.s.length-1)$('#khint').disabled=true};
+function checkCalc(){const x=num($('#ki').value);if($('#ki').value.trim()===''||isNaN(x)){$('#kf').className='fb ko';$('#kf').textContent='Écris un nombre (tu peux utiliser une virgule).';return}
+ const ok=Math.abs(x-K.a)<.01;kt++;
+ if(ok){$('#kf').className='fb ok';$('#kf').textContent=`Bravo, ${fmt(K.a)} ${K.u} !`+(kh?' Refais le suivant sans indice.':'');showSteps(3);mark('calc',kh===0&&kt===1);end()}
+ else if(kt<2){$('#kf').className='fb ko';$('#kf').textContent='Pas encore. Vérifie la formule et les unités, ou prends un indice.'}
+ else{$('#kf').className='fb ko';$('#kf').textContent=`La réponse était ${fmt(K.a)} ${K.u}. Relis bien les 3 étapes.`;showSteps(3);mark('calc',false);end()}}
+function end(){$('#kgo').disabled=true;$('#khint').disabled=true;$('#knext').hidden=false}
+$('#kgo').onclick=checkCalc;$('#ki').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#kgo').disabled)checkCalc()});
+$('#knext').onclick=newCalc;newCalc();
+
+/* 5. Conversions */
+const MS=[1,2,5,10,15,20,25,30,40];
+const OBJ=[[1,'un piéton'],[2,'un joggeur'],[5,'un cycliste'],[10,'un sprinter'],[15,'une voiture en ville'],[20,'un cheval au galop'],[25,'une voiture sur route'],[30,'un guépard'],[40,'une voiture sur autoroute']];
+function genConv(){const kind=rnd(['up','up','down','down','cmp']);
+ if(kind==='up'){const o=rnd(OBJ),k=o[0]*3.6;return{l:'m/s → km/h',q:`${o[1][0].toUpperCase()+o[1].slice(1)} va à ${o[0]} m/s. Quelle est sa vitesse en km/h ?`,a:k,u:'km/h',s:['De m/s vers km/h, on multiplie par 3,6.',`${o[0]} × 3,6 = ${fmt(k)}`,`Donc ${o[0]} m/s = ${fmt(k)} km/h`]}}
+ if(kind==='down'){const o=rnd(OBJ),k=o[0]*3.6;return{l:'km/h → m/s',q:`${o[1][0].toUpperCase()+o[1].slice(1)} roule ou court à ${fmt(k)} km/h. Quelle est sa vitesse en m/s ?`,a:o[0],u:'m/s',s:['De km/h vers m/s, on divise par 3,6.',`${fmt(k)} ÷ 3,6 = ${o[0]}`,`Donc ${fmt(k)} km/h = ${o[0]} m/s`]}}
+ const m=rnd([5,10,15,20,25]),k=m*3.6,other=rnd([k-rnd([4,9,14]),k+rnd([4,10,18])]),a=shuf([[0,m+' m/s'],[1,fmt(other)+' km/h']]);
+ return{l:'Comparer · convertis d\'abord',q:`Qui va le plus vite : A à ${a[0][1]} ou B à ${a[1][1]} ?`,cmp:true,opts:a.map((x,i)=>['AB'[i],x[1]]),good:(other>k?'AB'[a.findIndex(x=>x[0]===1)]:'AB'[a.findIndex(x=>x[0]===0)]),expl:`${m} m/s = ${m} × 3,6 = ${fmt(k)} km/h, à comparer avec ${fmt(other)} km/h.`}}
+let V={},vh=0,vt=0;
+function newConv(){V=genConv();vh=0;vt=0;$('#vl').textContent=V.l;$('#vq').textContent=V.q;$('#vs').innerHTML='';$('#vf').className='fb';$('#vnext').hidden=true;
+ if(V.cmp){$('#vrow').hidden=true;$('#vo').hidden=false;$('#vo').innerHTML=V.opts.map(o=>`<button class="btn" data-o="${o[0]}">${o[0]} : ${o[1]}</button>`).join('')}
+ else{$('#vrow').hidden=false;$('#vo').hidden=true;$('#vu').textContent=V.u;$('#vi').value='';$('#vgo').disabled=false;$('#vhint').disabled=false}}
+const vSteps=n=>{$('#vs').innerHTML=V.s.slice(0,n).map(x=>`<li>${x}</li>`).join('')};
+function vEnd(){$('#vgo').disabled=true;$('#vhint').disabled=true;$('#vnext').hidden=false}
+$('#vhint').onclick=()=>{vh=Math.min(V.s.length-1,vh+1);vSteps(vh);if(vh>=V.s.length-1)$('#vhint').disabled=true};
+function checkConv(){const x=num($('#vi').value);if($('#vi').value.trim()===''||isNaN(x)){$('#vf').className='fb ko';$('#vf').textContent='Écris un nombre (tu peux utiliser une virgule).';return}
+ const ok=Math.abs(x-V.a)<.01;vt++;
+ if(ok){$('#vf').className='fb ok';$('#vf').textContent=`Bravo, ${fmt(V.a)} ${V.u} !`;vSteps(3);mark('conv',vh===0&&vt===1);vEnd()}
+ else if(vt<2){const wrong=V.u==='km/h'?Math.abs(x-V.a/3.6/3.6)<.01:Math.abs(x-V.a*3.6*3.6)<.01;$('#vf').className='fb ko';$('#vf').textContent=wrong?'Tu as fait l\'opération inverse. Vers les km/h on multiplie, vers les m/s on divise.':'Pas encore. Multiplier ou diviser par 3,6 ? Prends un indice si besoin.'}
+ else{$('#vf').className='fb ko';$('#vf').textContent=`La réponse était ${fmt(V.a)} ${V.u}.`;vSteps(3);mark('conv',false);vEnd()}}
+$('#vgo').onclick=checkConv;$('#vi').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#vgo').disabled)checkConv()});
+$('#vo').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const ok=t.dataset.o===V.good;
+ $('#vo').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.o===V.good)b.classList.add('good')});if(!ok)t.classList.add('bad');
+ $('#vf').className='fb '+(ok?'ok':'ko');$('#vf').textContent=(ok?'Bien vu ! ':'Non, c\'est '+V.good+'. ')+V.expl;mark('conv',ok);$('#vnext').hidden=false};
+$('#vnext').onclick=newConv;newConv();
+
+/* 6. Protocole */
+const STEPS=['Tracer la ligne de départ avec une craie.','Tracer la ligne d\'arrivée à 10 mètres, avec un outil de mesure de distance.','Placer le coureur sur la ligne de départ.','Compter jusqu\'à 3, annoncer le départ et déclencher le chronomètre en même temps.','Arrêter le chronomètre quand le coureur arrive sur la ligne d\'arrivée.'];
+let pn=0,perr=0,PT=0;
+function newProto(){pn=0;perr=0;$('#po').innerHTML='';$('#pf').className='fb';$('#pcalc').hidden=true;$('#pf2').className='fb';$('#pi').value='';$('#pgo').disabled=false;
+ $('#pp').innerHTML=shuf(STEPS.map((s,i)=>i)).map(i=>`<button class="btn" data-i="${i}">${STEPS[i]}</button>`).join('')}
+$('#pp').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+ if(+t.dataset.i===pn){$('#po').insertAdjacentHTML('beforeend',`<li>${STEPS[pn]}</li>`);t.remove();pn++;
+  if(pn===STEPS.length){const ok=perr===0;mark('proto',ok);$('#pf').className='fb '+(ok?'ok':'ko');
+   $('#pf').textContent=ok?'Parfait, sans erreur !':`Terminé avec ${perr} erreur${perr>1?'s':''}. Les lignes se tracent avant de placer le coureur.`;
+   const T=rnd([[2,5],[2.5,4],[4,2.5],[5,2]]);PT=T[1];$('#pq').textContent=`Ton camarade met ${fmt(T[0])} s pour parcourir les 10 m. Quelle est sa vitesse ?`;$('#pcalc').hidden=false}}
+ else{perr++;t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake')}};
+function checkP(){const x=num($('#pi').value);if(isNaN(x)||$('#pi').value.trim()==='')return;const ok=Math.abs(x-PT)<.01;
+ $('#pf2').className='fb '+(ok?'ok':'ko');$('#pf2').textContent=(ok?'Exact ! ':'Presque. ')+`v = d ÷ t = 10 ÷ ${fmt(10/PT)} = ${fmt(PT)} m/s.`;mark('proto',ok);$('#pgo').disabled=true}
+$('#pgo').onclick=checkP;$('#pi').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('#pgo').disabled)checkP()});
+$('#pre').onclick=newProto;newProto();
+drawScore();
+}
+</script>
+</body></html>
