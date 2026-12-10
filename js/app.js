@@ -2,27 +2,54 @@
 // Hop · point d'entrée
 // -----------------------------------------------------------------------------
 // Application d'une seule page : le routeur lit l'adresse après « # »
-// (ex. #/demo/vitesse/protocole) et dessine la vue correspondante dans
+// (ex. #/chapitre/<id>/protocole) et dessine la vue correspondante dans
 // <main id="app">. Les routes par « # » fonctionnent sur GitHub Pages sans
 // configuration.
+//
+// Chaque route indique les rôles autorisés. Ce contrôle ne sert qu'au
+// confort d'affichage : la vraie protection des données est la RLS.
 // =============================================================================
 
 import { $, h, remplacer } from './util/dom.js';
+import { profilLocal, verifierSession, accueilDuRole } from './auth.js';
+import { demarrerSynchronisation } from './progression/sync.js';
+import { chargerDemo, chargerContenu } from './contenu/charger.js';
 import { vueAccueil } from './vues/accueil.js';
+import { vueConnexion } from './vues/connexion.js';
 import { vueChapitre, vueCouloir } from './vues/chapitre.js';
-import { chargerDemo } from './contenu/charger.js';
+import { vueMatieres } from './vues/matieres.js';
+import { vueMonBilan } from './vues/mon-bilan.js';
+import { vueMoi, vueBientot } from './vues/moi.js';
+import { cadre } from './vues/cadre.js';
 
-// Routes : motif (avec :parametres) -> fonction qui renvoie la vue.
+const ELEVE = ['eleve'];
+const TOUS = ['eleve', 'parent', 'admin'];
+
+// [motif, vue(params, profil), rôles autorisés (absent = public)]
 const ROUTES = [
-  ['/', vueAccueil],
+  ['/', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueAccueil())],
+  ['/connexion', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueConnexion())],
   ['/demo/:nom', async ({ nom }) => vueChapitre(await chargerDemo(nom), `#/demo/${nom}`)],
   ['/demo/:nom/:couloir', async ({ nom, couloir }) => vueCouloir(await chargerDemo(nom), couloir, `#/demo/${nom}`)],
+  ['/matieres', (_, profil) => vueMatieres(profil), ELEVE],
+  ['/chapitre/:id', async ({ id }, profil) => cadre(profil, '#/matieres', vueChapitre(await chargerContenu(id), `#/chapitre/${id}`)), ELEVE],
+  ['/chapitre/:id/:couloir', async ({ id, couloir }, profil) => cadre(profil, '#/matieres', vueCouloir(await chargerContenu(id), couloir, `#/chapitre/${id}`)), ELEVE],
+  ['/bilan', (_, profil) => vueMonBilan(profil), ELEVE],
+  ['/moi', (_, profil) => vueMoi(profil), TOUS],
+  ['/parent', (_, profil) => vueBientot(profil, '#/parent', 'Mes enfants'), ['parent']],
+  ['/admin', (_, profil) => vueBientot(profil, '#/admin', 'Espace admin'), ['admin']],
 ];
+
+/** Redirection depuis une vue : change l'adresse, le routeur fera le reste. */
+function rediriger(hash) {
+  location.replace(hash);
+  return h('div');
+}
 
 /** Trouve la route correspondant au chemin et extrait ses paramètres. */
 function trouver(chemin) {
   const morceaux = chemin.split('/').filter(Boolean);
-  for (const [motif, vue] of ROUTES) {
+  for (const [motif, vue, roles] of ROUTES) {
     const attendus = motif.split('/').filter(Boolean);
     if (attendus.length !== morceaux.length) continue;
     const params = {};
@@ -30,17 +57,22 @@ function trouver(chemin) {
       if (a.startsWith(':')) { params[a.slice(1)] = decodeURIComponent(morceaux[i]); return true; }
       return a === morceaux[i];
     });
-    if (ok) return { vue, params };
+    if (ok) return { vue, params, roles };
   }
-  return { vue: vueAccueil, params: {} };
+  return { vue: ROUTES[0][1], params: {} };
 }
 
 /** Dessine la vue correspondant à l'adresse courante. */
 async function router() {
   const app = $('#app');
-  const { vue, params } = trouver(location.hash.replace(/^#/, '') || '/');
+  const profil = profilLocal();
+  const { vue, params, roles } = trouver(location.hash.replace(/^#/, '') || '/');
+
+  if (roles && !profil) return rediriger('#/connexion');
+  if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
+
   try {
-    remplacer(app, await vue(params));
+    remplacer(app, await vue(params, profil));
   } catch (e) {
     console.error(e);
     remplacer(app, h('section', { class: 'band' }, h('div', { class: 'wrap' },
@@ -53,7 +85,12 @@ async function router() {
 }
 
 window.addEventListener('hashchange', router);
-router();
+
+// Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
+verifierSession().finally(() => {
+  router();
+  demarrerSynchronisation();
+});
 
 // Service worker : révision hors connexion et installation sur l'écran d'accueil.
 if ('serviceWorker' in navigator) {
