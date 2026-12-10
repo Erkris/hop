@@ -50,6 +50,24 @@ const ROUTES = [
   ['/admin', (_, profil) => vueBientot(profil, '#/admin', 'Espace admin'), ['admin']],
 ];
 
+/**
+ * Arrivée depuis un lien d'e-mail au format de Supabase (« #access_token=…&type=invite »,
+ * ou « #error=…» si le lien a expiré). supabase-js ouvre la session à partir de cette
+ * adresse, puis l'efface : on note donc dès le chargement d'où l'on vient.
+ * (Les modèles d'e-mails de Hop utilisent plutôt « #/bienvenue?token_hash=… ».)
+ */
+function lireArrivee(hash) {
+  const brut = hash.replace(/^#/, '');
+  if (!/^(access_token|error)=/.test(brut)) return null;
+  const p = new URLSearchParams(brut);
+  const type = p.get('type') === 'recovery' ? 'recovery' : 'invite';
+  const page = type === 'recovery' ? '#/nouveau-mot-de-passe' : '#/bienvenue';
+  if (p.get('error')) return `${page}?erreur=${encodeURIComponent(p.get('error_code') ?? p.get('error'))}`;
+  if (['invite', 'recovery', 'signup', 'magiclink'].includes(p.get('type'))) return `${page}?session=1`;
+  return null;
+}
+const arrivee = lireArrivee(location.hash);
+
 /** Redirection depuis une vue : change l'adresse, le routeur fera le reste. */
 function rediriger(hash) {
   location.replace(hash);
@@ -76,6 +94,10 @@ function trouver(chemin) {
 async function router() {
   const app = $('#app');
   const profil = profilLocal();
+  // Lien d'e-mail ouvert alors que l'appli était déjà affichée (seul le « # » change).
+  const lien = lireArrivee(location.hash);
+  if (lien) return rediriger(lien);
+
   // « #/chemin?cle=valeur » : la partie après « ? » est passée à la vue.
   const [chemin, recherche = ''] = location.hash.replace(/^#/, '').split('?');
   const query = new URLSearchParams(recherche);
@@ -101,6 +123,8 @@ window.addEventListener('hashchange', router);
 
 // Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
 verifierSession().finally(() => {
+  // Lien d'e-mail : écran « Choisissez votre mot de passe » (session déjà ouverte).
+  if (arrivee) history.replaceState(null, '', arrivee);
   router();
   demarrerSynchronisation();
 });

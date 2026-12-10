@@ -3,6 +3,8 @@
 // - #/bienvenue?token_hash=…&type=invite : le parent invité choisit son mot de passe.
 // - #/nouveau-mot-de-passe?token_hash=…&type=recovery : mot de passe oublié.
 // - #/mot-de-passe-oublie : demande du lien.
+// Liens au format de Supabase (#access_token=…) : app.js ouvre la session puis
+// arrive ici avec « ?session=1 » (ou « ?erreur=… » si le lien a expiré).
 // Le jeton n'est vérifié qu'à l'envoi du formulaire : un antivirus de
 // messagerie qui « visite » le lien ne peut pas le consommer, et recharger la
 // page ne le gâche pas.
@@ -29,6 +31,19 @@ export function vueLien(query, type) {
   const bouton = h('button', { class: 'btn p', type: 'submit' }, invitation ? 'Activer mon compte' : 'Enregistrer');
 
   const erreur = (t) => { fb.className = 'fb ko'; fb.textContent = t; };
+  const sessionOuverte = query.get('session') === '1';
+
+  // Lien expiré, déjà utilisé ou incomplet : pas de formulaire, une explication.
+  if (query.get('erreur') || (!sessionOuverte && !query.get('token_hash'))) {
+    return h('div', {},
+      entete('Lien plus valable', 'Ce lien a expiré (1 heure) ou a déjà servi.'),
+      h('section', { class: 'band' }, h('div', { class: 'wrap etroit' }, h('div', { class: 'card' },
+        h('p', {}, invitation
+          ? 'Demandez une nouvelle invitation à l\'administrateur de Hop : elle arrivera par e-mail.'
+          : 'Demandez un nouveau lien : il arrivera par e-mail.'),
+        invitation ? null : h('div', { class: 'row' }, h('a', { class: 'btn p', href: '#/mot-de-passe-oublie' }, 'Recevoir un nouveau lien')),
+        h('p', { class: 'small' }, 'Déjà un mot de passe ? ', h('a', { href: '#/connexion' }, 'Se connecter'))))));
+  }
 
   const formulaire = h('form', {
     class: 'card',
@@ -39,7 +54,7 @@ export function vueLien(query, type) {
       bouton.disabled = true;
       fb.className = 'fb';
       try {
-        await verifierLien(query.get('token_hash'), type);
+        if (!sessionOuverte) await verifierLien(query.get('token_hash'), type);
         const profil = await choisirMotDePasse(mdp.value);
         location.replace(accueilDuRole(profil.role));
       } catch (err) {
@@ -56,8 +71,8 @@ export function vueLien(query, type) {
   h('div', { class: 'row' }, bouton));
 
   return h('div', {},
-    entete(invitation ? 'Bienvenue sur Hop' : 'Nouveau mot de passe',
-      invitation ? 'Choisissez votre mot de passe. Vous pourrez ensuite créer le compte de votre enfant.' : 'Choisissez votre nouveau mot de passe.'),
+    entete(invitation ? 'Choisissez votre mot de passe' : 'Nouveau mot de passe',
+      invitation ? 'Bienvenue sur Hop ! Une fois votre mot de passe choisi, vous pourrez créer le compte de votre enfant.' : 'Choisissez votre nouveau mot de passe.'),
     h('section', { class: 'band' }, h('div', { class: 'wrap etroit' },
       formulaire,
       invitation ? h('p', { class: 'small' },
