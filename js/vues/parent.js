@@ -13,6 +13,7 @@ import { appeler } from '../fonctions.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { resumeChapitre } from './matieres.js';
 import { cadre } from './cadre.js';
+import { carteEnvoi } from './envois.js';
 
 const PSEUDO = /^[a-z0-9][a-z0-9._-]{2,19}$/;
 
@@ -238,11 +239,13 @@ function progressionLue(cartes, couloirs, contenuId) {
 export async function vueBilanEnfant(profil, eleveId) {
   if (!navigator.onLine) throw new Error('Pas de connexion internet : le bilan de votre enfant a besoin du réseau.');
   const client = await sb();
-  const [enfant, cartes, couloirs, liste] = await Promise.all([
+  const [enfant, cartes, couloirs, liste, envois] = await Promise.all([
     client.from('profils').select('id, pseudo, classe').eq('id', eleveId).eq('parent_id', profil.id).maybeSingle(),
     client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision').eq('eleve_id', eleveId),
     client.from('progression_couloirs').select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage').eq('eleve_id', eleveId),
     listerContenus(),
+    client.from('envois').select('id, matiere, chapitre, statut, message_admin, contenu_id, photos, cree_le')
+      .eq('eleve_id', eleveId).order('cree_le', { ascending: false }).limit(20),
   ]);
   if (!enfant.data) throw new Error('Cet enfant n\'est pas rattaché à votre compte.');
   if (cartes.error || couloirs.error) throw new Error('Impossible de charger le bilan. Réessayez dans un instant.');
@@ -284,6 +287,7 @@ export async function vueBilanEnfant(profil, eleveId) {
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
       blocs.length ? h('div', { class: 'liste-chapitres' }, blocs) : h('p', { class: 'card' }, `Dès que ${e.pseudo} aura révisé un chapitre (connecté à internet), son bilan apparaîtra ici.`),
       conseils.size ? [h('h3', {}, 'Points à retravailler'), h('ul', { class: 'tips' }, [...conseils].map((t) => h('li', {}, riche(t))))] : null,
+      envois.data?.length ? [h('h3', {}, 'Cours envoyés'), h('div', { class: 'liste-chapitres' }, envois.data.map((x) => carteEnvoi(x, { lienChapitre: false })))] : null,
       h('p', { class: 'small' }, 'Les révisions faites sans réseau apparaissent ici dès que le téléphone de votre enfant se reconnecte.'))),
   );
 }
