@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v2';
+const VERSION = 'hop-v3';
 
 const COQUILLE = [
   './',
@@ -24,6 +24,7 @@ const COQUILLE = [
   './icons/icon-192.png',
   './icons/apple-touch-icon.png',
   './js/app.js',
+  './js/auth.js',
   './js/contenu/charger.js',
   './js/contenu/valider.js',
   './js/couloirs/bilan.js',
@@ -37,10 +38,16 @@ const COQUILLE = [
   './js/gabarits.js',
   './js/progression/leitner.js',
   './js/progression/locale.js',
+  './js/progression/sync.js',
   './js/supabase.js',
   './js/util/dom.js',
   './js/vues/accueil.js',
+  './js/vues/cadre.js',
   './js/vues/chapitre.js',
+  './js/vues/connexion.js',
+  './js/vues/matieres.js',
+  './js/vues/moi.js',
+  './js/vues/mon-bilan.js',
   './contenus/6e/physique-chimie/vitesse.json',
 ];
 
