@@ -1,34 +1,62 @@
 // =============================================================================
 // Hop · progression enregistrée sur l'appareil
 // -----------------------------------------------------------------------------
-// Chaque réponse est d'abord enregistrée ici (localStorage), avec sa date de
-// mise à jour « maj ». À l'étape 3, ces lignes seront envoyées à Supabase dès
-// que le réseau est là (la plus récente gagne, ligne par ligne).
+// Chaque réponse est d'abord enregistrée ici (localStorage, une entrée par
+// utilisateur), avec sa date de mise à jour « maj », et marquée « à envoyer ».
+// js/progression/sync.js l'envoie à Supabase dès que le réseau est là et
+// récupère ce qui a été fait sur les autres appareils (la plus récente gagne,
+// ligne par ligne).
 //
 // Structure :
 //   { cartes:   { [contenuId]: { [carteId]: { boite, prochaine_revision, maj } } },
 //     couloirs: { [contenuId]: { [couloirId]: { tentatives, reussites, meilleur_score,
-//                                               erreurs: { code: n }, dernier_passage, maj } } } }
+//                                               erreurs: { code: n }, dernier_passage, maj } } },
+//     aEnvoyer: { cartes: { "contenuId|carteId": true }, couloirs: { "contenuId|couloirId": true } } }
 // =============================================================================
 
-const CLE = 'hop-progression-v1';
+import { profilLocal } from '../auth.js';
 
-function lire() {
+const PREFIXE = 'hop-progression-v1:';
+
+/** Identifiant de l'utilisateur courant (« invite » hors connexion, pour la démo). */
+export const utilisateurCourant = () => profilLocal()?.id ?? 'invite';
+
+/** Lit toutes les données de progression d'un utilisateur. */
+export function lireTout(uid = utilisateurCourant()) {
   try {
-    const d = JSON.parse(localStorage.getItem(CLE) ?? '{}');
-    return { cartes: d.cartes ?? {}, couloirs: d.couloirs ?? {} };
+    const d = JSON.parse(localStorage.getItem(PREFIXE + uid) ?? '{}');
+    return {
+      cartes: d.cartes ?? {},
+      couloirs: d.couloirs ?? {},
+      aEnvoyer: { cartes: d.aEnvoyer?.cartes ?? {}, couloirs: d.aEnvoyer?.couloirs ?? {} },
+    };
   } catch {
-    return { cartes: {}, couloirs: {} };
+    return { cartes: {}, couloirs: {}, aEnvoyer: { cartes: {}, couloirs: {} } };
   }
 }
 
-function ecrire(d) {
-  try { localStorage.setItem(CLE, JSON.stringify(d)); } catch { /* stockage plein ou privé : on continue en mémoire */ }
+/** Écrit toutes les données de progression d'un utilisateur. */
+export function ecrireTout(d, uid = utilisateurCourant()) {
+  try { localStorage.setItem(PREFIXE + uid, JSON.stringify(d)); } catch { /* stockage plein ou privé */ }
+}
+
+/** Efface les données d'un utilisateur (déconnexion d'un appareil partagé). */
+export function effacer(uid) {
+  localStorage.removeItem(PREFIXE + uid);
+}
+
+/** Nombre de lignes pas encore envoyées à Supabase. */
+export function nombreAEnvoyer(uid = utilisateurCourant()) {
+  const { aEnvoyer } = lireTout(uid);
+  return Object.keys(aEnvoyer.cartes).length + Object.keys(aEnvoyer.couloirs).length;
 }
 
 const maintenant = () => new Date().toISOString();
 
-/** Progression d'un élève pour un contenu (chapitre). */
+/** Prévient le reste de l'appli (synchronisation) qu'une réponse a été enregistrée. */
+const signaler = () => window.dispatchEvent(new CustomEvent('hop:progression'));
+
+/** Progression de l'utilisateur courant pour un contenu (chapitre). */
 export class ProgressionLocale {
   constructor(contenuId) {
     this.contenuId = contenuId;
@@ -36,28 +64,30 @@ export class ProgressionLocale {
 
   /** États de toutes les cartes du chapitre : { carteId: { boite, prochaine_revision } }. */
   etatsCartes() {
-    return lire().cartes[this.contenuId] ?? {};
+    return lireTout().cartes[this.contenuId] ?? {};
   }
 
   /** Enregistre le nouvel état d'une carte. */
   enregistrerCarte(carteId, etat) {
-    const d = lire();
-    (d.cartes[this.contenuId] ??= {})[carteId] = { ...etat, maj: maintenant() };
-    ecrire(d);
+    const d = lireTout();
+    (d.cartes[this.contenuId] ??= {})[carteId] = { boite: etat.boite, prochaine_revision: etat.prochaine_revision, maj: maintenant() };
+    d.aEnvoyer.cartes[`${this.contenuId}|${carteId}`] = true;
+    ecrireTout(d);
+    signaler();
   }
 
   /** Statistiques cumulées d'un couloir. */
   couloir(couloirId) {
-    return lire().couloirs[this.contenuId]?.[couloirId] ?? null;
+    return lireTout().couloirs[this.contenuId]?.[couloirId] ?? null;
   }
 
   /**
    * Enregistre une réponse dans un couloir.
    *   ok : bonne réponse ? · erreur : code d'erreur fréquente (facultatif)
-   *   scoreSession : score en % de la session en cours (pour le meilleur score)
+   *   scoreSession : score en % de la séance en cours (pour le meilleur score)
    */
   noter(couloirId, { ok, erreur, scoreSession }) {
-    const d = lire();
+    const d = lireTout();
     const c = ((d.couloirs[this.contenuId] ??= {})[couloirId] ??= {
       tentatives: 0, reussites: 0, meilleur_score: 0, erreurs: {}, dernier_passage: null,
     });
@@ -68,19 +98,25 @@ export class ProgressionLocale {
     if (erreur) c.erreurs[erreur] = (c.erreurs[erreur] ?? 0) + 1;
     if (typeof scoreSession === 'number') c.meilleur_score = Math.max(c.meilleur_score, scoreSession);
     c.dernier_passage = c.maj = maintenant();
-    ecrire(d);
+    d.aEnvoyer.couloirs[`${this.contenuId}|${couloirId}`] = true;
+    ecrireTout(d);
+    signaler();
   }
 }
 
-// --- Session en cours (mémoire seulement : sert au bilan de l'entraînement) ---
+// --- Séance en cours (mémoire seulement : sert au bilan de l'entraînement) ---
 
 const sessions = new Map();
 
-/** Session de révision d'un chapitre, partagée entre ses couloirs. */
+/** Séance de révision d'un chapitre, partagée entre ses couloirs. */
 export function session(contenuId) {
-  if (!sessions.has(contenuId)) sessions.set(contenuId, { couloirs: {}, erreurs: {} });
-  return sessions.get(contenuId);
+  const cle = `${utilisateurCourant()}|${contenuId}`;
+  if (!sessions.has(cle)) sessions.set(cle, { couloirs: {}, erreurs: {} });
+  return sessions.get(cle);
 }
 
-/** Nombre minimal de réponses avant de compter un score de session. */
+/** Oublie les séances en cours (déconnexion). */
+export const oublierSessions = () => sessions.clear();
+
+/** Nombre minimal de réponses avant de compter un score de séance. */
 export const REPONSES_POUR_SCORE = 5;

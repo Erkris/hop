@@ -32,7 +32,7 @@ export function monterCartes(co, ctx) {
   const boites = h('div', { class: 'boxes' },
     NOMS_BOITES.map((nom, i) => h('div', {}, `Boîte ${i + 1}`, h('small', {}, nom), compteurs[i])));
   const note = h('p', { class: 'small' },
-    'Tes boîtes sont gardées sur cet appareil. Objectif : toutes les cartes en boîte 5, sur plusieurs semaines.');
+    'Objectif : toutes les cartes en boîte 5, en revenant un peu chaque jour pendant plusieurs semaines.');
 
   function afficherCompteurs() {
     compterBoites(cartes, etats).forEach((n, i) => { compteurs[i].textContent = String(n); });
