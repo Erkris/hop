@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:8080", "http://127.0.0.1:8080"],
+    "additional_redirect_urls": ["http://localhost:8080/**", "http://127.0.0.1:8080/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Modèles d'e-mails en français (Hop). Le lien transmet un token_hash
+      // que l'appli vérifie elle-même (compatible avec le routeur par « # »).
+      "template": {
+        "invite": {
+          "subject": "Votre invitation à Hop",
+          "content_path": "./supabase/templates/invitation.html"
+        },
+        "recovery": {
+          "subject": "Hop : choisir un nouveau mot de passe",
+          "content_path": "./supabase/templates/recuperation.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

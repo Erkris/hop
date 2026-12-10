@@ -21,11 +21,15 @@ import { vueMatieres } from './vues/matieres.js';
 import { vueMonBilan } from './vues/mon-bilan.js';
 import { vueMoi, vueBientot } from './vues/moi.js';
 import { cadre } from './vues/cadre.js';
+import { vueParent, vueBilanEnfant } from './vues/parent.js';
+import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
+import { vueConfidentialite } from './vues/confidentialite.js';
 
 const ELEVE = ['eleve'];
+const PARENT = ['parent'];
 const TOUS = ['eleve', 'parent', 'admin'];
 
-// [motif, vue(params, profil), rôles autorisés (absent = public)]
+// [motif, vue(params, profil, query), rôles autorisés (absent = public)]
 const ROUTES = [
   ['/', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueAccueil())],
   ['/connexion', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueConnexion())],
@@ -36,9 +40,33 @@ const ROUTES = [
   ['/chapitre/:id/:couloir', async ({ id, couloir }, profil) => cadre(profil, '#/matieres', vueCouloir(await chargerContenu(id), couloir, `#/chapitre/${id}`)), ELEVE],
   ['/bilan', (_, profil) => vueMonBilan(profil), ELEVE],
   ['/moi', (_, profil) => vueMoi(profil), TOUS],
-  ['/parent', (_, profil) => vueBientot(profil, '#/parent', 'Mes enfants'), ['parent']],
+  ['/parent', (_, profil) => vueParent(profil), PARENT],
+  ['/parent/enfant/:id', ({ id }, profil) => vueBilanEnfant(profil, id), PARENT],
+  ['/confidentialite', () => vueConfidentialite()],
+  ['/mot-de-passe-oublie', () => vueMotDePasseOublie()],
+  // Liens reçus par e-mail : accessibles même déjà connecté (autre compte sur l'appareil).
+  ['/bienvenue', (_, __, query) => vueLien(query, 'invite')],
+  ['/nouveau-mot-de-passe', (_, __, query) => vueLien(query, 'recovery')],
   ['/admin', (_, profil) => vueBientot(profil, '#/admin', 'Espace admin'), ['admin']],
 ];
+
+/**
+ * Arrivée depuis un lien d'e-mail au format de Supabase (« #access_token=…&type=invite »,
+ * ou « #error=…» si le lien a expiré). supabase-js ouvre la session à partir de cette
+ * adresse, puis l'efface : on note donc dès le chargement d'où l'on vient.
+ * (Les modèles d'e-mails de Hop utilisent plutôt « #/bienvenue?token_hash=… ».)
+ */
+function lireArrivee(hash) {
+  const brut = hash.replace(/^#/, '');
+  if (!/^(access_token|error)=/.test(brut)) return null;
+  const p = new URLSearchParams(brut);
+  const type = p.get('type') === 'recovery' ? 'recovery' : 'invite';
+  const page = type === 'recovery' ? '#/nouveau-mot-de-passe' : '#/bienvenue';
+  if (p.get('error')) return `${page}?erreur=${encodeURIComponent(p.get('error_code') ?? p.get('error'))}`;
+  if (['invite', 'recovery', 'signup', 'magiclink'].includes(p.get('type'))) return `${page}?session=1`;
+  return null;
+}
+const arrivee = lireArrivee(location.hash);
 
 /** Redirection depuis une vue : change l'adresse, le routeur fera le reste. */
 function rediriger(hash) {
@@ -66,13 +94,20 @@ function trouver(chemin) {
 async function router() {
   const app = $('#app');
   const profil = profilLocal();
-  const { vue, params, roles } = trouver(location.hash.replace(/^#/, '') || '/');
+  // Lien d'e-mail ouvert alors que l'appli était déjà affichée (seul le « # » change).
+  const lien = lireArrivee(location.hash);
+  if (lien) return rediriger(lien);
+
+  // « #/chemin?cle=valeur » : la partie après « ? » est passée à la vue.
+  const [chemin, recherche = ''] = location.hash.replace(/^#/, '').split('?');
+  const query = new URLSearchParams(recherche);
+  const { vue, params, roles } = trouver(chemin || '/');
 
   if (roles && !profil) return rediriger('#/connexion');
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
 
   try {
-    remplacer(app, await vue(params, profil));
+    remplacer(app, await vue(params, profil, query));
   } catch (e) {
     console.error(e);
     remplacer(app, h('section', { class: 'band' }, h('div', { class: 'wrap' },
@@ -88,6 +123,8 @@ window.addEventListener('hashchange', router);
 
 // Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
 verifierSession().finally(() => {
+  // Lien d'e-mail : écran « Choisissez votre mot de passe » (session déjà ouverte).
+  if (arrivee) history.replaceState(null, '', arrivee);
   router();
   demarrerSynchronisation();
 });

@@ -32,9 +32,30 @@ npx supabase db advisors   # contrôles sécurité et performance
 # Tests des modules JavaScript (formules, gabarits, Leitner, validation)
 node --test tests/
 
+# Tests des fonctions serveur (pile locale démarrée)
+node --test supabase/tests/fonctions/
+
 # Appliquer les migrations sur le projet
 npx supabase db push --remote
+
+# Déployer les fonctions serveur
+npx supabase functions deploy --remote --use-api
 ```
+
+En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
+`ORIGINE_AUTORISEE=http://localhost:8080`. En production, l'origine autorisée est
+`https://hop.rubs.ovh` par défaut. Les e-mails locaux arrivent dans Mailpit (http://127.0.0.1:54324).
+
+## Fonctions serveur
+
+| Fonction | Appelée par | Rôle |
+| --- | --- | --- |
+| `inviter-parent` | admin | invitation par e-mail, rôle parent |
+| `creer-eleve` | parent | compte de l'enfant (pseudo, classe, code), rattaché à l'appelant |
+| `gerer-eleve` | parent | changer le code ou la classe, supprimer le compte d'un de ses enfants |
+| `supprimer-compte` | parent, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
+
+Modèles d'e-mails en français : `supabase/templates` (installés en production par l'API de gestion).
 
 Régénérer les icônes : `node outils/generer-icones.mjs`.
 
@@ -45,7 +66,8 @@ Régénérer les icônes : `node outils/generer-icones.mjs`.
 ```sh
 # --local : pile locale ; sans --local : projet en ligne (SUPABASE_ACCESS_TOKEN requis)
 node outils/admin.mjs --local contenu contenus/6e/physique-chimie/vitesse.json --publier
-node outils/admin.mjs --local parent parent@exemple.fr
+node outils/admin.mjs inviter maman@exemple.fr        # vrai parent : e-mail d'invitation
+node outils/admin.mjs --local parent parent@exemple.fr   # compte de test, sans e-mail
 node outils/admin.mjs --local eleve lea-test "6e B" parent@exemple.fr
 ```
 

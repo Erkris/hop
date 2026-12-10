@@ -45,7 +45,7 @@ function messageErreur(error) {
 }
 
 /** Lit le profil en base et le garde sur l'appareil. */
-async function chargerProfil(user) {
+export async function chargerProfil(user) {
   const client = await sb();
   const { data } = await client.from('profils').select('id, role, pseudo, classe').eq('id', user.id).maybeSingle();
   const role = data?.role ?? user.app_metadata?.role ?? null;
@@ -105,6 +105,40 @@ export async function deconnecter() {
   } catch { /* hors connexion : la session locale est quand même oubliée ci-dessous */ }
   localStorage.removeItem('hop-session');
   garderProfil(null);
+}
+
+/**
+ * Lien reçu par e-mail (invitation ou mot de passe oublié) : vérifie le jeton
+ * à usage unique et ouvre la session. type : 'invite' ou 'recovery'.
+ */
+export async function verifierLien(tokenHash, type) {
+  if (!tokenHash || !['invite', 'recovery'].includes(type)) throw new Error('Ce lien est incomplet. Ouvrez-le directement depuis l\'e-mail reçu.');
+  const client = await sb();
+  const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
+  if (error) throw new Error('Ce lien n\'est plus valable (déjà utilisé ou trop ancien). Demandez-en un nouveau.');
+  return data.user;
+}
+
+/** Choisit un nouveau mot de passe (session ouverte par verifierLien), puis charge le profil. */
+export async function choisirMotDePasse(motDePasse) {
+  const client = await sb();
+  const { data, error } = await client.auth.updateUser({ password: motDePasse });
+  if (error) {
+    if (error.code === 'same_password') throw new Error('Choisissez un mot de passe différent de l\'ancien.');
+    if (error.code === 'weak_password') throw new Error('Ce mot de passe est trop simple.');
+    throw new Error('Le mot de passe n\'a pas pu être enregistré. Réessayez.');
+  }
+  return chargerProfil(data.user);
+}
+
+/** Mot de passe oublié (parents) : envoie un lien par e-mail. */
+export async function demanderNouveauMotDePasse(email) {
+  const e = String(email ?? '').trim().toLowerCase();
+  if (!e.includes('@')) throw new Error('Saisissez votre adresse e-mail. Les élèves demandent un nouveau code à leurs parents.');
+  const client = await sb();
+  const { error } = await client.auth.resetPasswordForEmail(e);
+  // Même message que l'adresse existe ou non : on ne révèle pas qui est inscrit.
+  if (error && error.status === 429) throw new Error('Trop de demandes. Attendez quelques minutes.');
 }
 
 /** Écran d'accueil de chaque rôle. */

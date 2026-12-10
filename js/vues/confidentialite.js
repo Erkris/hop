@@ -1,0 +1,68 @@
+// =============================================================================
+// Hop · page Confidentialité (publique)
+// Texte simple, sans jargon : quelles données, pourquoi, où, combien de temps,
+// et comment les supprimer.
+// =============================================================================
+
+import { h, riche } from '../util/dom.js';
+import { CONFIG } from '../../config.js';
+
+const section = (titre, ...contenu) => [h('h2', {}, titre), ...contenu];
+const liste = (...items) => h('ul', {}, items.map((t) => h('li', {}, riche(t))));
+
+export function vueConfidentialite() {
+  const contact = h('a', { href: `mailto:${CONFIG.contact}` }, CONFIG.contact);
+  return h('div', {},
+    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
+      h('p', { class: 'fil' }, h('a', { href: '#/' }, '← Hop')),
+      h('h1', {}, 'Confidentialité'),
+      h('p', {}, 'Hop garde le moins de données possible, et vous pouvez tout supprimer à tout moment.'))),
+    h('section', { class: 'band' }, h('div', { class: 'wrap texte-long' },
+      section('Qui est responsable ?',
+        h('p', {}, 'Hop est une application de révision gratuite, sans publicité, réservée aux familles invitées par son administrateur. Pour toute question : ', contact, '.')),
+
+      section('Quelles données ?',
+        liste(
+          '**Parent** : adresse e-mail et mot de passe (enregistré chiffré, illisible même pour l\'administrateur).',
+          '**Élève** : un **pseudo** et une **classe**, rien d\'autre. Pas de nom, pas de prénom, pas d\'adresse e-mail, pas de photo de profil.',
+          '**Progression** : cartes sues, réponses justes ou fausses, erreurs fréquentes, dates de révision.',
+          '**Cours envoyés** par l\'élève : photos ou texte, pour créer de nouveaux exercices. L\'élève est invité à masquer son nom avant d\'envoyer.',
+        )),
+
+      section('Pourquoi ?',
+        liste(
+          'Permettre à l\'élève de réviser et de reprendre là où il s\'était arrêté, sur n\'importe quel appareil.',
+          'Permettre au parent de suivre les révisions de son enfant.',
+          'Créer de nouveaux chapitres à partir des cours envoyés.',
+        ),
+        h('p', {}, 'Aucune donnée n\'est vendue, partagée à des fins commerciales ni utilisée pour de la publicité. Il n\'y a ni mesure d\'audience ni pistage.')),
+
+      section('Accord du parent',
+        h('p', {}, 'Le compte d\'un enfant ne peut être créé que par son parent (ou responsable légal), depuis l\'espace parent, après avoir donné son accord. Chaque enfant n\'a qu\'un seul compte parent. C\'est ce consentement qui permet le traitement des données d\'un enfant de moins de 15 ans.')),
+
+      section('Où sont-elles ?',
+        liste(
+          '**Supabase** (base de données, comptes, photos) : serveurs situés à Francfort, en Allemagne, dans l\'Union européenne. Les photos sont dans un espace privé, accessible seulement à l\'administrateur.',
+          '**Resend** : envoi des e-mails aux parents (invitation, mot de passe oublié). Seule l\'adresse e-mail du destinataire lui est transmise.',
+          '**GitHub Pages** : hébergement des pages du site (sans aucune donnée personnelle de compte).',
+        ),
+        h('p', {}, 'Sur le téléphone, Hop enregistre la connexion et la progression pour fonctionner sans réseau. Ce ne sont pas des cookies publicitaires. Tout est effacé à la déconnexion.')),
+
+      section('Combien de temps ?',
+        liste(
+          'Les comptes et la progression sont gardés tant que le compte existe.',
+          'Les photos de cours sont supprimées une fois l\'envoi traité (chapitre publié ou envoi refusé).',
+          'La suppression d\'un compte efface immédiatement et définitivement sa progression, ses envois et ses photos.',
+        )),
+
+      section('Vos droits',
+        h('p', {}, 'Vous pouvez consulter, corriger ou supprimer vos données et celles de votre enfant :'),
+        liste(
+          'depuis l\'espace parent : changer la classe, supprimer le compte d\'un enfant ;',
+          'depuis l\'onglet « Moi » : supprimer votre compte parent (et ceux de vos enfants) ;',
+          'ou en écrivant à l\'adresse ci-dessus.',
+        ),
+        h('p', {}, 'Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).')),
+    )),
+  );
+}

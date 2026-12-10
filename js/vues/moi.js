@@ -1,6 +1,7 @@
 // =============================================================================
 // Hop · vue Moi : profil, état de la synchronisation, déconnexion.
-// Écrans d'attente pour les espaces parent (étape 4) et admin (étape 6).
+// Parent : suppression de son compte (et de ceux de ses enfants).
+// Écran d'attente pour l'espace admin (étape 6).
 // =============================================================================
 
 import { h } from '../util/dom.js';
@@ -9,6 +10,7 @@ import { synchroniser } from '../progression/sync.js';
 import { nombreAEnvoyer, effacer, oublierSessions } from '../progression/locale.js';
 import { oublierContenus } from '../contenu/charger.js';
 import { cadre, texteSync } from './cadre.js';
+import { appeler } from '../fonctions.js';
 
 const ROLES = { eleve: 'Élève', parent: 'Parent', admin: 'Administrateur' };
 
@@ -52,12 +54,49 @@ export function vueMoi(profil) {
         profil.role === 'eleve' ? [h('h2', {}, 'Ma progression'), etat] : null,
         h('div', { class: 'row' }, bDeconnexion),
         fb),
+      profil.role === 'parent' ? blocSuppression(profil) : null,
+      profil.role === 'eleve' ? h('p', { class: 'small' }, 'Pour supprimer ton compte, demande à tes parents : ils peuvent le faire depuis leur espace.') : null,
       h('p', { class: 'small' }, h('a', { href: '#/confidentialite' }, 'Confidentialité et données personnelles')),
     )),
   );
 }
 
-/** Espace pas encore ouvert (parent : étape 4, admin : étape 6). */
+/** Parent : suppression définitive de son compte et de ceux de ses enfants. */
+function blocSuppression(profil) {
+  const saisie = h('input', { id: 'confirmer', autocomplete: 'off', autocapitalize: 'characters' });
+  const fb = h('div', { class: 'fb', role: 'alert' });
+  const bouton = h('button', { class: 'btn danger', type: 'submit' }, 'Supprimer mon compte');
+  return h('form', {
+    class: 'card',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (saisie.value.trim().toUpperCase() !== 'SUPPRIMER') {
+        fb.className = 'fb ko';
+        fb.textContent = 'Écrivez SUPPRIMER pour confirmer.';
+        return;
+      }
+      bouton.disabled = true;
+      try {
+        await appeler('supprimer-compte', { confirmation: 'SUPPRIMER' });
+        await deconnecter();
+        oublierContenus();
+        location.replace('#/');
+      } catch (err) {
+        fb.className = 'fb ko';
+        fb.textContent = err.message;
+        bouton.disabled = false;
+      }
+    },
+  },
+  h('h2', {}, 'Supprimer mon compte'),
+  h('p', {}, 'Votre compte et ceux de vos enfants seront supprimés définitivement, avec leur progression, leurs envois et leurs photos.'),
+  h('label', { for: 'confirmer' }, 'Pour confirmer, écrivez SUPPRIMER'),
+  saisie,
+  fb,
+  h('div', { class: 'row' }, bouton));
+}
+
+/** Espace pas encore ouvert (admin : étape 6). */
 export function vueBientot(profil, actif, titre) {
   return cadre(profil, actif,
     h('header', { class: 'band hero' }, h('div', { class: 'wrap' }, h('h1', {}, titre), h('p', {}, 'Cet espace arrive très bientôt.'))));

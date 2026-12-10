@@ -1,0 +1,14 @@
+<!-- Hop · e-mail d'invitation d'un parent (envoyé par Supabase Auth via Resend) -->
+<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; color: #1b2333;">
+  <h1 style="color: #c8442a;">Bienvenue sur Hop</h1>
+  <p>Bonjour,</p>
+  <p>Vous êtes invité(e) à rejoindre <strong>Hop</strong>, l'application de révision pour les élèves de 6ème.</p>
+  <p>Cliquez sur le bouton ci-dessous pour choisir votre mot de passe. Vous pourrez ensuite créer le compte de votre enfant : un pseudo et un code, sans nom ni adresse e-mail.</p>
+  <p style="margin: 28px 0;">
+    <a href="{{ .SiteURL }}/#/bienvenue?token_hash={{ .TokenHash }}&type=invite"
+       style="background: #c8442a; color: #ffffff; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: bold;">
+      Choisir mon mot de passe
+    </a>
+  </p>
+  <p style="font-size: 13px; color: #5b6475;">Ce lien est valable 1 heure et ne peut servir qu'une fois. S'il a expiré, demandez simplement une nouvelle invitation. Si vous n'attendiez pas cet e-mail, ignorez-le.</p>
+</div>
