@@ -1,0 +1,12 @@
+# Secrets : ne jamais versionner
+.env
+.env.*
+*.local.js
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+
+# Divers
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,120 @@
+/* =============================================================================
+   Hop · feuille de style commune
+   Reprise du style « vitesse » (docs/modele-vitesse.html) :
+   VOIX     : encourageant, clair, pour un élève de 6ème
+   IDÉE     : une piste d'athlétisme, chaque exercice est un couloir
+   COULEURS : tartan #c8442a, blanc, encre #1b2333, accent jaune
+   POLICE   : Lexend (hébergée sur le site : hors connexion et RGPD)
+   MISE EN PAGE : bandes pleine largeur, une colonne calme de cartes
+   ============================================================================= */
+
+@font-face {
+  font-family: Lexend;
+  src: url("../fonts/lexend-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --- Couleurs : clair / sombre selon le téléphone --------------------------- */
+:root {
+  color-scheme: light dark;
+  --bg:   light-dark(#fffaf5, #141821);
+  --ink:  light-dark(#1b2333, #eef1f6);
+  --soft: light-dark(#5b6475, #a9b1c0);
+  --card: light-dark(#fff, #1e2430);
+  --line: light-dark(#ecdcd0, #323a49);
+  --tar:  #c8442a;
+  --tar2: light-dark(#fbe3da, #3a221c);
+  --acc:  #ffc93c;
+  --ok:   light-dark(#1d7a46, #5fd08f);
+  --okb:  light-dark(#e2f5e9, #16301f);
+  --ko:   light-dark(#b3261e, #ff8a80);
+  --kob:  light-dark(#fde4e1, #3a1a18);
+  /* Marges sûres de l'iPhone (encoche, barre d'accueil) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark]  { color-scheme: dark; }
+
+/* --- Base --------------------------------------------------------------------- */
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 Lexend, system-ui, sans-serif;
+  overflow-x: clip;
+  padding-bottom: var(--safe-bottom);
+}
+a { color: inherit; }
+h2 { font-size: clamp(26px, 4vw, 34px); line-height: 1.1; margin: 0 0 6px; text-wrap: balance; }
+.band { padding: clamp(28px, 4vw, 56px) max(5vw, 16px); }
+.wrap { max-width: 820px; margin: 0 auto; }
+.small { font-size: 14px; color: var(--soft); }
+
+/* --- Pastille « méthode d'apprentissage » ------------------------------------- */
+.meth {
+  display: inline-block; background: var(--acc); color: #1b2333;
+  border-radius: 99px; padding: 3px 12px; font-size: 14px; font-weight: 600; margin: 4px 0 14px;
+}
+
+/* --- Cartes et boutons --------------------------------------------------------- */
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: clamp(16px, 3vw, 26px); box-shadow: 0 2px 0 var(--line);
+}
+.btn {
+  font: 600 16px Lexend, sans-serif; min-height: 46px; padding: 10px 18px; border-radius: 12px;
+  border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn.p { background: var(--tar); border-color: var(--tar); color: #fff; }
+.btn.clair { background: #fff; border-color: #fff; color: var(--tar); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid var(--acc); outline-offset: 2px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* --- Retours (bonne / mauvaise réponse) --------------------------------------- */
+.fb { margin-top: 14px; padding: 12px 14px; border-radius: 12px; display: none; }
+.fb.ok { display: block; background: var(--okb); color: var(--ok); }
+.fb.ko { display: block; background: var(--kob); color: var(--ko); }
+
+/* --- Bandeau tartan et couloirs ------------------------------------------------- */
+.hero { background: var(--tar); color: #fff; padding-top: calc(clamp(28px, 4vw, 56px) + var(--safe-top)); }
+.hero.piste { padding-bottom: 0; }
+.hero h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.05; margin: 0 0 8px; text-wrap: balance; }
+.hero p { margin: 0 0 22px; max-width: 60ch; font-size: 17px; opacity: .95; }
+.track { border-top: 3px solid #fff; margin: 0 calc(-1 * max(5vw, 16px)); }
+.lane {
+  display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 12px max(5vw, 16px); border-bottom: 3px solid #fff; color: #fff; text-decoration: none; position: relative;
+}
+.lane b { font-size: 28px; font-weight: 800; text-align: center; }
+.lane span { font-weight: 600; }
+.lane small { display: block; font-weight: 400; opacity: .85; font-size: 14px; }
+.lane i { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px #ffffff55; transition: transform .5s; }
+.lane:hover i, .lane:focus-visible i { transform: translateX(-14px); }
+.lane:hover { background: #ffffff14; }
+
+/* --- Formulaires ---------------------------------------------------------------- */
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input, select, textarea {
+  font: 400 16px Lexend, sans-serif; /* 16 px minimum : Safari ne zoome pas */
+  width: 100%; min-height: 46px; padding: 8px 12px; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+}
+
+/* --- Pied de page --------------------------------------------------------------- */
+.pied { text-align: center; padding: 24px 16px calc(24px + var(--safe-bottom)); }
+.pied a { color: var(--soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
