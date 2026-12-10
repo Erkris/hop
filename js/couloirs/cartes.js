@@ -1,0 +1,98 @@
+// =============================================================================
+// Hop · couloir « cartes » : rappel actif et boîtes de Leitner
+// -----------------------------------------------------------------------------
+// L'élève lit le recto, répond dans sa tête, retourne la carte et dit s'il
+// savait. Seules les cartes à revoir aujourd'hui sont proposées ; une fois la
+// file vide, il peut s'entraîner librement (sans changer les boîtes).
+// =============================================================================
+
+import { h, remplacer } from '../util/dom.js';
+import { melanger } from '../gabarits.js';
+import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui } from '../progression/leitner.js';
+
+const NOMS_BOITES = ['à apprendre', 'presque', 'en route', 'sue', 'acquise'];
+
+export function monterCartes(co, ctx) {
+  const cartes = co.cartes;
+  let etats = ctx.progression.etatsCartes();
+  let file = fileDuJour(cartes, etats, melanger);
+  let libre = false;
+  let cur = null;
+
+  // --- Éléments ---
+  const num = h('div', { class: 'small' });
+  const recto = h('div', { class: 'q' });
+  const verso = h('div', { class: 'a', hidden: true });
+  const bRetourner = h('button', { class: 'btn p', type: 'button' }, 'Retourner la carte');
+  const bARevoir = h('button', { class: 'btn', type: 'button', hidden: true }, 'À revoir');
+  const bSavais = h('button', { class: 'btn p', type: 'button', hidden: true }, 'Je savais');
+  const zoneCarte = h('div', { class: 'card flash', 'aria-live': 'polite' },
+    num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
+  const compteurs = NOMS_BOITES.map(() => h('strong', {}, '0'));
+  const boites = h('div', { class: 'boxes' },
+    NOMS_BOITES.map((nom, i) => h('div', {}, `Boîte ${i + 1}`, h('small', {}, nom), compteurs[i])));
+  const note = h('p', { class: 'small' },
+    'Tes boîtes sont gardées sur cet appareil. Objectif : toutes les cartes en boîte 5, sur plusieurs semaines.');
+
+  function afficherCompteurs() {
+    compterBoites(cartes, etats).forEach((n, i) => { compteurs[i].textContent = String(n); });
+  }
+
+  function suivante() {
+    afficherCompteurs();
+    if (!file.length) {
+      if (libre) file = melanger(cartes).sort((a, b) => (etats[a.id]?.boite ?? 1) - (etats[b.id]?.boite ?? 1));
+      else return finDuJour();
+    }
+    cur = file.shift();
+    num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? ' · entraînement libre' : ` · encore ${file.length + 1} à revoir`}`;
+    recto.textContent = cur.recto;
+    verso.textContent = cur.verso;
+    verso.hidden = true;
+    bRetourner.hidden = false;
+    bSavais.hidden = bARevoir.hidden = true;
+  }
+
+  function finDuJour() {
+    const date = prochaineDate(cartes, etats);
+    const quand = date && date > aujourdhui()
+      ? `Prochaine révision le ${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}.`
+      : '';
+    const bLibre = h('button', { class: 'btn', type: 'button', onclick: () => { libre = true; remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais)); suivante(); } },
+      'M\'entraîner quand même');
+    remplacer(zoneCarte,
+      h('div', { class: 'q' }, 'Bravo, aucune carte à revoir aujourd\'hui !'),
+      h('p', { class: 'small' }, quand, ' C\'est en espaçant les révisions qu\'on retient le mieux.'),
+      h('div', { class: 'row centre' }, bLibre));
+  }
+
+  bRetourner.addEventListener('click', () => {
+    verso.hidden = false;
+    bRetourner.hidden = true;
+    bSavais.hidden = bARevoir.hidden = false;
+    bSavais.focus();
+  });
+
+  bSavais.addEventListener('click', () => {
+    if (!libre) {
+      etats[cur.id] = repondre(etats[cur.id], true);
+      ctx.progression.enregistrerCarte(cur.id, etats[cur.id]);
+    }
+    ctx.noter(true);
+    suivante();
+  });
+
+  bARevoir.addEventListener('click', () => {
+    if (!libre) {
+      etats[cur.id] = repondre(etats[cur.id], false);
+      ctx.progression.enregistrerCarte(cur.id, etats[cur.id]);
+    }
+    // La carte revient vite : deux cartes plus loin.
+    file.splice(Math.min(2, file.length), 0, cur);
+    ctx.noter(false);
+    suivante();
+  });
+
+  suivante();
+  return h('div', {}, zoneCarte, boites, note);
+}

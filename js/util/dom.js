@@ -42,6 +42,26 @@ export function ajouter(el, enfants) {
   return el;
 }
 
+/**
+ * Texte enrichi des contenus : seul **gras** est reconnu, rendu en <strong>.
+ * Tout le reste reste du texte brut (aucune balise HTML interprétée).
+ */
+export function riche(texte) {
+  const frag = document.createDocumentFragment();
+  String(texte ?? '').split('**').forEach((morceau, i) => {
+    if (!morceau) return;
+    frag.append(i % 2 ? h('strong', {}, morceau) : document.createTextNode(morceau));
+  });
+  return frag;
+}
+
+/** Crée un élément SVG (les attributs sont des attributs de présentation, pas du CSS). */
+export function svg(tag, attrs = {}, ...enfants) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [cle, val] of Object.entries(attrs)) el.setAttribute(cle, String(val));
+  return ajouter(el, enfants);
+}
+
 /** Remplace tout le contenu d'un élément. */
 export function remplacer(el, ...enfants) {
   el.replaceChildren();
