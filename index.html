@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Politique de sécurité : seuls ce site, le CDN de supabase-js et l'API
+     Supabase du projet sont autorisés. Aucun script en ligne. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://qlcywvbxzlgtskvcfuyi.supabase.co; connect-src 'self' https://qlcywvbxzlgtskvcfuyi.supabase.co wss://qlcywvbxzlgtskvcfuyi.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Hop · réviser la 6ème</title>
+<meta name="description" content="Hop, l'application de révision pour les élèves de 6ème.">
+<meta name="theme-color" content="#c8442a">
+<!-- Installation sur l'écran d'accueil (iPhone et Android) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hop">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/lexend-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/hop.css">
+<!-- supabase-js, version fixée, avec empreinte d'intégrité (SRI) :
+     le navigateur refuse le fichier s'il a été modifié sur le CDN. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+        integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+        crossorigin="anonymous" defer></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<!-- Toutes les vues sont dessinées ici par js/app.js -->
+<main id="app" tabindex="-1">
+  <header class="band hero"><div class="wrap">
+    <h1>Hop</h1>
+    <p>Chargement…</p>
+  </div></header>
+</main>
+<noscript><p class="band">Hop a besoin de JavaScript pour fonctionner.</p></noscript>
+</body>
+</html>
