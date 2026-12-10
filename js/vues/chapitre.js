@@ -13,6 +13,8 @@ import { monterExercices } from '../couloirs/exercices.js';
 import { monterOrdre } from '../couloirs/ordre.js';
 import { monterFigure } from '../couloirs/figure.js';
 import { monterBilan } from '../couloirs/bilan.js';
+import { monterConjugaison } from '../couloirs/conjugaison.js';
+import { monterExperience } from '../couloirs/experience.js';
 import { ProgressionLocale } from '../progression/locale.js';
 
 const MONTEURS = {
@@ -21,8 +23,17 @@ const MONTEURS = {
   exercices: monterExercices,
   ordre: monterOrdre,
   figure: monterFigure,
+  conjugaison: monterConjugaison,
+  experience: monterExperience,
   bilan: monterBilan,
 };
+
+/**
+ * Classe CSS de la matière, qui fixe la couleur principale (css/couloirs.css) :
+ * « Français » → matiere-francais, « SVT » → matiere-svt, « Physique-chimie » → matiere-physique-chimie.
+ */
+export const classeMatiere = (matiere) => `matiere-${String(matiere ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
 /** Titre affiché d'un couloir (le bilan n'a pas de titre obligatoire). */
 const titreDe = (c) => c.titre ?? (c.type === 'bilan' ? 'Bilan de l\'entraînement' : c.id);
@@ -35,7 +46,7 @@ export function vueChapitre(contenu, base) {
   const d = contenu.donnees;
   const progression = new ProgressionLocale(contenu.id);
   let n = 0;
-  return h('div', {},
+  return h('div', { class: classeMatiere(d.matiere) },
     h('header', { class: 'band hero piste' },
       h('div', { class: 'wrap' },
         h('p', { class: 'fil' }, h('a', { href: '#/' }, 'Hop'), ` · ${d.matiere} · ${d.niveau === '6e' ? '6ème' : d.niveau}`),
@@ -67,7 +78,7 @@ export function vueCouloir(contenu, couloirId, base) {
   const numero = d.couloirs.slice(0, index + 1).filter((c) => c.type !== 'bilan').length;
   const ctx = creerContexte(d, contenu.id, co);
 
-  return h('div', {},
+  return h('div', { class: classeMatiere(d.matiere) },
     h('section', { class: `band couloir type-${co.type}` },
       h('div', { class: 'wrap' },
         h('p', { class: 'fil small' }, h('a', { href: base }, `← ${d.titre}`)),

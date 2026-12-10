@@ -9,9 +9,19 @@
 
 import { formuleValide, trousDe } from '../gabarits.js';
 import { variablesDe } from '../formule.js';
+import { type3 } from '../conjugaison.js';
 
-export const TYPES = ['cartes', 'qcm', 'exercices', 'ordre', 'figure', 'bilan'];
-export const MODELES_FIGURE = ['chronophotographie'];
+export const TYPES = ['cartes', 'qcm', 'exercices', 'ordre', 'figure', 'conjugaison', 'experience', 'bilan'];
+export const MODELES_FIGURE = ['chronophotographie', 'legende'];
+const TEMPS = ['imparfait', 'passe-simple'];
+const SVG_MAX = 20000;
+// Le SVG d'une légende est aussi nettoyé à l'affichage (js/util/svg-propre.js) :
+// ce contrôle sert à refuser tout de suite, à l'import, un schéma douteux.
+const SVG_INTERDIT = [
+  [/<\s*\/?\s*(script|style|foreignobject|iframe|object|embed|image|use|a|animate\w*|set|handler|listener)\b/i, 'balise interdite'],
+  [/\son[a-z]+\s*=/i, 'attribut on… interdit'],
+  [/href|javascript:|url\s*\(|@import/i, 'lien ou url() interdit'],
+];
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const TEXTE_MAX = 2000;
 
@@ -74,12 +84,18 @@ const VERIFS = {
   },
 
   qcm(co, ou, { err, texte, tableau, idsUniques }) {
+    texte(co.nom_question, `${ou}.nom_question`, false);
+    if (co.retours !== undefined) {
+      if (!co.retours || typeof co.retours !== 'object') err(`${ou}.retours`, 'doit être un objet { juste, faux }');
+      else { texte(co.retours.juste, `${ou}.retours.juste`); texte(co.retours.faux, `${ou}.retours.faux`); }
+    }
     if (!tableau(co.questions, `${ou}.questions`)) return;
     idsUniques(co.questions, `${ou}.questions`);
     co.questions.forEach((q, i) => {
       const o = `${ou}.questions[${i}]`;
       texte(q.question, `${o}.question`);
       texte(q.explication, `${o}.explication`, false);
+      if (q.melanger !== undefined && typeof q.melanger !== 'boolean') err(`${o}.melanger`, 'doit valoir true ou false');
       if (tableau(q.choix, `${o}.choix`, 2)) {
         q.choix.forEach((ch, j) => texte(ch, `${o}.choix[${j}]`));
         if (!Number.isInteger(q.bonne) || q.bonne < 0 || q.bonne >= q.choix.length) err(`${o}.bonne`, 'doit être le numéro (à partir de 0) d\'un des choix');
@@ -88,37 +104,115 @@ const VERIFS = {
   },
 
   exercices(co, ou, outils) {
-    const { err, texte, tableau, idsUniques } = outils;
-    if (co.exemple !== undefined) {
-      const e = co.exemple;
-      if (!e || typeof e !== 'object') err(`${ou}.exemple`, 'doit être un objet');
-      else {
-        texte(e.titre, `${ou}.exemple.titre`, false);
-        texte(e.enonce, `${ou}.exemple.enonce`);
-        if (tableau(e.etapes, `${ou}.exemple.etapes`)) e.etapes.forEach((t, j) => texte(t, `${ou}.exemple.etapes[${j}]`));
-        texte(e.astuce, `${ou}.exemple.astuce`, false);
-        if (e.regle !== undefined) ['gauche', 'droite', 'aller', 'retour'].forEach((k) => texte(e.regle?.[k], `${ou}.exemple.regle.${k}`));
-      }
-    }
+    const { tableau, idsUniques } = outils;
+    verifierExemple(co.exemple, `${ou}.exemple`, outils);
     if (!tableau(co.gabarits, `${ou}.gabarits`)) return;
     idsUniques(co.gabarits, `${ou}.gabarits`);
     co.gabarits.forEach((g, i) => verifierGabarit(g, `${ou}.gabarits[${i}]`, outils));
   },
 
   ordre(co, ou, outils) {
-    const { texte, tableau } = outils;
-    if (tableau(co.etapes, `${ou}.etapes`, 2)) co.etapes.forEach((t, j) => texte(t, `${ou}.etapes[${j}]`));
+    const { err, texte, tableau } = outils;
+    // Une seule suite d'étapes (« etapes ») ou plusieurs tirées au hasard (« sequences »).
+    const longueurs = [];
+    if (co.sequences !== undefined) {
+      if (co.etapes !== undefined) err(ou, 'mettre « etapes » ou « sequences », pas les deux');
+      if (tableau(co.sequences, `${ou}.sequences`)) co.sequences.forEach((sq, i) => {
+        const o = `${ou}.sequences[${i}]`;
+        if (!sq || typeof sq !== 'object') { err(o, 'doit être un objet { titre, etapes }'); return; }
+        texte(sq.titre, `${o}.titre`, false);
+        if (tableau(sq.etapes, `${o}.etapes`, 2)) { sq.etapes.forEach((t, j) => texte(t, `${o}.etapes[${j}]`)); longueurs.push(sq.etapes.length); }
+      });
+    } else if (tableau(co.etapes, `${ou}.etapes`, 2)) {
+      co.etapes.forEach((t, j) => texte(t, `${ou}.etapes[${j}]`));
+      longueurs.push(co.etapes.length);
+    }
+    // Noms et aides : un par étape, donc toutes les séquences ont la même longueur.
+    for (const cle of ['noms_etapes', 'aides']) {
+      if (co[cle] === undefined) continue;
+      if (!tableau(co[cle], `${ou}.${cle}`)) continue;
+      co[cle].forEach((t, j) => texte(t, `${ou}.${cle}[${j}]`));
+      if (longueurs.some((n) => n !== co[cle].length)) err(`${ou}.${cle}`, `doit avoir un élément par étape (${longueurs[0]})`);
+    }
     texte(co.explication_erreur, `${ou}.explication_erreur`, false);
+    texte(co.remarque_reussite, `${ou}.remarque_reussite`, false);
+    texte(co.suivant, `${ou}.suivant`, false);
     if (co.suite !== undefined) verifierGabarit(co.suite, `${ou}.suite`, outils, false);
   },
 
-  figure(co, ou, { err }) {
+  figure(co, ou, outils) {
+    const { err } = outils;
     if (!MODELES_FIGURE.includes(co.modele)) err(`${ou}.modele`, `modèle inconnu « ${co.modele} » (attendus : ${MODELES_FIGURE.join(', ')})`);
     if (co.parametres !== undefined && (typeof co.parametres !== 'object' || Array.isArray(co.parametres))) err(`${ou}.parametres`, 'doit être un objet');
+    if (co.modele === 'legende') { verifierLegende(co.parametres ?? {}, `${ou}.parametres`, outils); return; }
     const iv = co.parametres?.intervalles;
     if (iv !== undefined && (!Array.isArray(iv) || !iv.length || !iv.every((x) => typeof x === 'number' && x > 0))) {
       err(`${ou}.parametres.intervalles`, 'doit être une liste de durées positives');
     }
+  },
+
+  conjugaison(co, ou, outils) {
+    const { err, texte, tableau } = outils;
+    if (!TEMPS.includes(co.temps)) err(`${ou}.temps`, `temps inconnu « ${co.temps} » (attendus : ${TEMPS.join(', ')})`);
+    verifierExemple(co.exemple, `${ou}.exemple`, outils);
+    const v = co.verbes;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) { err(`${ou}.verbes`, 'doit être un objet { "1": [...], "2": [...], "3": [...] }'); return; }
+    const inconnues = Object.keys(v).filter((k) => !['1', '2', '3'].includes(k));
+    if (inconnues.length) err(`${ou}.verbes`, `groupes inconnus : ${inconnues.join(', ')} (attendus : 1, 2, 3)`);
+    const mot = /^[a-zàâçéèêëîïôûùüœ]+$/;
+    let total = 0;
+    for (const g of ['1', '2', '3']) {
+      if (v[g] === undefined) continue;
+      if (!tableau(v[g], `${ou}.verbes.${g}`, 0)) continue;
+      v[g].forEach((x, j) => {
+        const o = `${ou}.verbes.${g}[${j}]`;
+        total++;
+        if (g !== '3') {
+          if (typeof x !== 'string' || !mot.test(x)) err(o, 'doit être un infinitif en minuscules');
+          else if (g === '1' && !x.endsWith('er')) err(o, `« ${x} » ne finit pas par -er`);
+          else if (g === '2' && !x.endsWith('ir')) err(o, `« ${x} » ne finit pas par -ir`);
+          return;
+        }
+        // 3e groupe : la forme que les règles ne peuvent pas deviner.
+        if (!x || typeof x !== 'object' || typeof x.infinitif !== 'string' || !mot.test(x.infinitif)) { err(o, 'attendu : { "infinitif": "...", "nous" ou "il": "..." }'); return; }
+        if (co.temps === 'imparfait' && !(typeof x.nous === 'string' && mot.test(x.nous) && (x.nous.endsWith('ons') || x.infinitif === 'être'))) {
+          err(`${o}.nous`, 'forme « nous » au présent obligatoire, sans pronom (ex. « faisons »)');
+        }
+        if (co.temps === 'passe-simple') {
+          if (!(typeof x.il === 'string' && mot.test(x.il) && /(it|ut|int)$/.test(x.il))) err(`${o}.il`, 'forme « il » au passé simple obligatoire, en -it, -ut ou -int (ex. « fit »)');
+          else if (type3(x.il) === 'IN' && !/^(v|t)/.test(x.il)) err(`${o}.il`, 'seuls venir et tenir (et leurs composés) se conjuguent en IN');
+        }
+      });
+    }
+    if (!total) err(`${ou}.verbes`, 'aucun verbe');
+    const poids = (cle, n) => {
+      const p = co[cle];
+      if (p === undefined) return;
+      if (!Array.isArray(p) || p.length !== n || !p.every((x) => typeof x === 'number' && x >= 0) || !p.some((x) => x > 0)) {
+        err(`${ou}.${cle}`, `doit être une liste de ${n} nombres positifs ou nuls, pas tous nuls`);
+      }
+    };
+    poids('poids_groupes', 3);
+    poids('poids_personnes', 6);
+    if (Array.isArray(co.poids_groupes) && !co.poids_groupes.some((x, i) => x > 0 && (v[String(i + 1)]?.length ?? 0) > 0)) {
+      err(`${ou}.poids_groupes`, 'aucun groupe tirable n\'a de verbe');
+    }
+  },
+
+  experience(co, ou, outils) {
+    const { err, texte, tableau, idsUniques } = outils;
+    verifierExemple(co.exemple, `${ou}.exemple`, outils);
+    if (!tableau(co.experiences, `${ou}.experiences`)) return;
+    idsUniques(co.experiences, `${ou}.experiences`);
+    co.experiences.forEach((x, i) => {
+      const o = `${ou}.experiences[${i}]`;
+      for (const cle of ['titre', 'temoin', 'resultat_temoin', 'experience', 'resultat', 'difference', 'conclusion']) texte(x?.[cle], `${o}.${cle}`);
+      if (tableau(x?.fausses, `${o}.fausses`, 2)) {
+        if (x.fausses.length !== 2) err(`${o}.fausses`, 'doit contenir exactement 2 conclusions fausses');
+        x.fausses.forEach((t, j) => texte(t, `${o}.fausses[${j}]`));
+        if (x.fausses.includes(x.conclusion)) err(`${o}.fausses`, 'ne doit pas contenir la bonne conclusion');
+      }
+    });
   },
 
   bilan(co, ou, { err, texte, tableau }) {
@@ -228,5 +322,50 @@ function verifierGabarit(g, ou, { err, texte, tableau }, avecId = true) {
       if (texte(e?.message, `${ou}.erreurs[${j}].message`)) trous(e.message, `${ou}.erreurs[${j}].message`);
       if (e?.code !== undefined && !(typeof e.code === 'string' && /^[a-z0-9_]{1,40}$/.test(e.code))) err(`${ou}.erreurs[${j}].code`, 'code invalide (minuscules, chiffres, _)');
     });
+  }
+}
+
+/** Bloc « exemple résolu » facultatif (exercices, conjugaison, experience). */
+function verifierExemple(e, ou, { err, texte, tableau }) {
+  if (e === undefined) return;
+  if (!e || typeof e !== 'object' || Array.isArray(e)) { err(ou, 'doit être un objet'); return; }
+  texte(e.titre, `${ou}.titre`, false);
+  texte(e.enonce, `${ou}.enonce`, false);
+  if (tableau(e.etapes, `${ou}.etapes`)) e.etapes.forEach((t, j) => texte(t, `${ou}.etapes[${j}]`));
+  texte(e.astuce, `${ou}.astuce`, false);
+  if (e.regle !== undefined) ['gauche', 'droite', 'aller', 'retour'].forEach((k) => texte(e.regle?.[k], `${ou}.regle.${k}`));
+}
+
+/** Figure « legende » : schémas SVG numérotés et parties à nommer. */
+function verifierLegende(p, ou, { err, texte, tableau }) {
+  const numeros = new Set();
+  if (tableau(p.schemas, `${ou}.schemas`)) p.schemas.forEach((sc, i) => {
+    const o = `${ou}.schemas[${i}]`;
+    texte(sc?.legende, `${o}.legende`, false);
+    const s = sc?.svg;
+    if (typeof s !== 'string' || !/^<svg[\s>]/.test(s.trim()) || !s.trim().endsWith('</svg>')) { err(`${o}.svg`, 'doit être un texte « <svg …>…</svg> »'); return; }
+    if (s.length > SVG_MAX) err(`${o}.svg`, `trop long (${SVG_MAX} caractères au plus)`);
+    for (const [motif, msg] of SVG_INTERDIT) {
+      const m = s.match(motif);
+      if (m) err(`${o}.svg`, `${msg} : « ${m[0].trim()} »`);
+    }
+    for (const m of s.matchAll(/data-n="(\d+)"/g)) numeros.add(Number(m[1]));
+  });
+  if (!tableau(p.parties, `${ou}.parties`, 4)) return;
+  const vus = new Set();
+  p.parties.forEach((x, i) => {
+    const o = `${ou}.parties[${i}]`;
+    if (!Number.isInteger(x?.numero) || x.numero < 1) { err(`${o}.numero`, 'doit être un entier positif'); return; }
+    if (vus.has(x.numero)) err(`${o}.numero`, `numéro ${x.numero} en double`);
+    vus.add(x.numero);
+    if (numeros.size && !numeros.has(x.numero)) err(`${o}.numero`, `aucun repère data-n="${x.numero}" dans les schémas`);
+    texte(x.nom, `${o}.nom`);
+    texte(x.explication, `${o}.explication`);
+    if (x.sexe !== undefined && !['mâle', 'femelle'].includes(x.sexe)) err(`${o}.sexe`, 'doit valoir « mâle » ou « femelle »');
+  });
+  const sexes = new Set(p.parties.map((x) => x?.sexe).filter(Boolean));
+  if (sexes.size) {
+    if (sexes.size < 2) err(`${ou}.parties`, 'il faut au moins une partie mâle et une femelle (ou aucune)');
+    for (const sx of ['mâle', 'femelle']) texte(p.sexes?.[sx], `${ou}.sexes.${sx}`);
   }
 }

@@ -8,7 +8,7 @@ import { etat as etatSync } from '../progression/sync.js';
 import { nombreAEnvoyer } from '../progression/locale.js';
 
 const ONGLETS = {
-  eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/moi', 'Moi', '🙂']],
+  eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/envois', 'Mes cours', '📷'], ['#/moi', 'Moi', '🙂']],
   parent: [['#/parent', 'Mes enfants', '👪'], ['#/moi', 'Moi', '🙂']],
   admin: [['#/admin', 'Admin', '🛠️'], ['#/moi', 'Moi', '🙂']],
 };

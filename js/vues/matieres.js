@@ -8,6 +8,7 @@ import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { ProgressionLocale } from '../progression/locale.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
+import { classeMatiere } from './chapitre.js';
 
 /**
  * Progression d'un chapitre : cartes sues (boîte 3 ou plus), à revoir, meilleurs scores.
@@ -48,7 +49,7 @@ export async function vueMatieres(profil) {
             : !r.commence ? 'Pas encore commencé'
               : `${r.sues} / ${r.cartes} cartes sues${r.aRevoir ? ` · ${r.aRevoir} à revoir aujourd'hui` : ''}`)));
     }
-    sections.push(h('section', { class: 'matiere' }, h('h2', {}, matiere), h('div', { class: 'liste-chapitres' }, cartes)));
+    sections.push(h('section', { class: `matiere ${classeMatiere(matiere)}` }, h('h2', {}, matiere), h('div', { class: 'liste-chapitres' }, cartes)));
   }
 
   return cadre(profil, '#/matieres',

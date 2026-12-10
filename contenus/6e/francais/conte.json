@@ -1,0 +1,998 @@
+{
+  "schema": 1,
+  "niveau": "6e",
+  "matiere": "Français",
+  "chapitre": "Le conte",
+  "titre": "Le conte : je m'entraîne",
+  "intro": "Le conte, l'imparfait et le passé simple. Six couloirs, environ 25 minutes. Fais-les dans l'ordre, puis reviens demain refaire les cartes mémoire.",
+  "couloirs": [
+    {
+      "id": "cartes-conte",
+      "type": "cartes",
+      "titre": "Cartes mémoire",
+      "sous_titre": "Je me souviens de la leçon",
+      "consigne": "Lis la question et **réponds dans ta tête ou à voix haute avant** de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.",
+      "cartes": [
+        {
+          "id": "c1",
+          "recto": "Où et quand se passe l'histoire d'un conte ?",
+          "verso": "Dans un lieu et à une époque très imprécis (souvent un passé lointain, un château ou une forêt)"
+        },
+        {
+          "id": "c2",
+          "recto": "Cite des formules qui commencent souvent un conte.",
+          "verso": "« Il était une fois », « Il y avait », « En ce temps-là »"
+        },
+        {
+          "id": "c3",
+          "recto": "Comment sont souvent désignés les personnages des contes ?",
+          "verso": "Par un surnom (le Petit Poucet), et parfois ils n'ont même pas de nom"
+        },
+        {
+          "id": "c4",
+          "recto": "Qui est le héros ?",
+          "verso": "Celui qui réalise l'action, qui recherche quelque chose qu'il obtient grâce à ses qualités"
+        },
+        {
+          "id": "c5",
+          "recto": "Qui est l'adjuvant ?",
+          "verso": "Celui qui aide le héros"
+        },
+        {
+          "id": "c6",
+          "recto": "Qui est l'opposant ?",
+          "verso": "Celui qui empêche le héros de réaliser son action"
+        },
+        {
+          "id": "c7",
+          "recto": "À quel temps les actions principales d'un conte sont-elles écrites ?",
+          "verso": "Au passé simple"
+        },
+        {
+          "id": "c8",
+          "recto": "Quel temps pour les descriptions, les portraits, les actions répétées ou habituelles ?",
+          "verso": "L'imparfait"
+        },
+        {
+          "id": "c9",
+          "recto": "Quelles sont les 5 étapes du schéma narratif ?",
+          "verso": "Situation initiale, élément perturbateur, péripéties, élément de résolution, situation finale"
+        },
+        {
+          "id": "c10",
+          "recto": "Qu'est-ce que la situation initiale ? Quel temps ?",
+          "verso": "La situation stable du départ, présentée en quelques mots. Temps : l'imparfait"
+        },
+        {
+          "id": "c11",
+          "recto": "Qu'est-ce que l'élément perturbateur ? Quel temps ?",
+          "verso": "Le premier événement qui lance l'action et bouleverse la situation. Temps : le passé simple, souvent avec un complément circonstanciel de temps (« Un jour »)"
+        },
+        {
+          "id": "c12",
+          "recto": "Que sont les péripéties ?",
+          "verso": "L'ensemble des actions, des épreuves surmontées par le héros"
+        },
+        {
+          "id": "c13",
+          "recto": "Qu'est-ce que l'élément de résolution ?",
+          "verso": "L'événement qui met fin aux aventures"
+        },
+        {
+          "id": "c14",
+          "recto": "Qu'est-ce que la situation finale ?",
+          "verso": "Un nouvel état stable, définitif, heureux ou malheureux (« Ils vécurent heureux... »)"
+        },
+        {
+          "id": "c15",
+          "recto": "Que trouve-t-on dans les éléments merveilleux ?",
+          "verso": "Des personnages ou des objets à caractère magique : fées, sorcières, ogres, bottes de sept lieues..."
+        },
+        {
+          "id": "c16",
+          "recto": "Comment appelle-t-on une transformation magique ?",
+          "verso": "Une métamorphose (la belle-mère de Blanche-Neige se transforme en sorcière)"
+        },
+        {
+          "id": "c17",
+          "recto": "À quoi sert surtout un conte ?",
+          "verso": "À divertir, et à donner une leçon de vie fondée sur les valeurs morales"
+        },
+        {
+          "id": "c18",
+          "recto": "Comment la leçon d'un conte peut-elle être exprimée ?",
+          "verso": "Clairement ou sous-entendue"
+        },
+        {
+          "id": "c19",
+          "recto": "Comment le conte s'est-il transmis à l'origine ?",
+          "verso": "Oralement"
+        },
+        {
+          "id": "c20",
+          "recto": "Qui est le premier grand auteur de contes en France ?",
+          "verso": "Charles Perrault (1628-1703)"
+        },
+        {
+          "id": "c21",
+          "recto": "Qui sont les frères Grimm ? Et Andersen ?",
+          "verso": "Jacob et Wilhelm Grimm : auteurs allemands (XIXe siècle). Hans Christian Andersen : auteur danois"
+        },
+        {
+          "id": "c22",
+          "recto": "Que sont Les Mille et Une Nuits ?",
+          "verso": "Des contes orientaux (XVIIIe siècle en France)"
+        },
+        {
+          "id": "c23",
+          "recto": "Les terminaisons de l'imparfait ?",
+          "verso": "-ais, -ais, -ait, -ions, -iez, -aient"
+        },
+        {
+          "id": "c24",
+          "recto": "Quelles terminaisons gardent tous les verbes à l'imparfait, avec nous et vous ?",
+          "verso": "nous ...ions, vous ...iez (nous criions, vous voyiez)"
+        },
+        {
+          "id": "c25",
+          "recto": "Les terminaisons du passé simple au 1er groupe ?",
+          "verso": "-ai, -as, -a, -âmes, -âtes, -èrent"
+        },
+        {
+          "id": "c26",
+          "recto": "Les terminaisons du passé simple au 2e groupe ?",
+          "verso": "-is, -is, -it, -îmes, -îtes, -irent"
+        },
+        {
+          "id": "c27",
+          "recto": "Quels sont les 3 cas du passé simple au 3e groupe ?",
+          "verso": "En I (je fis), en U (je courus), en IN pour venir et tenir (je vins)"
+        },
+        {
+          "id": "c28",
+          "recto": "« je marchai » ou « je marchais » : comment ne pas se tromper ?",
+          "verso": "On remplace par « il » : il marcha (passé simple) ou il marchait (imparfait)"
+        }
+      ]
+    },
+    {
+      "id": "schema-narratif",
+      "type": "ordre",
+      "titre": "Le schéma narratif",
+      "sous_titre": "Remettre un conte dans l'ordre",
+      "methode": "Remettre en ordre",
+      "consigne": "Voici un petit conte mélangé. Touche les phrases **dans l'ordre des 5 étapes** : situation initiale, élément perturbateur, péripéties, élément de résolution, situation finale.",
+      "noms_etapes": [
+        "a) Situation initiale",
+        "b) Élément perturbateur",
+        "c) Péripéties",
+        "d) Élément de résolution",
+        "e) Situation finale"
+      ],
+      "aides": [
+        "Cherche la situation stable du départ : elle présente le décor et les personnages, souvent à l'imparfait.",
+        "Cherche le premier événement qui bouleverse tout : il commence souvent par « Un jour », « Soudain »...",
+        "Cherche les actions et les épreuves que le héros doit surmonter.",
+        "Cherche l'événement qui met fin aux aventures.",
+        "Il reste la situation finale : le nouvel état stable, définitif."
+      ],
+      "sequences": [
+        {
+          "titre": "Conte : Le bûcheron et la flûte",
+          "etapes": [
+            "Il était une fois, au fond d'une forêt, un jeune bûcheron qui vivait pauvrement avec sa vieille mère.",
+            "Un matin, un ogre enleva sa mère et l'emporta dans son château.",
+            "Le bûcheron partit à sa recherche, traversa une rivière glacée et trompa trois loups grâce à une flûte enchantée.",
+            "Arrivé au château, il joua de sa flûte : l'ogre s'endormit et le bûcheron délivra sa mère.",
+            "Ils rentrèrent chez eux et vécurent heureux, sans jamais manquer de pain."
+          ]
+        },
+        {
+          "titre": "Conte : Rose et les oies",
+          "etapes": [
+            "Il y avait autrefois une petite fille nommée Rose qui gardait chaque jour les oies de son village.",
+            "Soudain, un jour d'hiver, une sorcière transforma toutes les oies en pierres.",
+            "Rose suivit un vieux corbeau jusqu'à une source magique et affronta le gardien de la source.",
+            "Elle versa trois gouttes de l'eau magique sur les pierres et les oies retrouvèrent la vie.",
+            "Depuis ce jour, Rose fut respectée de tous et la sorcière ne revint jamais."
+          ]
+        },
+        {
+          "titre": "Conte : Le soleil perdu",
+          "etapes": [
+            "En ce temps-là, un vieux roi régnait sur un royaume où le soleil brillait toute l'année.",
+            "Un beau matin, le soleil disparut et le royaume plongea dans la nuit.",
+            "Le plus jeune prince gravit la montagne de verre et répondit aux trois énigmes d'un géant.",
+            "Le géant, vaincu, rendit au prince le soleil qu'il cachait dans un coffre.",
+            "Le soleil brilla de nouveau et le prince devint roi à son tour."
+          ]
+        },
+        {
+          "titre": "Conte : Le cordonnier et le lutin",
+          "etapes": [
+            "Il était une fois un cordonnier honnête qui travaillait du matin au soir dans sa petite boutique.",
+            "Une nuit, un voleur entra et emporta tout son cuir.",
+            "Le cordonnier, désespéré, partagea son dernier morceau de pain avec un lutin affamé, et le lutin l'aida à chercher le voleur dans toute la ville.",
+            "Grâce à une poudre magique du lutin, le voleur avoua tout et rendit le cuir.",
+            "Le cordonnier fabriqua les plus belles chaussures du royaume et ne fut plus jamais pauvre."
+          ]
+        }
+      ],
+      "suivant": "Autre conte",
+      "remarque_reussite": "Remarque : la situation initiale est à l'imparfait, les actions sont au passé simple.",
+      "explication_erreur": "Relis bien les 5 étapes dans l'ordre."
+    },
+    {
+      "id": "personnages",
+      "type": "qcm",
+      "titre": "Personnages et merveilleux",
+      "sous_titre": "Héros, adjuvant, opposant, auteurs",
+      "consigne": "Des questions sur les contes que tu connais, les personnages, le merveilleux et les auteurs. Elles changent à chaque fois.",
+      "questions": [
+        {
+          "id": "q1",
+          "question": "Dans Cendrillon, la fée marraine est...",
+          "choix": [
+            "L'adjuvant",
+            "L'opposant",
+            "Le héros"
+          ],
+          "bonne": 0,
+          "explication": "Elle aide Cendrillon à aller au bal : c'est l'adjuvant."
+        },
+        {
+          "id": "q2",
+          "question": "Dans Cendrillon, la belle-mère est...",
+          "choix": [
+            "L'opposant",
+            "L'adjuvant",
+            "Le héros"
+          ],
+          "bonne": 0,
+          "explication": "Elle empêche Cendrillon d'aller au bal : c'est l'opposant."
+        },
+        {
+          "id": "q3",
+          "question": "Dans Le Petit Poucet, l'ogre est...",
+          "choix": [
+            "L'opposant",
+            "L'adjuvant",
+            "Le héros"
+          ],
+          "bonne": 0,
+          "explication": "Il veut manger les enfants : il empêche le héros de réussir."
+        },
+        {
+          "id": "q4",
+          "question": "Dans Le Petit Poucet, qui est le héros ?",
+          "choix": [
+            "Le Petit Poucet",
+            "L'ogre",
+            "Le bûcheron"
+          ],
+          "bonne": 0,
+          "explication": "C'est lui qui réalise l'action et sauve ses frères grâce à sa ruse."
+        },
+        {
+          "id": "q5",
+          "question": "Dans Blanche-Neige, les sept nains sont...",
+          "choix": [
+            "Des adjuvants",
+            "Des opposants",
+            "Des héros"
+          ],
+          "bonne": 0,
+          "explication": "Ils accueillent et aident Blanche-Neige."
+        },
+        {
+          "id": "q6",
+          "question": "Le Chat botté aide son maître à devenir riche. C'est...",
+          "choix": [
+            "L'adjuvant",
+            "L'opposant",
+            "Le héros"
+          ],
+          "bonne": 0,
+          "explication": "Celui qui aide le héros est l'adjuvant."
+        },
+        {
+          "id": "q7",
+          "question": "« Le Petit Poucet » : le personnage est désigné par...",
+          "choix": [
+            "Un surnom",
+            "Son prénom",
+            "Son métier"
+          ],
+          "bonne": 0,
+          "explication": "Les personnages de conte sont souvent désignés par un surnom."
+        },
+        {
+          "id": "q8",
+          "question": "Les bottes de sept lieues sont un objet...",
+          "choix": [
+            "Magique",
+            "Ordinaire",
+            "Historique"
+          ],
+          "bonne": 0,
+          "explication": "C'est un élément merveilleux : un objet à caractère magique."
+        },
+        {
+          "id": "q9",
+          "question": "La belle-mère de Blanche-Neige se transforme en sorcière. C'est...",
+          "choix": [
+            "Une métamorphose",
+            "Une péripétie",
+            "Une situation finale"
+          ],
+          "bonne": 0,
+          "explication": "Une transformation magique s'appelle une métamorphose."
+        },
+        {
+          "id": "q10",
+          "question": "Lequel de ces personnages n'est PAS un élément merveilleux ?",
+          "choix": [
+            "Un meunier",
+            "Une fée",
+            "Un ogre"
+          ],
+          "bonne": 0,
+          "explication": "Fées, sorcières et ogres ont un caractère magique. Un meunier est un personnage ordinaire."
+        },
+        {
+          "id": "q11",
+          "question": "Le lieu et l'époque d'un conte sont...",
+          "choix": [
+            "Très imprécis",
+            "Toujours datés",
+            "Toujours en France"
+          ],
+          "bonne": 0,
+          "explication": "Le cadre est imprécis : un passé lointain, un château, une forêt."
+        },
+        {
+          "id": "q12",
+          "question": "Quelle formule commence souvent un conte ?",
+          "choix": [
+            "Il était une fois",
+            "Ils vécurent heureux",
+            "Et voilà pourquoi"
+          ],
+          "bonne": 0,
+          "explication": "« Il était une fois » ouvre le conte. « Ils vécurent heureux » le termine."
+        },
+        {
+          "id": "q13",
+          "question": "« Ils se marièrent et eurent beaucoup d'enfants » se trouve dans...",
+          "choix": [
+            "La situation finale",
+            "La situation initiale",
+            "L'élément perturbateur"
+          ],
+          "bonne": 0,
+          "explication": "C'est une formule de situation finale."
+        },
+        {
+          "id": "q14",
+          "question": "Un premier événement lance l'action et bouleverse la situation : c'est...",
+          "choix": [
+            "L'élément perturbateur",
+            "L'élément de résolution",
+            "La situation finale"
+          ],
+          "bonne": 0,
+          "explication": "L'élément perturbateur lance l'action."
+        },
+        {
+          "id": "q15",
+          "question": "L'événement qui met fin aux aventures s'appelle...",
+          "choix": [
+            "L'élément de résolution",
+            "L'élément perturbateur",
+            "La situation initiale"
+          ],
+          "bonne": 0,
+          "explication": "La résolution met fin aux aventures, juste avant la situation finale."
+        },
+        {
+          "id": "q16",
+          "question": "Qui est le premier grand auteur de contes en France ?",
+          "choix": [
+            "Charles Perrault",
+            "Hans Christian Andersen",
+            "Les frères Grimm"
+          ],
+          "bonne": 0,
+          "explication": "Charles Perrault (1628-1703)."
+        },
+        {
+          "id": "q17",
+          "question": "Les frères Jacob et Wilhelm Grimm sont des auteurs...",
+          "choix": [
+            "Allemands",
+            "Danois",
+            "Français"
+          ],
+          "bonne": 0,
+          "explication": "Les Grimm sont allemands (XIXe siècle). Andersen est danois."
+        },
+        {
+          "id": "q18",
+          "question": "Hans Christian Andersen est un auteur...",
+          "choix": [
+            "Danois",
+            "Allemand",
+            "Anglais"
+          ],
+          "bonne": 0,
+          "explication": "Andersen (1805-1875) est danois."
+        },
+        {
+          "id": "q19",
+          "question": "Les Mille et Une Nuits sont des contes...",
+          "choix": [
+            "Orientaux",
+            "Danois",
+            "Parodiques"
+          ],
+          "bonne": 0,
+          "explication": "Ce sont des contes orientaux."
+        },
+        {
+          "id": "q20",
+          "question": "Au XXe siècle, beaucoup d'auteurs ont détourné les contes. Ce sont des contes...",
+          "choix": [
+            "Parodiques",
+            "Orientaux",
+            "Oraux"
+          ],
+          "bonne": 0,
+          "explication": "Un conte détourné pour s'amuser est un conte parodique."
+        },
+        {
+          "id": "q21",
+          "question": "À l'origine, le conte se transmettait...",
+          "choix": [
+            "Oralement",
+            "Par écrit",
+            "En images"
+          ],
+          "bonne": 0,
+          "explication": "Le conte est d'abord un genre transmis oralement."
+        },
+        {
+          "id": "q22",
+          "question": "Le conte sert surtout à...",
+          "choix": [
+            "Divertir et donner une leçon de vie",
+            "Informer sur l'actualité",
+            "Expliquer la science"
+          ],
+          "bonne": 0,
+          "explication": "Il divertit et donne une leçon de vie : les méchants sont punis, les bons récompensés."
+        },
+        {
+          "id": "q23",
+          "question": "Plusieurs personnages subissent les mêmes épreuves : pourquoi les autres échouent-ils ?",
+          "choix": [
+            "À cause de leurs défauts",
+            "Parce qu'ils sont trop jeunes",
+            "Par hasard"
+          ],
+          "bonne": 0,
+          "explication": "L'un réussit grâce à ses qualités, les autres échouent à cause de leurs défauts."
+        }
+      ]
+    },
+    {
+      "id": "imparfait",
+      "type": "conjugaison",
+      "titre": "Conjuguer à l'imparfait",
+      "sous_titre": "-ais, -ais, -ait, -ions, -iez, -aient",
+      "temps": "imparfait",
+      "exemple": {
+        "titre": "Exemple résolu",
+        "enonce": "Conjuguer « manger » avec il et avec nous.",
+        "etapes": [
+          "Je trouve le radical avec « nous » au présent : nous mangeons → **mange-**.",
+          "J'ajoute la terminaison : il mange**ait**.",
+          "Devant **i**, le e n'est plus utile : nous mang**ions**."
+        ],
+        "astuce": "Pièges : nous cri**ions**, vous tri**iez** (deux i), nous balay**ions**, j'annon**ç**ais, ils rougi**ss**aient."
+      },
+      "verbes": {
+        "1": [
+          "jouer",
+          "chanter",
+          "marcher",
+          "crier",
+          "trier",
+          "oublier",
+          "balayer",
+          "appuyer",
+          "briller",
+          "surveiller",
+          "accompagner",
+          "gagner",
+          "annoncer",
+          "avancer",
+          "manger",
+          "nager",
+          "conjuguer"
+        ],
+        "2": [
+          "rougir",
+          "finir",
+          "grandir",
+          "obéir"
+        ],
+        "3": [
+          {
+            "infinitif": "faire",
+            "nous": "faisons"
+          },
+          {
+            "infinitif": "voir",
+            "nous": "voyons"
+          },
+          {
+            "infinitif": "croire",
+            "nous": "croyons"
+          },
+          {
+            "infinitif": "fuir",
+            "nous": "fuyons"
+          },
+          {
+            "infinitif": "rire",
+            "nous": "rions"
+          },
+          {
+            "infinitif": "craindre",
+            "nous": "craignons"
+          },
+          {
+            "infinitif": "être",
+            "nous": "sommes"
+          },
+          {
+            "infinitif": "avoir",
+            "nous": "avons"
+          },
+          {
+            "infinitif": "prendre",
+            "nous": "prenons"
+          },
+          {
+            "infinitif": "dire",
+            "nous": "disons"
+          },
+          {
+            "infinitif": "aller",
+            "nous": "allons"
+          },
+          {
+            "infinitif": "venir",
+            "nous": "venons"
+          },
+          {
+            "infinitif": "pouvoir",
+            "nous": "pouvons"
+          },
+          {
+            "infinitif": "vouloir",
+            "nous": "voulons"
+          }
+        ]
+      }
+    },
+    {
+      "id": "passe-simple",
+      "type": "conjugaison",
+      "titre": "Conjuguer au passé simple",
+      "sous_titre": "1er, 2e et 3e groupe",
+      "temps": "passe-simple",
+      "exemple": {
+        "titre": "Exemple résolu",
+        "enonce": "Conjuguer « courir » avec ils.",
+        "etapes": [
+          "« courir » est du 3e groupe.",
+          "Je me souviens de la liste : il cour**ut** → conjugaison en **U**.",
+          "ils cour**urent**."
+        ],
+        "astuce": "Pièges : je mange**ai**, il avan**ç**a, nous chant**â**mes (accent circonflexe à nous et vous), ils chant**è**rent."
+      },
+      "poids_groupes": [
+        2,
+        1,
+        3
+      ],
+      "poids_personnes": [
+        1,
+        1,
+        2,
+        1,
+        1,
+        2
+      ],
+      "verbes": {
+        "1": [
+          "chanter",
+          "marcher",
+          "crier",
+          "jouer",
+          "arriver",
+          "demander",
+          "trouver",
+          "regarder",
+          "tomber",
+          "parler",
+          "chercher",
+          "manger",
+          "nager",
+          "plonger",
+          "avancer",
+          "lancer",
+          "commencer"
+        ],
+        "2": [
+          "finir",
+          "rougir",
+          "grandir",
+          "obéir",
+          "choisir",
+          "réussir",
+          "bondir",
+          "saisir",
+          "punir"
+        ],
+        "3": [
+          {
+            "infinitif": "avoir",
+            "il": "eut"
+          },
+          {
+            "infinitif": "boire",
+            "il": "but"
+          },
+          {
+            "infinitif": "construire",
+            "il": "construisit"
+          },
+          {
+            "infinitif": "croire",
+            "il": "crut"
+          },
+          {
+            "infinitif": "écrire",
+            "il": "écrivit"
+          },
+          {
+            "infinitif": "lire",
+            "il": "lut"
+          },
+          {
+            "infinitif": "naître",
+            "il": "naquit"
+          },
+          {
+            "infinitif": "plaire",
+            "il": "plut"
+          },
+          {
+            "infinitif": "recevoir",
+            "il": "reçut"
+          },
+          {
+            "infinitif": "tenir",
+            "il": "tint"
+          },
+          {
+            "infinitif": "vivre",
+            "il": "vécut"
+          },
+          {
+            "infinitif": "être",
+            "il": "fut"
+          },
+          {
+            "infinitif": "combattre",
+            "il": "combattit"
+          },
+          {
+            "infinitif": "courir",
+            "il": "courut"
+          },
+          {
+            "infinitif": "devoir",
+            "il": "dut"
+          },
+          {
+            "infinitif": "faire",
+            "il": "fit"
+          },
+          {
+            "infinitif": "mettre",
+            "il": "mit"
+          },
+          {
+            "infinitif": "peindre",
+            "il": "peignit"
+          },
+          {
+            "infinitif": "pouvoir",
+            "il": "put"
+          },
+          {
+            "infinitif": "résoudre",
+            "il": "résolut"
+          },
+          {
+            "infinitif": "vaincre",
+            "il": "vainquit"
+          },
+          {
+            "infinitif": "voir",
+            "il": "vit"
+          },
+          {
+            "infinitif": "connaître",
+            "il": "connut"
+          },
+          {
+            "infinitif": "craindre",
+            "il": "craignit"
+          },
+          {
+            "infinitif": "dire",
+            "il": "dit"
+          },
+          {
+            "infinitif": "fuir",
+            "il": "fuit"
+          },
+          {
+            "infinitif": "mourir",
+            "il": "mourut"
+          },
+          {
+            "infinitif": "perdre",
+            "il": "perdit"
+          },
+          {
+            "infinitif": "prendre",
+            "il": "prit"
+          },
+          {
+            "infinitif": "savoir",
+            "il": "sut"
+          },
+          {
+            "infinitif": "venir",
+            "il": "vint"
+          },
+          {
+            "infinitif": "vouloir",
+            "il": "voulut"
+          }
+        ]
+      }
+    },
+    {
+      "id": "imparfait-ou-passe-simple",
+      "type": "qcm",
+      "titre": "Imparfait ou passé simple ?",
+      "sous_titre": "Choisir le bon temps dans un conte",
+      "methode": "Comprendre avant de répondre",
+      "consigne": "**Passé simple** : les actions principales, brèves, qui font avancer l'histoire (souvent après « soudain », « un jour »). **Imparfait** : les descriptions, les portraits, les habitudes, les actions secondaires. Avec « je », pense au truc de ta leçon : **remplace par « il »** pour entendre la différence.",
+      "nom_question": "Phrase",
+      "retours": {
+        "juste": "Exact !",
+        "faux": "Non."
+      },
+      "questions": [
+        {
+          "id": "p1",
+          "question": "Il était une fois un meunier qui ______ trois fils.",
+          "choix": [
+            "avait (imparfait)",
+            "eut (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "On présente la situation de départ : c'est une description, donc l'imparfait."
+        },
+        {
+          "id": "p2",
+          "question": "Chaque matin, la jeune fille ______ chercher de l'eau au puits.",
+          "choix": [
+            "allait (imparfait)",
+            "alla (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "« Chaque matin » : c'est une habitude, donc l'imparfait."
+        },
+        {
+          "id": "p3",
+          "question": "Soudain, un loup ______ du bois.",
+          "choix": [
+            "surgissait (imparfait)",
+            "surgit (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "« Soudain » : action brève et importante qui fait avancer l'histoire, donc le passé simple."
+        },
+        {
+          "id": "p4",
+          "question": "Le château ______ immense et sombre.",
+          "choix": [
+            "était (imparfait)",
+            "fut (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "C'est une description du décor : imparfait."
+        },
+        {
+          "id": "p5",
+          "question": "Un jour, la reine ______ son chasseur.",
+          "choix": [
+            "appelait (imparfait)",
+            "appela (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "« Un jour » : l'action commence, c'est l'élément perturbateur, donc le passé simple."
+        },
+        {
+          "id": "p6",
+          "question": "Le prince ______ son épée et frappa le dragon.",
+          "choix": [
+            "saisissait (imparfait)",
+            "saisit (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "Une suite d'actions principales : passé simple (il saisit, il frappa)."
+        },
+        {
+          "id": "p7",
+          "question": "La fée ______ une longue robe bleue.",
+          "choix": [
+            "portait (imparfait)",
+            "porta (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "C'est un portrait : imparfait."
+        },
+        {
+          "id": "p8",
+          "question": "Tous les soirs, l'ogre ______ son or.",
+          "choix": [
+            "comptait (imparfait)",
+            "compta (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "« Tous les soirs » : action répétée, habituelle, donc l'imparfait."
+        },
+        {
+          "id": "p9",
+          "question": "À minuit, le géant ______ dans un profond sommeil.",
+          "choix": [
+            "tombait (imparfait)",
+            "tomba (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "Action brève à un moment précis : passé simple."
+        },
+        {
+          "id": "p10",
+          "question": "Les oiseaux ______ pendant que Rose traversait la forêt.",
+          "choix": [
+            "chantaient (imparfait)",
+            "chantèrent (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "C'est une action secondaire, en arrière-plan : imparfait."
+        },
+        {
+          "id": "p11",
+          "question": "Ils ______ et eurent beaucoup d'enfants.",
+          "choix": [
+            "se mariaient (imparfait)",
+            "se marièrent (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "Formule de la situation finale, une action principale : passé simple, comme « eurent »."
+        },
+        {
+          "id": "p12",
+          "question": "La vieille femme ______ seule dans une cabane au fond des bois.",
+          "choix": [
+            "vivait (imparfait)",
+            "vécut (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "On décrit la situation : imparfait."
+        },
+        {
+          "id": "p13",
+          "question": "Je ______ depuis longtemps lorsque je m'arrêtai.",
+          "choix": [
+            "marchais (imparfait)",
+            "marchai (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "Avec « il » : il marchait depuis longtemps. Ça dure, c'est l'arrière-plan : imparfait, donc je marchais."
+        },
+        {
+          "id": "p14",
+          "question": "Je ______ trois fois à la porte et j'entrai.",
+          "choix": [
+            "frappais (imparfait)",
+            "frappai (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "Avec « il » : il frappa et il entra. Actions brèves qui se suivent : passé simple, donc je frappai."
+        },
+        {
+          "id": "p15",
+          "question": "Brusquement, la porte ______.",
+          "choix": [
+            "s'ouvrait (imparfait)",
+            "s'ouvrit (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "« Brusquement » : action soudaine, passé simple."
+        },
+        {
+          "id": "p16",
+          "question": "Le roi ______ très triste depuis la disparition de sa fille.",
+          "choix": [
+            "était (imparfait)",
+            "fut (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "C'est un état qui dure : imparfait."
+        },
+        {
+          "id": "p17",
+          "question": "Enfin, le héros ______ au sommet de la montagne.",
+          "choix": [
+            "arrivait (imparfait)",
+            "arriva (passé simple)"
+          ],
+          "bonne": 1,
+          "explication": "Action principale qui fait avancer le récit : passé simple."
+        },
+        {
+          "id": "p18",
+          "question": "Quand j'étais petit, je ______ souvent dans la rivière.",
+          "choix": [
+            "nageais (imparfait)",
+            "nageai (passé simple)"
+          ],
+          "bonne": 0,
+          "explication": "Avec « il » : il nageait souvent. « Souvent » : habitude, donc imparfait (je nageais)."
+        }
+      ]
+    },
+    {
+      "id": "bilan",
+      "type": "bilan",
+      "conseils": [
+        {
+          "texte": "**Reviens demain** et refais seulement les cartes mémoire : c'est en espaçant les révisions qu'on retient le mieux."
+        },
+        {
+          "texte": "**Raconte un conte que tu connais** (Cendrillon, le Petit Poucet...) en nommant à voix haute les 5 étapes et le héros, l'adjuvant et l'opposant."
+        },
+        {
+          "texte": "**Récite les terminaisons** de l'imparfait puis du passé simple (les 4 lignes du tableau), sans regarder."
+        },
+        {
+          "texte": "Relis la liste des verbes du 3e groupe de ta fiche : dis « il fut, il eut, il fit... » et classe-les en I, U ou IN."
+        },
+        {
+          "texte": "Avant le contrôle : refais les couloirs 4, 5 et 6 sans erreur."
+        }
+      ]
+    }
+  ]
+}

@@ -2,15 +2,20 @@
 // Hop · couloir « figure » : schéma généré par l'appli + question
 // -----------------------------------------------------------------------------
 // Le JSON choisit un modèle de figure et ses paramètres ; le dessin est fait
-// ici. Modèle disponible : « chronophotographie » (uniforme, accéléré, ralenti).
+// ici. Modèles disponibles :
+//   « chronophotographie » : uniforme, accéléré ou ralenti (dessin généré) ;
+//   « legende » : schémas SVG numérotés fournis par le JSON, nettoyés à
+//     l'affichage (js/util/svg-propre.js), et trois sortes de questions.
 // =============================================================================
 
 import { h, svg, remplacer } from '../util/dom.js';
-import { auHasard } from '../gabarits.js';
+import { auHasard, melanger } from '../gabarits.js';
+import { svgPropre } from '../util/svg-propre.js';
 import { blocRetour, retour, majuscule } from './commun.js';
 
 export function monterFigure(co, ctx) {
   if (co.modele === 'chronophotographie') return chronophotographie(co.parametres ?? {}, ctx);
+  if (co.modele === 'legende') return legende(co.parametres, ctx);
   return h('p', { class: 'card' }, `Figure « ${co.modele} » non prise en charge.`);
 }
 
@@ -97,4 +102,87 @@ function chronophotographie(p, ctx) {
   new ResizeObserver(dessiner).observe(dessin);
   nouvelle();
   return h('div', { class: 'card' }, num, h('div', { class: 'fig' }, dessin), options, fb, h('div', { class: 'row' }, bAutre));
+}
+
+// --- Légender un schéma -------------------------------------------------------
+// Trois sortes de questions, tirées au hasard :
+//   45 % « Que montre le numéro 3 ? »         → 4 noms proposés
+//   35 % « Quel numéro montre le pistil ? »    → tous les numéros
+//   20 % « Le numéro 3 fait partie des organes… » → mâles / femelles
+// Le repère du numéro concerné (<g class="n" data-n="3">) passe en jaune.
+
+function legende(p, ctx) {
+  const parties = p.parties;
+  const parNumero = new Map(parties.map((x) => [x.numero, x]));
+  const sexuees = parties.filter((x) => x.sexe);
+
+  const figures = p.schemas.map((sc) => {
+    const dessin = svgPropre(sc.svg);
+    return h('figure', {}, dessin ?? h('p', { class: 'small' }, 'Schéma illisible.'), sc.legende ? h('figcaption', {}, sc.legende) : null);
+  });
+  const zone = h('div', { class: 'figs' }, figures);
+  // Numéro → schéma qui le contient (pour proposer des noms du même schéma).
+  const schemaDe = new Map();
+  figures.forEach((fig, i) => fig.querySelectorAll('.n[data-n]').forEach((g) => schemaDe.set(Number(g.dataset.n), i)));
+
+  const num = h('div', { class: 'small' });
+  const question = h('div', { class: 'qq' });
+  const options = h('div', { class: 'opts' });
+  const fb = blocRetour();
+  const bSuivante = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: suivante }, 'Question suivante');
+  let numero = 0;
+
+  const surligner = (n) => zone.querySelectorAll('.n[data-n]').forEach((g) => g.classList.toggle('hl', Number(g.dataset.n) === n));
+
+  function suivante() {
+    numero++;
+    num.textContent = `Question ${numero}`;
+    retour(fb, null);
+    bSuivante.hidden = true;
+    const tirage = Math.random();
+    let q;
+    if (tirage < 0.45 || (tirage >= 0.8 && sexuees.length === 0)) {
+      // Quel nom pour ce numéro ? Les autres choix viennent d'abord du même schéma.
+      const cible = auHasard(parties);
+      const memeSchema = melanger(parties.filter((x) => x !== cible && schemaDe.get(x.numero) === schemaDe.get(cible.numero)));
+      const autres = melanger(parties.filter((x) => x !== cible && !memeSchema.includes(x)));
+      const choix = melanger([cible, ...[...memeSchema, ...autres].slice(0, 3)]);
+      q = { cible, bonne: cible.nom, explication: cible.explication, enonce: `Que montre le numéro ${cible.numero} ?`, choix: choix.map((x) => [x.nom, majuscule(x.nom)]) };
+      surligner(cible.numero);
+    } else if (tirage < 0.8) {
+      // Quel numéro pour ce nom ?
+      const cible = auHasard(parties);
+      q = { cible, bonne: String(cible.numero), explication: cible.explication, enonce: `Quel numéro montre ${cible.nom} ?`, nums: true,
+        choix: [...parNumero.keys()].sort((a, b) => a - b).map((n) => [String(n), String(n)]) };
+      surligner(0);
+    } else {
+      // Organe mâle ou femelle ?
+      const cible = auHasard(sexuees);
+      q = { cible, bonne: cible.sexe, explication: p.sexes[cible.sexe], enonce: `Le numéro ${cible.numero} (${cible.nom}) fait partie des organes...`,
+        choix: ['mâle', 'femelle'].map((x) => [x, `${majuscule(x)}s`]) };
+      surligner(cible.numero);
+    }
+    question.textContent = q.enonce;
+    options.className = q.nums ? 'opts nums' : 'opts';
+    remplacer(options, q.choix.map(([valeur, texte]) => h('button', {
+      class: 'btn', type: 'button', dataset: { o: valeur }, onclick: (e) => repondre(q, valeur, e.currentTarget),
+    }, texte)));
+  }
+
+  function repondre(q, valeur, bouton) {
+    const ok = valeur === q.bonne;
+    options.querySelectorAll('button').forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.o === q.bonne) b.classList.add('good');
+    });
+    if (!ok) bouton.classList.add('bad');
+    surligner(q.cible.numero);
+    retour(fb, ok, ok ? 'Bravo ! ' : `Non, c'est le numéro ${q.cible.numero} : ${q.cible.nom}. `, q.explication);
+    ctx.noter(ok);
+    bSuivante.hidden = false;
+    bSuivante.focus();
+  }
+
+  suivante();
+  return h('div', { class: 'card' }, zone, num, question, options, fb, h('div', { class: 'row' }, bSuivante));
 }

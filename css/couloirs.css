@@ -63,3 +63,39 @@
 .score .total strong, .score .total small { color: #fff; }
 .tips li { margin: 6px 0; }
 .type-bilan { border-top: 6px solid var(--tar); }
+
+/* --- Couleur principale selon la matière ------------------------------------ */
+.matiere-francais { --tar: #2f6fb5; --tar2: light-dark(#e1ebf7, #1b2738); --line: light-dark(#d9e3f0, #323a49); }
+.matiere-svt { --tar: #2f8f5b; --tar2: light-dark(#e0f1e7, #18291f); --line: light-dark(#d5e8dc, #323a49); }
+.matiere-physique-chimie { --tar: #c8442a; --tar2: light-dark(#fbe3da, #3a221c); }
+.matiere .chapitre { border-left: 6px solid var(--tar); }
+
+/* --- Ordre : nom de l'étape au-dessus de la phrase placée -------------------- */
+.order em { display: block; font-style: normal; font-size: 13px; color: var(--ok); font-weight: 600; }
+
+/* --- Conjugaison : tableau des terminaisons, pronom à côté du champ ---------- */
+.defile { overflow-x: auto; }
+.tab { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 15px; text-align: center; }
+.tab th, .tab td { border: 1px solid var(--line); padding: 5px 4px; }
+.tab th { background: var(--tar2); }
+.tab b { color: var(--tar); }
+.pronom { font-size: 18px; }
+.type-conjugaison .calc input { width: 11em; }
+
+/* --- Figure « legende » : schémas numérotés ----------------------------------- */
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 6px; }
+.figs figure { margin: 0; text-align: center; }
+.figs figcaption { font-size: 14px; color: var(--soft); }
+.figs svg { width: 100%; height: auto; max-height: 280px; }
+.figs .n circle { fill: var(--card); stroke: currentColor; stroke-width: 2; }
+.figs .n text { font: 700 14px Lexend, sans-serif; fill: currentColor; text-anchor: middle; dominant-baseline: central; }
+.figs .n.hl circle { fill: var(--acc); stroke: #1b2333; }
+.figs .n.hl text { fill: #1b2333; }
+.opts.nums { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
+.opts.nums .btn { text-align: center; justify-content: center; }
+
+/* --- Expérience : témoin et expérience côte à côte --------------------------- */
+.xp { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+.xp div { border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
+.xp b { display: block; color: var(--tar); font-size: 14px; }
+.xp b:not(:first-child) { margin-top: 6px; }
