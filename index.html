@@ -21,6 +21,8 @@
 <link rel="preload" href="fonts/lexend-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/hop.css">
 <link rel="stylesheet" href="css/couloirs.css">
+<!-- Écran de secours si l'appli ne démarre pas (script classique, en premier). -->
+<script src="js/secours.js"></script>
 <!-- supabase-js, version fixée, avec empreinte d'intégrité (SRI) :
      le navigateur refuse le fichier s'il a été modifié sur le CDN. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
@@ -31,7 +33,7 @@
 <body>
 <!-- Toutes les vues sont dessinées ici par js/app.js -->
 <main id="app" tabindex="-1">
-  <header class="band hero"><div class="wrap">
+  <header class="band hero" data-attente><div class="wrap">
     <h1>Hop</h1>
     <p>Chargement…</p>
   </div></header>

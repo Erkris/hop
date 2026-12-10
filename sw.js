@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v4';
+const VERSION = 'hop-v4-1';
 
 const COQUILLE = [
   './',
@@ -24,6 +24,7 @@ const COQUILLE = [
   './icons/icon-192.png',
   './icons/apple-touch-icon.png',
   './js/app.js',
+  './js/secours.js',
   './js/auth.js',
   './js/contenu/charger.js',
   './js/contenu/valider.js',
