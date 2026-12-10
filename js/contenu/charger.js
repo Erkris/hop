@@ -14,6 +14,8 @@ import { sb } from '../supabase.js';
 
 export const DEMOS = {
   vitesse: 'contenus/6e/physique-chimie/vitesse.json',
+  conte: 'contenus/6e/francais/conte.json',
+  'plante-a-fleurs': 'contenus/6e/svt/plante-a-fleurs.json',
 };
 
 const memoire = new Map();

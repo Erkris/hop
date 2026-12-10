@@ -1,0 +1,638 @@
+{
+  "schema": 1,
+  "niveau": "6e",
+  "matiere": "SVT",
+  "chapitre": "La plante à fleurs",
+  "titre": "La plante à fleurs : je m'entraîne",
+  "intro": "Chapitre 2 : le cycle de vie d'une plante à fleurs (contrôle n°3). Six couloirs, environ 20 minutes. Fais-les dans l'ordre, puis reviens demain refaire les cartes mémoire.",
+  "couloirs": [
+    {
+      "id": "cartes-plante",
+      "type": "cartes",
+      "titre": "Cartes mémoire",
+      "sous_titre": "Je me souviens des bilans 1, 2 et 3",
+      "consigne": "Lis la question et **réponds dans ta tête ou à voix haute avant** de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.",
+      "cartes": [
+        {
+          "id": "c1",
+          "recto": "Par quoi commence le développement d'une plante à fleurs ?",
+          "verso": "Par la germination de la graine"
+        },
+        {
+          "id": "c2",
+          "recto": "Que contient une graine ?",
+          "verso": "L'embryon (= la future plante) et des cotylédons (= les réserves)"
+        },
+        {
+          "id": "c3",
+          "recto": "À quoi servent les cotylédons ?",
+          "verso": "Ce sont des réserves : ils nourrissent l'embryon pendant qu'il se développe"
+        },
+        {
+          "id": "c4",
+          "recto": "Pourquoi une graine peut-elle donner une nouvelle plante ?",
+          "verso": "Parce qu'elle contient un embryon, la future plante, et des réserves pour le nourrir"
+        },
+        {
+          "id": "c5",
+          "recto": "Après sa croissance, que possède la plante ?",
+          "verso": "Des tiges, des feuilles, des racines et des fleurs"
+        },
+        {
+          "id": "c6",
+          "recto": "Quelles sont les 4 pièces florales ?",
+          "verso": "Les sépales, les pétales, les étamines et le pistil"
+        },
+        {
+          "id": "c7",
+          "recto": "Quels sont les organes mâles d'une fleur ? Que contiennent-ils ?",
+          "verso": "Les étamines. Elles contiennent le pollen"
+        },
+        {
+          "id": "c8",
+          "recto": "Quel est l'organe femelle d'une fleur ? Que contient-il ?",
+          "verso": "Le pistil. Il contient les ovules"
+        },
+        {
+          "id": "c9",
+          "recto": "Qu'est-ce que la fécondation ?",
+          "verso": "L'union du pollen avec les ovules"
+        },
+        {
+          "id": "c10",
+          "recto": "Que se passe-t-il après la fécondation ?",
+          "verso": "Le pistil se transforme en fruit et les ovules en graines"
+        },
+        {
+          "id": "c11",
+          "recto": "Le pistil devient...",
+          "verso": "un fruit"
+        },
+        {
+          "id": "c12",
+          "recto": "L'ovule devient...",
+          "verso": "une graine"
+        },
+        {
+          "id": "c13",
+          "recto": "Qu'est-ce que la pollinisation ?",
+          "verso": "Le transport du pollen"
+        },
+        {
+          "id": "c14",
+          "recto": "Par quoi la pollinisation peut-elle se faire ?",
+          "verso": "Par le vent, mais surtout par des animaux pollinisateurs (comme les abeilles)"
+        },
+        {
+          "id": "c15",
+          "recto": "Que gagnent les animaux pollinisateurs ?",
+          "verso": "Ils se nourrissent des plantes (nectar, pollen)"
+        },
+        {
+          "id": "c16",
+          "recto": "Qu'est-ce qu'une coopération mutualiste ?",
+          "verso": "Une relation entre deux espèces où chacune retire un avantage de la relation"
+        },
+        {
+          "id": "c17",
+          "recto": "Pourquoi faut-il protéger les pollinisateurs comme les abeilles ?",
+          "verso": "Ils sont essentiels à nos cultures : sans eux, nous pourrions manquer de ressources alimentaires"
+        },
+        {
+          "id": "c18",
+          "recto": "Expérience de Camerarius : une gaze empêche le pollen d'arriver sur le pistil. Résultat ?",
+          "verso": "Le pistil flétrit : pas de fruit, pas de graines"
+        },
+        {
+          "id": "c19",
+          "recto": "Camerarius : gaze + pollen d'une autre fleur déposé sur le pistil. Résultat ?",
+          "verso": "Le pistil se transforme en fruit contenant des graines"
+        },
+        {
+          "id": "c20",
+          "recto": "Comment appelle-t-on l'expérience qu'on garde « normale » pour comparer ?",
+          "verso": "L'expérience témoin"
+        }
+      ]
+    },
+    {
+      "id": "legender",
+      "type": "figure",
+      "modele": "legende",
+      "titre": "Légender la fleur et la graine",
+      "sous_titre": "Pièces florales, embryon, cotylédons",
+      "methode": "Observer, puis nommer",
+      "consigne": "Comme dans l'activité 2 (fleur de moutarde) et la fiche 1 (graine de haricot). Regarde le numéro en **jaune** et trouve son nom, ou l'inverse.",
+      "parametres": {
+        "schemas": [
+          {
+            "legende": "Une fleur en coupe",
+            "svg": "<svg viewBox=\"0 0 320 270\" role=\"img\" aria-label=\"Schéma d'une fleur en coupe avec numéros\"><rect x=\"155\" y=\"200\" width=\"10\" height=\"68\" fill=\"#3f9a52\"/><path d=\"M140 200 Q100 198 84 172 Q116 176 146 196Z\" fill=\"#3f9a52\"/><path d=\"M180 200 Q220 198 236 172 Q204 176 174 196Z\" fill=\"#3f9a52\"/><path d=\"M142 196 Q60 150 72 58 Q122 92 152 190Z\" fill=\"#f4c430\" stroke=\"#c99a10\"/><path d=\"M178 196 Q260 150 248 58 Q198 92 168 190Z\" fill=\"#f4c430\" stroke=\"#c99a10\"/><ellipse cx=\"160\" cy=\"200\" rx=\"28\" ry=\"9\" fill=\"#5aa96a\"/><g stroke=\"#b88a00\" stroke-width=\"3\"><line x1=\"150\" y1=\"195\" x2=\"128\" y2=\"112\"/><line x1=\"146\" y1=\"196\" x2=\"112\" y2=\"134\"/><line x1=\"170\" y1=\"195\" x2=\"192\" y2=\"112\"/><line x1=\"174\" y1=\"196\" x2=\"208\" y2=\"134\"/></g><g fill=\"#e09a00\"><ellipse cx=\"126\" cy=\"104\" rx=\"7\" ry=\"11\"/><ellipse cx=\"109\" cy=\"126\" rx=\"7\" ry=\"11\"/><ellipse cx=\"194\" cy=\"104\" rx=\"7\" ry=\"11\"/><ellipse cx=\"211\" cy=\"126\" rx=\"7\" ry=\"11\"/></g><g fill=\"#ffd84d\" stroke=\"#b88a00\"><circle cx=\"114\" cy=\"92\" r=\"2.5\"/><circle cx=\"106\" cy=\"99\" r=\"2.5\"/><circle cx=\"117\" cy=\"84\" r=\"2.5\"/><circle cx=\"99\" cy=\"108\" r=\"2.5\"/></g><ellipse cx=\"160\" cy=\"176\" rx=\"15\" ry=\"24\" fill=\"#9fd68c\" stroke=\"#3f7f3a\" stroke-width=\"2\"/><rect x=\"157\" y=\"98\" width=\"6\" height=\"56\" fill=\"#9fd68c\" stroke=\"#3f7f3a\"/><ellipse cx=\"160\" cy=\"94\" rx=\"11\" ry=\"6\" fill=\"#9fd68c\" stroke=\"#3f7f3a\" stroke-width=\"2\"/><g fill=\"#fff\" stroke=\"#3f7f3a\"><circle cx=\"160\" cy=\"164\" r=\"4\"/><circle cx=\"160\" cy=\"176\" r=\"4\"/><circle cx=\"160\" cy=\"188\" r=\"4\"/></g><line x1=\"84\" y1=\"82\" x2=\"32\" y2=\"62\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"98\" y1=\"180\" x2=\"34\" y2=\"214\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"208\" y1=\"132\" x2=\"290\" y2=\"150\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"166\" y1=\"120\" x2=\"290\" y2=\"70\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"164\" y1=\"176\" x2=\"290\" y2=\"214\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"104\" y1=\"100\" x2=\"32\" y2=\"130\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><g class=\"n\" data-n=\"1\"><circle cx=\"24\" cy=\"58\" r=\"13\"/><text x=\"24\" y=\"58\">1</text></g><g class=\"n\" data-n=\"2\"><circle cx=\"26\" cy=\"218\" r=\"13\"/><text x=\"26\" y=\"218\">2</text></g><g class=\"n\" data-n=\"3\"><circle cx=\"298\" cy=\"152\" r=\"13\"/><text x=\"298\" y=\"152\">3</text></g><g class=\"n\" data-n=\"4\"><circle cx=\"298\" cy=\"66\" r=\"13\"/><text x=\"298\" y=\"66\">4</text></g><g class=\"n\" data-n=\"5\"><circle cx=\"298\" cy=\"218\" r=\"13\"/><text x=\"298\" y=\"218\">5</text></g><g class=\"n\" data-n=\"6\"><circle cx=\"24\" cy=\"134\" r=\"13\"/><text x=\"24\" y=\"134\">6</text></g></svg>"
+          },
+          {
+            "legende": "Une graine de haricot ouverte (coupe longitudinale)",
+            "svg": "<svg viewBox=\"0 0 320 210\" role=\"img\" aria-label=\"Graine de haricot ouverte avec numéros\"><path d=\"M70 110 C60 40 170 20 230 50 C280 75 280 150 230 170 C190 186 175 140 150 140 C120 140 80 190 70 110Z\" fill=\"#f1e2c4\" stroke=\"#a88a55\" stroke-width=\"3\"/><path d=\"M150 140 C140 132 132 120 140 108 C148 98 162 104 160 116 C158 126 152 128 150 140Z\" fill=\"#9fd68c\" stroke=\"#3f7f3a\" stroke-width=\"2\"/><path d=\"M150 112 C156 100 168 96 176 100 C168 104 160 108 152 116Z\" fill=\"#6fbf5a\" stroke=\"#3f7f3a\"/><line x1=\"152\" y1=\"122\" x2=\"60\" y2=\"186\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><line x1=\"220\" y1=\"90\" x2=\"290\" y2=\"40\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-opacity=\"0.6\"/><g class=\"n\" data-n=\"7\"><circle cx=\"50\" cy=\"190\" r=\"13\"/><text x=\"50\" y=\"190\">7</text></g><g class=\"n\" data-n=\"8\"><circle cx=\"298\" cy=\"34\" r=\"13\"/><text x=\"298\" y=\"34\">8</text></g></svg>"
+          }
+        ],
+        "parties": [
+          {
+            "numero": 1,
+            "nom": "un pétale",
+            "explication": "Les pétales sont souvent colorés : ils attirent les pollinisateurs."
+          },
+          {
+            "numero": 2,
+            "nom": "un sépale",
+            "explication": "Les sépales sont verts, à la base de la fleur, sous les pétales."
+          },
+          {
+            "numero": 3,
+            "nom": "une étamine",
+            "explication": "L'étamine est l'organe mâle : elle contient le pollen.",
+            "sexe": "mâle"
+          },
+          {
+            "numero": 4,
+            "nom": "le pistil",
+            "explication": "Le pistil, au centre, est l'organe femelle : il contient les ovules.",
+            "sexe": "femelle"
+          },
+          {
+            "numero": 5,
+            "nom": "un ovule",
+            "explication": "Les ovules sont à l'intérieur du pistil. Après la fécondation, ils deviennent des graines.",
+            "sexe": "femelle"
+          },
+          {
+            "numero": 6,
+            "nom": "le pollen",
+            "explication": "Le pollen est contenu dans les étamines.",
+            "sexe": "mâle"
+          },
+          {
+            "numero": 7,
+            "nom": "l'embryon",
+            "explication": "L'embryon est la future plante."
+          },
+          {
+            "numero": 8,
+            "nom": "un cotylédon",
+            "explication": "Les cotylédons sont les réserves qui nourrissent l'embryon."
+          }
+        ],
+        "sexes": {
+          "mâle": "Les étamines et leur pollen sont les organes mâles.",
+          "femelle": "Le pistil et ses ovules sont les organes femelles."
+        }
+      }
+    },
+    {
+      "id": "cycle-de-vie",
+      "type": "ordre",
+      "titre": "Le cycle de vie",
+      "sous_titre": "De la graine à la graine",
+      "methode": "Remettre en ordre",
+      "consigne": "Touche les étapes **dans le bon ordre**, de la graine jusqu'aux nouvelles graines.",
+      "etapes": [
+        "Une graine germe : c'est la germination.",
+        "L'embryon se développe grâce aux réserves des cotylédons.",
+        "La plante grandit : tiges, feuilles, racines, puis fleurs.",
+        "Le pollen est transporté par le vent ou par les animaux : c'est la pollinisation.",
+        "Le pollen s'unit aux ovules : c'est la fécondation.",
+        "Le pistil se transforme en fruit et les ovules en graines.",
+        "Les nouvelles graines tombent sur le sol : le cycle recommence."
+      ],
+      "aides": [
+        "Tout commence par la graine qui germe.",
+        "Pour grandir au début, l'embryon utilise ses réserves.",
+        "La plante grandit avant d'avoir des fleurs.",
+        "Le pollen doit d'abord voyager jusqu'au pistil.",
+        "Une fois arrivé, le pollen s'unit aux ovules.",
+        "Après la fécondation, le pistil et les ovules se transforment.",
+        "Il reste la fin du cycle."
+      ],
+      "remarque_reussite": "Retiens bien : pollinisation d'abord, fécondation ensuite.",
+      "explication_erreur": "Attention : la pollinisation (transport) vient avant la fécondation (union)."
+    },
+    {
+      "id": "que-devient",
+      "type": "qcm",
+      "titre": "Que devient... ?",
+      "sous_titre": "Pistil, ovule, pollen, embryon",
+      "consigne": "Les questions changent à chaque fois. Lis bien chaque réponse avant de toucher.",
+      "questions": [
+        {
+          "id": "q1",
+          "question": "Après la fécondation, le pistil devient...",
+          "choix": [
+            "Un fruit",
+            "Une graine",
+            "Une étamine"
+          ],
+          "bonne": 0,
+          "explication": "Le pistil se transforme en fruit."
+        },
+        {
+          "id": "q2",
+          "question": "Après la fécondation, les ovules deviennent...",
+          "choix": [
+            "Des graines",
+            "Des fruits",
+            "Du pollen"
+          ],
+          "bonne": 0,
+          "explication": "Les ovules deviennent des graines, à l'intérieur du fruit."
+        },
+        {
+          "id": "q3",
+          "question": "L'embryon de la graine devient...",
+          "choix": [
+            "La nouvelle plante",
+            "Un cotylédon",
+            "Un fruit"
+          ],
+          "bonne": 0,
+          "explication": "L'embryon est la future plante."
+        },
+        {
+          "id": "q4",
+          "question": "Que deviennent les cotylédons pendant la germination ?",
+          "choix": [
+            "Ils sont utilisés pour nourrir l'embryon",
+            "Ils deviennent des fleurs",
+            "Ils deviennent des racines"
+          ],
+          "bonne": 0,
+          "explication": "Ce sont des réserves : ils s'épuisent en nourrissant l'embryon."
+        },
+        {
+          "id": "q5",
+          "question": "Où se trouve le pollen ?",
+          "choix": [
+            "Dans les étamines",
+            "Dans le pistil",
+            "Dans les sépales"
+          ],
+          "bonne": 0,
+          "explication": "Le pollen est contenu dans les étamines (organes mâles)."
+        },
+        {
+          "id": "q6",
+          "question": "Où se trouvent les ovules ?",
+          "choix": [
+            "Dans le pistil",
+            "Dans les étamines",
+            "Dans les pétales"
+          ],
+          "bonne": 0,
+          "explication": "Les ovules sont contenus dans le pistil (organe femelle)."
+        },
+        {
+          "id": "q7",
+          "question": "Comment s'appelle l'union du pollen avec les ovules ?",
+          "choix": [
+            "La fécondation",
+            "La pollinisation",
+            "La germination"
+          ],
+          "bonne": 0,
+          "explication": "C'est la fécondation. La pollinisation, c'est seulement le transport du pollen."
+        },
+        {
+          "id": "q8",
+          "question": "Comment s'appelle le transport du pollen ?",
+          "choix": [
+            "La pollinisation",
+            "La fécondation",
+            "La germination"
+          ],
+          "bonne": 0,
+          "explication": "La pollinisation est le transport du pollen, par le vent ou les animaux."
+        },
+        {
+          "id": "q9",
+          "question": "Que se passe-t-il si le pollen n'arrive pas sur le pistil ?",
+          "choix": [
+            "Le pistil flétrit, pas de fruit",
+            "Le pistil devient quand même un fruit",
+            "La fleur fait plus de pétales"
+          ],
+          "bonne": 0,
+          "explication": "Sans pollen, pas de fécondation : le pistil flétrit."
+        },
+        {
+          "id": "q10",
+          "question": "Comment s'appelle le début du développement de la plante ?",
+          "choix": [
+            "La germination",
+            "La fécondation",
+            "La floraison"
+          ],
+          "bonne": 0,
+          "explication": "Le développement commence par la germination de la graine."
+        },
+        {
+          "id": "q11",
+          "question": "Dans une gousse de haricot ouverte, les « haricots » à l'intérieur sont...",
+          "choix": [
+            "Des graines",
+            "Des ovules non fécondés",
+            "Des étamines"
+          ],
+          "bonne": 0,
+          "explication": "La gousse est le fruit (l'ancien pistil), les haricots sont les graines (les anciens ovules)."
+        },
+        {
+          "id": "q12",
+          "question": "Une graine contient...",
+          "choix": [
+            "Un embryon et des cotylédons",
+            "Du pollen et des ovules",
+            "Des pétales et des sépales"
+          ],
+          "bonne": 0,
+          "explication": "Embryon (future plante) et cotylédons (réserves)."
+        }
+      ]
+    },
+    {
+      "id": "lire-une-experience",
+      "type": "experience",
+      "titre": "Lire une expérience",
+      "sous_titre": "Comme celle de Camerarius",
+      "exemple": {
+        "titre": "Exemple résolu : l'expérience de Camerarius (B)",
+        "etapes": [
+          "Je compare avec l'expérience **témoin** (A) : une fleur normale donne un fruit avec des graines.",
+          "Je cherche **la seule différence** : en B, une gaze empêche le pollen d'arriver sur le pistil.",
+          "Je lis le résultat : le pistil flétrit, pas de fruit.",
+          "Je conclus : **sans pollen sur le pistil, pas de fruit ni de graines.**"
+        ],
+        "astuce": "Une conclusion répond au problème en une phrase. Elle ne raconte pas l'expérience."
+      },
+      "experiences": [
+        {
+          "id": "e1",
+          "titre": "Expérience de Camerarius",
+          "temoin": "Fleur normale, laissée telle quelle.",
+          "resultat_temoin": "Le pistil se transforme en fruit contenant des graines.",
+          "experience": "Une gaze entoure le pistil, puis on dépose sur le pistil du pollen d'une autre fleur.",
+          "resultat": "Le pistil se transforme en fruit contenant des graines.",
+          "difference": "On bloque le pollen de la fleur, mais on apporte du pollen d'une autre fleur.",
+          "conclusion": "Le pollen d'une autre fleur suffit : il faut que du pollen arrive sur le pistil.",
+          "fausses": [
+            "La gaze fait pousser les fruits.",
+            "Le pistil n'a pas besoin de pollen."
+          ]
+        },
+        {
+          "id": "e2",
+          "titre": "On enlève le pistil",
+          "temoin": "Fleur normale.",
+          "resultat_temoin": "Un fruit avec des graines se forme.",
+          "experience": "On coupe le pistil de la fleur et on garde le reste.",
+          "resultat": "Aucun fruit ne se forme.",
+          "difference": "Il n'y a plus de pistil.",
+          "conclusion": "Le fruit se forme à partir du pistil.",
+          "fausses": [
+            "Le fruit se forme à partir des pétales.",
+            "Le pistil empêche la formation du fruit."
+          ]
+        },
+        {
+          "id": "e3",
+          "titre": "On enlève les étamines",
+          "temoin": "Fleur normale, à l'air libre.",
+          "resultat_temoin": "Un fruit avec des graines se forme.",
+          "experience": "On enlève toutes les étamines d'une fleur et on la laisse à l'air libre. Les insectes peuvent venir.",
+          "resultat": "Un fruit avec des graines se forme.",
+          "difference": "La fleur n'a plus ses propres étamines, donc plus son propre pollen.",
+          "conclusion": "Le pollen peut venir d'une autre fleur, apporté par les insectes.",
+          "fausses": [
+            "Les étamines ne servent à rien.",
+            "La fleur n'a pas besoin de pollen."
+          ]
+        },
+        {
+          "id": "e4",
+          "titre": "Pommiers sous filet",
+          "temoin": "Pommiers à l'air libre.",
+          "resultat_temoin": "80 fleurs sur 100 donnent une pomme.",
+          "experience": "Pommiers recouverts d'un filet très fin qui empêche les insectes de passer.",
+          "resultat": "5 fleurs sur 100 donnent une pomme.",
+          "difference": "Les insectes ne peuvent plus atteindre les fleurs.",
+          "conclusion": "Les insectes sont nécessaires à la pollinisation du pommier.",
+          "fausses": [
+            "Le filet abîme les pommes.",
+            "Les pommiers n'ont pas besoin de pollen."
+          ]
+        },
+        {
+          "id": "e5",
+          "titre": "Blé sous filet",
+          "temoin": "Champ de blé à l'air libre.",
+          "resultat_temoin": "Les épis sont remplis de grains.",
+          "experience": "Un carré de blé recouvert d'un filet qui bloque les insectes mais laisse passer le vent.",
+          "resultat": "Les épis sont aussi remplis de grains.",
+          "difference": "Les insectes sont bloqués, mais le vent passe toujours.",
+          "conclusion": "Le blé n'a pas besoin des insectes : son pollen est transporté par le vent.",
+          "fausses": [
+            "Le blé n'a pas besoin de pollen.",
+            "Le filet aide le blé à pousser."
+          ]
+        },
+        {
+          "id": "e6",
+          "titre": "Colza et ruches",
+          "temoin": "Champ de colza sans ruche à côté.",
+          "resultat_temoin": "40 fruits pour 100 fleurs.",
+          "experience": "Champ de colza avec des ruches d'abeilles installées à côté.",
+          "resultat": "85 fruits pour 100 fleurs.",
+          "difference": "Il y a des abeilles en plus.",
+          "conclusion": "Les abeilles augmentent le nombre de fruits en transportant le pollen.",
+          "fausses": [
+            "Les abeilles mangent les fruits.",
+            "Le colza n'a pas besoin de pollinisation."
+          ]
+        },
+        {
+          "id": "e7",
+          "titre": "Sac sur la fleur",
+          "temoin": "Fleur de courgette laissée à l'air libre.",
+          "resultat_temoin": "Une courgette se forme.",
+          "experience": "On enferme une fleur de courgette dans un sac en papier avant qu'elle s'ouvre. Rien ne peut entrer.",
+          "resultat": "La fleur fane, pas de courgette.",
+          "difference": "Le pollen ne peut plus arriver jusqu'au pistil.",
+          "conclusion": "Sans pollen apporté sur le pistil, il n'y a pas de fruit.",
+          "fausses": [
+            "Le papier empêche la fleur de respirer, c'est pour ça.",
+            "La courgette n'a pas besoin de fleur."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cooperation",
+      "type": "qcm",
+      "titre": "Pollinisation et coopération",
+      "sous_titre": "La coopération mutualiste",
+      "methode": "Comprendre avant de répondre",
+      "consigne": "**Coopération mutualiste** : relation entre **deux espèces** où **chacune** retire un avantage. L'abeille transporte le pollen (la plante peut faire des graines), et elle se nourrit de nectar et de pollen.",
+      "questions": [
+        {
+          "id": "q1",
+          "question": "L'abeille butine les fleurs et transporte leur pollen. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 0,
+          "explication": "Oui : la plante est pollinisée et l'abeille se nourrit. Les deux espèces y gagnent.",
+          "melanger": false
+        },
+        {
+          "id": "q2",
+          "question": "Le vent transporte le pollen du blé. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 1,
+          "explication": "Non : le vent n'est pas une espèce vivante. Il faut deux espèces.",
+          "melanger": false
+        },
+        {
+          "id": "q3",
+          "question": "Une chenille mange les feuilles d'un arbre. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 1,
+          "explication": "Non : seule la chenille y gagne, l'arbre perd des feuilles.",
+          "melanger": false
+        },
+        {
+          "id": "q4",
+          "question": "Un papillon boit le nectar d'une fleur et emporte du pollen sur ses pattes. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 0,
+          "explication": "Oui : le papillon se nourrit et la fleur est pollinisée.",
+          "melanger": false
+        },
+        {
+          "id": "q5",
+          "question": "Un oiseau mange les tiques sur le dos d'un buffle. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 0,
+          "explication": "Oui : l'oiseau se nourrit et le buffle est débarrassé des tiques.",
+          "melanger": false
+        },
+        {
+          "id": "q6",
+          "question": "Un moustique pique un humain. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 1,
+          "explication": "Non : seul le moustique y gagne.",
+          "melanger": false
+        },
+        {
+          "id": "q7",
+          "question": "Un bourdon secoue les fleurs de tomate pour récolter le pollen. Coopération mutualiste ?",
+          "choix": [
+            "Oui",
+            "Non"
+          ],
+          "bonne": 0,
+          "explication": "Oui : le bourdon se nourrit et les fleurs de tomate sont pollinisées.",
+          "melanger": false
+        },
+        {
+          "id": "q8",
+          "question": "Dans la pollinisation par l'abeille, que gagne la plante ?",
+          "choix": [
+            "Son pollen est transporté, elle peut faire des graines",
+            "Elle reçoit du nectar",
+            "Elle est protégée du froid"
+          ],
+          "bonne": 0,
+          "explication": "Le pollen est transporté jusqu'à d'autres fleurs : fécondation, fruits et graines."
+        },
+        {
+          "id": "q9",
+          "question": "Dans la pollinisation, que gagne l'abeille ?",
+          "choix": [
+            "De la nourriture (nectar et pollen)",
+            "Un abri pour l'hiver",
+            "Rien du tout"
+          ],
+          "bonne": 0,
+          "explication": "Les pollinisateurs se nourrissent des plantes."
+        },
+        {
+          "id": "q10",
+          "question": "Par quoi la pollinisation se fait-elle SURTOUT ?",
+          "choix": [
+            "Par des animaux pollinisateurs",
+            "Par le vent",
+            "Par la pluie"
+          ],
+          "bonne": 0,
+          "explication": "Elle peut se faire par le vent, mais surtout par des animaux."
+        },
+        {
+          "id": "q11",
+          "question": "Pourquoi faut-il protéger les abeilles ?",
+          "choix": [
+            "Sans elles, nous pourrions manquer de ressources alimentaires",
+            "Elles fabriquent les graines",
+            "Elles mangent les insectes nuisibles"
+          ],
+          "bonne": 0,
+          "explication": "Les pollinisateurs sont essentiels à nos cultures."
+        },
+        {
+          "id": "q12",
+          "question": "Une coopération mutualiste, c'est une relation où...",
+          "choix": [
+            "Deux espèces retirent chacune un avantage",
+            "Une seule espèce gagne",
+            "Les deux espèces perdent"
+          ],
+          "bonne": 0,
+          "explication": "Les deux espèces retirent un avantage de la relation."
+        }
+      ]
+    },
+    {
+      "id": "bilan",
+      "type": "bilan",
+      "conseils": [
+        {
+          "texte": "**Reviens demain** et refais seulement les cartes mémoire : c'est en espaçant les révisions qu'on retient le mieux."
+        },
+        {
+          "texte": "**Redessine de mémoire** une fleur avec ses 4 pièces florales (sépales, pétales, étamines, pistil) et une graine avec embryon et cotylédons, puis vérifie avec ta fiche."
+        },
+        {
+          "texte": "**Récite le cycle à voix haute** : germination, croissance, fleur, pollinisation, fécondation, fruit et graines."
+        },
+        {
+          "texte": "Ne confonds pas **pollinisation** (transport du pollen) et **fécondation** (le pollen s'unit aux ovules)."
+        },
+        {
+          "texte": "Avant le contrôle : refais les couloirs 2, 4 et 5 sans erreur."
+        }
+      ]
+    }
+  ]
+}
