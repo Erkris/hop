@@ -54,6 +54,13 @@ En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 | `creer-eleve` | parent | compte de l'enfant (pseudo, classe, code), rattaché à l'appelant |
 | `gerer-eleve` | parent | changer le code ou la classe, supprimer le compte d'un de ses enfants |
 | `supprimer-compte` | parent, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
+| `notifier-envoi` | la base (déclencheur) | e-mail à l'admin via Resend à chaque nouvel envoi de cours |
+
+`notifier-envoi` n'a pas de jeton utilisateur : la base l'appelle avec un secret partagé,
+rangé dans le coffre (Vault : `hop_url_fonctions`, `hop_secret_notification`) et dans le
+secret `NOTIFICATION_SECRET` de la fonction. Secrets à définir en production :
+`RESEND_API_KEY` et `ADMIN_EMAIL` (`npx supabase secrets set --env-file <fichier>`).
+En local, voir `supabase/tests/fonctions/envois.test.mjs` (faux serveur Resend).
 
 Modèles d'e-mails en français : `supabase/templates` (installés en production par l'API de gestion).
 
