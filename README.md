@@ -4,6 +4,8 @@ Application web de révision pour les élèves de 6ème : https://hop.rubs.ovh
 
 - Cahier des charges : [docs/cahier-des-charges.md](docs/cahier-des-charges.md)
 - Page modèle (style et couloirs) : [docs/modele-vitesse.html](docs/modele-vitesse.html)
+- Format JSON des contenus : [docs/format-contenu.md](docs/format-contenu.md)
+- Démo sans compte : https://hop.rubs.ovh/#/demo/vitesse
 
 ## Architecture
 
@@ -26,6 +28,9 @@ npx supabase start -x studio,logflare,vector
 npx supabase db reset      # rejoue toutes les migrations
 npx supabase test db       # tests pgTAP des règles RLS
 npx supabase db advisors   # contrôles sécurité et performance
+
+# Tests des modules JavaScript (formules, gabarits, Leitner, validation)
+node --test tests/
 
 # Appliquer les migrations sur le projet
 npx supabase db push --remote
