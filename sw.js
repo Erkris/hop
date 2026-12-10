@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v1';
+const VERSION = 'hop-v2';
 
 const COQUILLE = [
   './',
@@ -18,14 +18,30 @@ const COQUILLE = [
   './config.js',
   './manifest.webmanifest',
   './css/hop.css',
+  './css/couloirs.css',
   './fonts/lexend-latin-wght.woff2',
   './icons/favicon.svg',
   './icons/icon-192.png',
   './icons/apple-touch-icon.png',
   './js/app.js',
+  './js/contenu/charger.js',
+  './js/contenu/valider.js',
+  './js/couloirs/bilan.js',
+  './js/couloirs/cartes.js',
+  './js/couloirs/commun.js',
+  './js/couloirs/exercices.js',
+  './js/couloirs/figure.js',
+  './js/couloirs/ordre.js',
+  './js/couloirs/qcm.js',
+  './js/formule.js',
+  './js/gabarits.js',
+  './js/progression/leitner.js',
+  './js/progression/locale.js',
   './js/supabase.js',
   './js/util/dom.js',
   './js/vues/accueil.js',
+  './js/vues/chapitre.js',
+  './contenus/6e/physique-chimie/vitesse.json',
 ];
 
 const CDN_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
