@@ -39,3 +39,14 @@ npx supabase db push --remote
 Régénérer les icônes : `node outils/generer-icones.mjs`.
 
 À chaque déploiement qui modifie des fichiers du site, augmenter `VERSION` dans `sw.js`.
+
+## Outil d'administration (en attendant l'espace admin)
+
+```sh
+# --local : pile locale ; sans --local : projet en ligne (SUPABASE_ACCESS_TOKEN requis)
+node outils/admin.mjs --local contenu contenus/6e/physique-chimie/vitesse.json --publier
+node outils/admin.mjs --local parent parent@exemple.fr
+node outils/admin.mjs --local eleve lea-test "6e B" parent@exemple.fr
+```
+
+Servi depuis `localhost`, le site utilise automatiquement la pile Supabase locale.
