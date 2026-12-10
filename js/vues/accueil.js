@@ -15,6 +15,7 @@ export function vueAccueil() {
           'sur ton téléphone, même sans réseau.'),
         h('div', { class: 'row' },
           h('a', { class: 'btn clair', href: '#/connexion' }, 'Se connecter'),
+          h('a', { class: 'btn', href: '#/demo/vitesse' }, 'Essayer : la vitesse'),
         ),
       ),
       h('div', { class: 'track', role: 'list', 'aria-label': 'Comment ça marche' },
