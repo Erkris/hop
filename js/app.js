@@ -21,11 +21,15 @@ import { vueMatieres } from './vues/matieres.js';
 import { vueMonBilan } from './vues/mon-bilan.js';
 import { vueMoi, vueBientot } from './vues/moi.js';
 import { cadre } from './vues/cadre.js';
+import { vueParent, vueBilanEnfant } from './vues/parent.js';
+import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
+import { vueConfidentialite } from './vues/confidentialite.js';
 
 const ELEVE = ['eleve'];
+const PARENT = ['parent'];
 const TOUS = ['eleve', 'parent', 'admin'];
 
-// [motif, vue(params, profil), rôles autorisés (absent = public)]
+// [motif, vue(params, profil, query), rôles autorisés (absent = public)]
 const ROUTES = [
   ['/', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueAccueil())],
   ['/connexion', (_, profil) => (profil ? rediriger(accueilDuRole(profil.role)) : vueConnexion())],
@@ -36,7 +40,13 @@ const ROUTES = [
   ['/chapitre/:id/:couloir', async ({ id, couloir }, profil) => cadre(profil, '#/matieres', vueCouloir(await chargerContenu(id), couloir, `#/chapitre/${id}`)), ELEVE],
   ['/bilan', (_, profil) => vueMonBilan(profil), ELEVE],
   ['/moi', (_, profil) => vueMoi(profil), TOUS],
-  ['/parent', (_, profil) => vueBientot(profil, '#/parent', 'Mes enfants'), ['parent']],
+  ['/parent', (_, profil) => vueParent(profil), PARENT],
+  ['/parent/enfant/:id', ({ id }, profil) => vueBilanEnfant(profil, id), PARENT],
+  ['/confidentialite', () => vueConfidentialite()],
+  ['/mot-de-passe-oublie', () => vueMotDePasseOublie()],
+  // Liens reçus par e-mail : accessibles même déjà connecté (autre compte sur l'appareil).
+  ['/bienvenue', (_, __, query) => vueLien(query, 'invite')],
+  ['/nouveau-mot-de-passe', (_, __, query) => vueLien(query, 'recovery')],
   ['/admin', (_, profil) => vueBientot(profil, '#/admin', 'Espace admin'), ['admin']],
 ];
 
@@ -66,13 +76,16 @@ function trouver(chemin) {
 async function router() {
   const app = $('#app');
   const profil = profilLocal();
-  const { vue, params, roles } = trouver(location.hash.replace(/^#/, '') || '/');
+  // « #/chemin?cle=valeur » : la partie après « ? » est passée à la vue.
+  const [chemin, recherche = ''] = location.hash.replace(/^#/, '').split('?');
+  const query = new URLSearchParams(recherche);
+  const { vue, params, roles } = trouver(chemin || '/');
 
   if (roles && !profil) return rediriger('#/connexion');
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
 
   try {
-    remplacer(app, await vue(params, profil));
+    remplacer(app, await vue(params, profil, query));
   } catch (e) {
     console.error(e);
     remplacer(app, h('section', { class: 'band' }, h('div', { class: 'wrap' },

@@ -52,6 +52,8 @@ export function vueConnexion() {
       formulaire,
       h('p', { class: 'small' },
         'Élève : ton pseudo et ton code sont donnés par tes parents. Si tu les as oubliés, demande-leur : ils peuvent les changer.'),
+      h('p', { class: 'small' },
+        'Parent : ', h('a', { href: '#/mot-de-passe-oublie' }, 'mot de passe oublié ?')),
     )),
   );
 }
