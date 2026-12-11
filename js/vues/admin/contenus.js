@@ -41,6 +41,30 @@ function detailCouloir(c) {
   }
 }
 
+/** Guillemets typographiques “ ” „ ‟ remplacés par des guillemets droits (les « » et ’ du texte restent). */
+export const guillemetsDroits = (t) => t.replace(/[\u201C\u201D\u201E\u201F]/g, '"');
+
+/** Message pour un JSON illisible : position de l'erreur, extrait, et aide sur les guillemets. */
+function erreurLecture(brut, e, corriger) {
+  const m = /position (\d+)/.exec(e.message);
+  const pos = m ? Number(m[1]) : null;
+  let ou = null;
+  if (pos !== null) {
+    const avant = brut.slice(0, pos);
+    const ligne = avant.split('\n').length;
+    const colonne = pos - avant.lastIndexOf('\n');
+    ou = h('p', {}, `Ligne ${ligne}, colonne ${colonne} :`,
+      h('code', { class: 'extrait-json' }, brut.slice(Math.max(0, pos - 30), pos), h('mark', {}, brut.charAt(pos) || '⏎'), brut.slice(pos + 1, pos + 30)));
+  }
+  const courbes = /[\u201C\u201D\u201E\u201F]/.test(brut);
+  return h('div', { class: 'fb ko' },
+    h('strong', {}, 'JSON illisible.'), ' ', e.message,
+    ou,
+    courbes ? h('p', {}, 'Le texte contient des guillemets typographiques “ ”, qui ne sont pas valides en JSON. '
+      + 'Ils apparaissent quand le texte est tapé ou modifié au clavier de l\'iPhone (Réglages › Général › Clavier › Ponctuation intelligente). ',
+    h('button', { type: 'button', class: 'btn petit', onclick: corriger }, 'Remplacer par des guillemets droits')) : null);
+}
+
 // --- Import et liste ---------------------------------------------------------------
 
 export async function vueAdminContenus(profil, query) {
@@ -61,9 +85,23 @@ export async function vueAdminContenus(profil, query) {
 
   // --- Import ---
   const fichier = h('input', { type: 'file', id: 'fichier-json', accept: 'application/json,.json' });
-  const zoneTexte = h('textarea', { id: 'texte-json', rows: 6, spellcheck: 'false', autocomplete: 'off', placeholder: '{ "schema": 1, … }' });
-  const resultat = h('div', {});
-  const bVerifier = h('button', { type: 'button', class: 'btn p' }, 'Vérifier');
+  // Zone « Coller le JSON » : sur iPhone, ni correction, ni majuscule, ni
+  // ponctuation intelligente, pour que les guillemets droits restent droits.
+  const zoneTexte = h('textarea', {
+    id: 'texte-json', class: 'zone-json', rows: 14, wrap: 'soft',
+    spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', autocomplete: 'off',
+    'data-gramm': 'false', 'aria-describedby': 'aide-json', placeholder: '{ "schema": 1, … }',
+  });
+  const resultat = h('div', { 'aria-live': 'polite' });
+  const bVerifier = h('button', { type: 'button', class: 'btn p' }, 'Valider');
+  const bVider = h('button', { type: 'button', class: 'btn petit', onclick: () => { zoneTexte.value = ''; sessionStorage.removeItem(CLE_TEXTE); remplacer(resultat); zoneTexte.focus(); } }, 'Vider');
+  // « Coller » : lit le presse-papiers (Safari demande de toucher « Coller »).
+  const bColler = navigator.clipboard?.readText ? h('button', {
+    type: 'button', class: 'btn petit',
+    onclick: async () => {
+      try { zoneTexte.value = await navigator.clipboard.readText(); verifier(); } catch { zoneTexte.focus(); }
+    },
+  }, 'Coller') : null;
 
   fichier.addEventListener('change', async () => {
     const f = fichier.files?.[0];
@@ -80,7 +118,7 @@ export async function vueAdminContenus(profil, query) {
     try { sessionStorage.setItem(CLE_TEXTE, brut); } catch { /* trop gros pour la session : tant pis */ }
     let donnees;
     try { donnees = JSON.parse(brut); } catch (e) {
-      remplacer(resultat, h('div', { class: 'fb ko' }, `JSON illisible : ${e.message}`));
+      remplacer(resultat, erreurLecture(brut, e, () => { zoneTexte.value = guillemetsDroits(zoneTexte.value); verifier(); }));
       return;
     }
     const { ok, erreurs } = valider(donnees);
@@ -175,9 +213,16 @@ export async function vueAdminContenus(profil, query) {
       + 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.') : null,
     h('section', { class: 'card' },
       h('h2', {}, 'Importer un contenu'),
-      h('label', { for: 'fichier-json' }, 'Fichier JSON'), fichier,
-      h('label', { for: 'texte-json' }, 'ou colle le JSON'), zoneTexte,
-      h('div', { class: 'row' }, bVerifier),
+      h('div', { class: 'import-json' },
+        h('div', { class: 'import-fichier' },
+          h('h3', {}, 'Importer un fichier'),
+          h('label', { for: 'fichier-json', class: 'cache-visuel' }, 'Fichier JSON'), fichier,
+          h('p', { class: 'small' }, 'Le fichier est vérifié dès qu\'il est choisi ; son texte apparaît dans la zone « Coller le JSON ».')),
+        h('div', { class: 'import-texte' },
+          h('h3', {}, h('label', { for: 'texte-json' }, 'Coller le JSON')),
+          zoneTexte,
+          h('p', { class: 'small', id: 'aide-json' }, 'Colle le JSON complet tel que Claude l\'a produit, puis touche « Valider ».'),
+          h('div', { class: 'row' }, bVerifier, bColler, bVider))),
       resultat),
     h('h2', {}, 'Tous les contenus'),
     fbListe,

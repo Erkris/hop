@@ -263,3 +263,11 @@ textarea { min-height: 120px; resize: vertical; }
 .pile-admin > .fb:empty { display: none; }
 .pile-admin .score { margin: 0; }
 .enfant-admin .btn { flex: none; }
+.import-json { display: grid; gap: 4px 20px; }
+@media (min-width: 760px) { .import-json { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); } }
+.import-json h3 { margin: 10px 0 8px; font-size: 17px; }
+.import-json h3 label { margin: 0; font-size: inherit; }
+/* 16 px au moins : Safari iOS ne zoome pas sur le champ */
+.zone-json { min-height: 45vh; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; tab-size: 2; }
+.extrait-json { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.4 ui-monospace, Menlo, monospace; }
+.extrait-json mark { background: var(--ko); color: #fff; border-radius: 3px; padding: 0 2px; }
