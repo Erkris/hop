@@ -459,6 +459,9 @@
   "functions": {
     "notifier-envoi": {
       "verify_jwt": false
+    },
+    "nettoyer-photos": {
+      "verify_jwt": false
     }
   },
 
