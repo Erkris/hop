@@ -2,6 +2,7 @@
   "name": "Hop · réviser la 6ème",
   "short_name": "Hop",
   "description": "Application de révision pour les élèves de 6ème.",
+  "id": "./",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

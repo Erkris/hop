@@ -10,6 +10,7 @@
 // confort d'affichage : la vraie protection des données est la RLS.
 // =============================================================================
 
+import './installer.js'; // en premier : ne pas manquer beforeinstallprompt
 import { $, h, remplacer } from './util/dom.js';
 import { profilLocal, verifierSession, accueilDuRole } from './auth.js';
 import { demarrerSynchronisation } from './progression/sync.js';
