@@ -55,8 +55,10 @@ En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 | `gerer-eleve` | parent | changer le code ou la classe, supprimer le compte d'un de ses enfants |
 | `supprimer-compte` | parent, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
 | `notifier-envoi` | la base (déclencheur) | e-mail à l'admin via Resend à chaque nouvel envoi de cours |
+| `lister-utilisateurs` | admin | parents (e-mail, invitation en attente, dernière connexion), enfants, activité, totaux |
+| `nettoyer-photos` | la base (pg_cron, chaque nuit à 3 h 17 UTC) | supprime les photos des envois publiés depuis plus de 30 jours |
 
-`notifier-envoi` n'a pas de jeton utilisateur : la base l'appelle avec un secret partagé,
+`notifier-envoi` et `nettoyer-photos` n'ont pas de jeton utilisateur : la base l'appelle avec un secret partagé,
 rangé dans le coffre (Vault : `hop_url_fonctions`, `hop_secret_notification`) et dans le
 secret `NOTIFICATION_SECRET` de la fonction. Secrets à définir en production :
 `RESEND_API_KEY` et `ADMIN_EMAIL` (`npx supabase secrets set --env-file <fichier>`).
@@ -68,7 +70,22 @@ Régénérer les icônes : `node outils/generer-icones.mjs`.
 
 À chaque déploiement qui modifie des fichiers du site, augmenter `VERSION` dans `sw.js`.
 
-## Outil d'administration (en attendant l'espace admin)
+## Espace admin
+
+Connecté avec un compte admin, l'application ouvre trois onglets :
+
+- **Envois** (`#/admin`) : liste filtrable par statut et matière ; sur chaque envoi, photos
+  par liens signés de 60 s, téléchargement, prise en charge, refus avec un message pour
+  l'élève, lien vers un contenu publié (l'envoi passe alors à « Publié »), suppression.
+  Les photos sont supprimées automatiquement 30 jours après la publication (la ligne de
+  l'envoi reste, avec la date de suppression).
+- **Contenus** (`#/admin/contenus`) : import d'un JSON (fichier ou collé), vérification par
+  le même validateur que l'application, aperçu comme un élève, enregistrement (nouvelle
+  version si le chapitre existe), publier ou dépublier, téléchargement du JSON.
+- **Comptes** (`#/admin/utilisateurs`) : inviter un parent, chiffres clés, parents et enfants
+  avec leur activité, renvoi d'invitation, suppression (taper SUPPRIMER).
+
+L'outil en ligne de commande reste disponible, notamment pour la pile locale :
 
 ```sh
 # --local : pile locale ; sans --local : projet en ligne (SUPABASE_ACCESS_TOKEN requis)
