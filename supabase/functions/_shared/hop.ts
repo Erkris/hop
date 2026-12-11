@@ -134,3 +134,23 @@ export async function supprimerCompte(admin: SupabaseClient, utilisateurId: stri
   const { error } = await admin.auth.admin.deleteUser(utilisateurId);
   if (error && error.status !== 404) throw error;
 }
+
+// --- Appels internes (base → fonction) -----------------------------------------
+
+/** Comparaison en temps constant (ne révèle pas le secret caractère par caractère). */
+export function egaux(a: string, b: string) {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
+
+/**
+ * Vrai si la requête vient de la base : en-tête x-hop-secret égal au secret
+ * interne NOTIFICATION_SECRET (aussi rangé dans le coffre de la base).
+ */
+export function appelInterne(req: Request) {
+  const secret = Deno.env.get('NOTIFICATION_SECRET') ?? '';
+  return secret !== '' && egaux(req.headers.get('x-hop-secret') ?? '', secret);
+}

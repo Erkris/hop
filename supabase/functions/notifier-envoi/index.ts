@@ -13,8 +13,8 @@
 // =============================================================================
 
 import { withSupabase } from 'npm:@supabase/server@1.10.0';
+import { appelInterne } from '../_shared/hop.ts';
 
-const SECRET = Deno.env.get('NOTIFICATION_SECRET') ?? '';
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const RESEND_API_URL = Deno.env.get('RESEND_API_URL') ?? 'https://api.resend.com/emails';
 const ADMIN_EMAIL = Deno.env.get('ADMIN_EMAIL') ?? '';
@@ -23,22 +23,13 @@ const EXPEDITEUR = 'Hop <hop@rubs.ovh>';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-/** Comparaison en temps constant (ne révèle pas le secret caractère par caractère). */
-function egaux(a: string, b: string) {
-  const ea = new TextEncoder().encode(a);
-  const eb = new TextEncoder().encode(b);
-  let diff = ea.length ^ eb.length;
-  for (let i = 0; i < Math.max(ea.length, eb.length); i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
-  return diff === 0;
-}
-
 /** Une ligne de texte sûre pour un sujet d'e-mail (pas de retour à la ligne). */
 const uneLigne = (t: string, max = 80) => t.replace(/[\r\n\t]+/g, ' ').trim().slice(0, max);
 
 export default {
   fetch: withSupabase({ auth: 'none', cors: 'disabled' }, async (req, ctx) => {
     if (req.method !== 'POST') return Response.json({ erreur: 'Méthode non autorisée.' }, { status: 405 });
-    if (!SECRET || !egaux(req.headers.get('x-hop-secret') ?? '', SECRET)) {
+    if (!appelInterne(req)) {
       return Response.json({ erreur: 'Accès refusé.' }, { status: 401 });
     }
 

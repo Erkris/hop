@@ -119,7 +119,7 @@ Cinq tables et un espace de stockage privé, toutes protégées par la sécurit�
 | `contenus` | `id`, `niveau`, `matiere`, `chapitre`, `titre`, `version`, `donnees` (jsonb), `publie`, `maj` | Un chapitre de cours au format JSON |
 | `progression_cartes` | `eleve_id`, `contenu_id`, `carte_id`, `boite`, `prochaine_revision`, `maj` | Une ligne par carte mémoire et par élève |
 | `progression_couloirs` | `eleve_id`, `contenu_id`, `couloir_id`, `tentatives`, `reussites`, `meilleur_score`, `erreurs` (jsonb), `dernier_passage` | Une ligne par couloir et par élève |
-| `envois` | `id`, `eleve_id`, `matiere`, `chapitre`, `texte`, `photos` (liste des chemins), `statut`, `contenu_id`, `message_admin`, `cree_le` | Un cours envoyé par un élève |
+| `envois` | `id`, `eleve_id`, `matiere`, `chapitre`, `texte`, `photos` (liste des chemins), `statut`, `contenu_id`, `message_admin`, `cree_le`, `publie_le`, `photos_supprimees_le` | Un cours envoyé par un élève |
 
 Stockage `envois` : privé, chemin `{eleve_id}/{envoi_id}/{n}.jpg`, jamais de lien public (liens signés de courte durée pour l'admin).
 
