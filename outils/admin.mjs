@@ -10,6 +10,7 @@
 // Usage (depuis la racine du dépôt) :
 //   node outils/admin.mjs [--local] contenu <fichier.json> [--publier]
 //   node outils/admin.mjs [--local] inviter <email>
+//   node outils/admin.mjs [--local] admin <email>
 //   node outils/admin.mjs [--local] parent <email> [mot-de-passe]
 //   node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]
 // =============================================================================
@@ -112,6 +113,27 @@ const COMMANDES = {
     console.log(`Invitation envoyée à ${e} (id ${u.id}).`);
   },
 
+  /**
+   * Donne accès à l'espace admin. Adresse sans compte : e-mail d'invitation
+   * (choix du mot de passe, lien valable 1 h) puis rôle admin. Un compte parent
+   * ou élève n'est jamais transformé (ses enfants ou sa progression en dépendent) :
+   * utiliser une autre adresse.
+   */
+  async admin(email) {
+    const e = String(email ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.endsWith('.hop.local')) arreter('adresse e-mail invalide');
+    const c = await cible();
+    const existant = await trouverUtilisateur(c, e);
+    const role = existant?.app_metadata?.role;
+    if (role === 'admin') { console.log(`${e} est déjà admin.`); return; }
+    if (role) arreter(`${e} a déjà un compte ${role} : rien n'a été modifié. Utilise une autre adresse pour l'admin.`);
+    const u = existant ?? await appel(c, '/auth/v1/invite', { method: 'POST', body: JSON.stringify({ email: e }) });
+    await appel(c, `/auth/v1/admin/users/${u.id}`, { method: 'PUT', body: JSON.stringify({ app_metadata: { role: 'admin' } }) });
+    console.log(existant
+      ? `${e} est maintenant admin (id ${u.id}).`
+      : `Invitation envoyée à ${e} (id ${u.id}), avec le rôle admin. Choisis ton mot de passe depuis l'e-mail.`);
+  },
+
   /** Crée un compte parent, e-mail déjà confirmé (compte de test). */
   async parent(email, motDePasse) {
     if (!email?.includes('@')) arreter('e-mail du parent manquant');
@@ -148,7 +170,7 @@ const COMMANDES = {
 };
 
 if (!COMMANDES[commande]) {
-  console.log('Usage :\n  node outils/admin.mjs [--local] contenu <fichier.json> [--publier]\n  node outils/admin.mjs [--local] inviter <email>\n  node outils/admin.mjs [--local] parent <email> [mot-de-passe]\n  node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]');
+  console.log('Usage :\n  node outils/admin.mjs [--local] contenu <fichier.json> [--publier]\n  node outils/admin.mjs [--local] inviter <email>\n  node outils/admin.mjs [--local] admin <email>\n  node outils/admin.mjs [--local] parent <email> [mot-de-passe]\n  node outils/admin.mjs [--local] eleve <pseudo> <classe> <email-du-parent> [code]');
   process.exit(commande ? 1 : 0);
 }
 await COMMANDES[commande](...params);

@@ -91,6 +91,7 @@ L'outil en ligne de commande reste disponible, notamment pour la pile locale :
 # --local : pile locale ; sans --local : projet en ligne (SUPABASE_ACCESS_TOKEN requis)
 node outils/admin.mjs --local contenu contenus/6e/physique-chimie/vitesse.json --publier
 node outils/admin.mjs inviter maman@exemple.fr        # vrai parent : e-mail d'invitation
+node outils/admin.mjs admin moi@exemple.fr           # accès à l'espace admin (invitation si pas de compte)
 node outils/admin.mjs --local parent parent@exemple.fr   # compte de test, sans e-mail
 node outils/admin.mjs --local eleve lea-test "6e B" parent@exemple.fr
 ```
