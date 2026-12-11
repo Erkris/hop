@@ -9,6 +9,7 @@ import { ProgressionLocale } from '../progression/locale.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
 import { classeMatiere } from './chapitre.js';
+import { rappelInstallation } from '../installer.js';
 
 /**
  * Progression d'un chapitre : cartes sues (boîte 3 ou plus), à revoir, meilleurs scores.
@@ -57,6 +58,7 @@ export async function vueMatieres(profil) {
       h('h1', {}, `Salut ${profil.pseudo ?? ''} !`),
       h('p', {}, 'Choisis un chapitre pour t\'entraîner.'))),
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
+      rappelInstallation(),
       sections.length ? sections : h('p', { class: 'card' },
         navigator.onLine ? 'Aucun chapitre n\'est encore publié. Reviens bientôt !' : 'Connecte-toi à internet une première fois pour télécharger les chapitres.'))),
   );

@@ -4,6 +4,7 @@
 // =============================================================================
 
 import { h } from '../util/dom.js';
+import { boutonInstaller, rappelInstallation } from '../installer.js';
 
 export function vueAccueil() {
   return h('div', {},
@@ -16,6 +17,7 @@ export function vueAccueil() {
         h('div', { class: 'row' },
           h('a', { class: 'btn clair', href: '#/connexion' }, 'Se connecter'),
           h('a', { class: 'btn', href: '#/demo/vitesse' }, 'Essayer : la vitesse'),
+          boutonInstaller({ classe: 'btn' }),
         ),
       ),
       h('div', { class: 'track', role: 'list', 'aria-label': 'Comment ça marche' },
@@ -27,6 +29,7 @@ export function vueAccueil() {
     ),
     h('section', { class: 'band' },
       h('div', { class: 'wrap' },
+        rappelInstallation(),
         h('div', { class: 'card' },
           h('h2', {}, 'Vous êtes parent ?'),
           h('p', {},

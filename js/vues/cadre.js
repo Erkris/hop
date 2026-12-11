@@ -6,6 +6,7 @@
 import { h } from '../util/dom.js';
 import { etat as etatSync } from '../progression/sync.js';
 import { nombreAEnvoyer } from '../progression/locale.js';
+import { boutonInstaller } from '../installer.js';
 
 const ONGLETS = {
   eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/envois', 'Mes cours', '📷'], ['#/moi', 'Moi', '🙂']],
@@ -41,6 +42,7 @@ export function cadre(profil, actif, ...contenu) {
     h('nav', { class: 'onglets', 'aria-label': 'Menu principal' },
       (ONGLETS[profil.role] ?? []).map(([href, texte, icone]) => h('a', {
         href, 'aria-current': href === actif ? 'page' : false,
-      }, h('span', { 'aria-hidden': 'true' }, icone), texte))),
+      }, h('span', { 'aria-hidden': 'true' }, icone), texte)),
+      boutonInstaller({ variante: 'onglet' })),
   );
 }
