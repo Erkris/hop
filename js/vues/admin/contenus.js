@@ -1,0 +1,229 @@
+// =============================================================================
+// Hop · espace admin : contenus
+// - #/admin/contenus[?envoi=<id>] : import d'un JSON (fichier ou collé),
+//   vérification complète, résumé, aperçu comme un élève, enregistrement
+//   (nouvelle version si le chapitre existe), publication ; liste de tous
+//   les contenus avec publier / dépublier et téléchargement du JSON.
+//   Avec ?envoi=… : une fois le contenu publié, l'envoi passe à « Publié »
+//   et lui est relié.
+// - #/admin/apercu[/<couloir>] : le JSON importé, joué comme un élève, sans
+//   rien enregistrer.
+// - #/admin/contenu/<id>[/<couloir>] : un contenu enregistré (publié ou non).
+// =============================================================================
+
+import { h, remplacer } from '../../util/dom.js';
+import { sb } from '../../supabase.js';
+import { valider } from '../../contenu/valider.js';
+import { cadre } from '../cadre.js';
+import { vueChapitre, vueCouloir } from '../chapitre.js';
+import {
+  entete, dateCourte, message, blocMessage, redessiner, horsLigne, nomFichier, telecharger,
+} from './commun.js';
+
+const CLE_APERCU = 'hop-admin-apercu';
+const CLE_TEXTE = 'hop-admin-import';
+const CLE_RETOUR = 'hop-admin-retour-apercu';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** « 28 cartes », « 23 questions »… : ce que contient un couloir. */
+function detailCouloir(c) {
+  const n = (x, mot) => `${x} ${mot}${x > 1 ? 's' : ''}`;
+  switch (c.type) {
+    case 'cartes': return n(c.cartes.length, 'carte');
+    case 'qcm': return n(c.questions.length, 'question');
+    case 'exercices': return n(c.gabarits.length, 'gabarit');
+    case 'ordre': return c.sequences ? n(c.sequences.length, 'séquence') : n(c.etapes.length, 'étape');
+    case 'figure': return `figure « ${c.modele} »`;
+    case 'conjugaison': return `${c.temps === 'imparfait' ? 'imparfait' : 'passé simple'}, ${n(Object.values(c.verbes).flat().length, 'verbe')}`;
+    case 'experience': return n(c.experiences.length, 'expérience');
+    case 'bilan': return n(c.conseils.length, 'conseil');
+    default: return '';
+  }
+}
+
+// --- Import et liste ---------------------------------------------------------------
+
+export async function vueAdminContenus(profil, query) {
+  const corps = h('div', { class: 'wrap etroit pile-admin' });
+  const vue = cadre(profil, '#/admin/contenus',
+    entete('Contenus', 'Importe le JSON produit par Claude, vérifie l\'aperçu, puis publie.'),
+    h('div', { class: 'band' }, corps));
+  if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
+  const client = await sb();
+
+  // Envoi à relier (venu de l'écran d'un envoi).
+  let envoi = null;
+  const envoiId = UUID.test(query.get('envoi') ?? '') ? query.get('envoi') : null;
+  if (envoiId) {
+    const { data } = await client.from('envois').select('id, matiere, chapitre, profils(pseudo)').eq('id', envoiId).maybeSingle();
+    envoi = data;
+  }
+
+  // --- Import ---
+  const fichier = h('input', { type: 'file', id: 'fichier-json', accept: 'application/json,.json' });
+  const zoneTexte = h('textarea', { id: 'texte-json', rows: 6, spellcheck: 'false', autocomplete: 'off', placeholder: '{ "schema": 1, … }' });
+  const resultat = h('div', {});
+  const bVerifier = h('button', { type: 'button', class: 'btn p' }, 'Vérifier');
+
+  fichier.addEventListener('change', async () => {
+    const f = fichier.files?.[0];
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { remplacer(resultat, h('p', { class: 'fb ko' }, 'Fichier trop gros (2 Mo au plus).')); return; }
+    zoneTexte.value = await f.text();
+    verifier();
+  });
+  bVerifier.addEventListener('click', () => verifier());
+
+  async function verifier() {
+    const brut = zoneTexte.value.trim();
+    if (!brut) { remplacer(resultat, h('p', { class: 'fb ko' }, 'Choisis un fichier ou colle le JSON.')); return; }
+    try { sessionStorage.setItem(CLE_TEXTE, brut); } catch { /* trop gros pour la session : tant pis */ }
+    let donnees;
+    try { donnees = JSON.parse(brut); } catch (e) {
+      remplacer(resultat, h('div', { class: 'fb ko' }, `JSON illisible : ${e.message}`));
+      return;
+    }
+    const { ok, erreurs } = valider(donnees);
+    if (!ok) {
+      remplacer(resultat, h('div', { class: 'fb ko' },
+        h('strong', {}, `${erreurs.length} erreur${erreurs.length > 1 ? 's' : ''} à corriger :`),
+        h('ul', { class: 'erreurs-json' }, erreurs.map((x) => h('li', {}, x)))));
+      return;
+    }
+    const { data: existant } = await client.from('contenus').select('id, version, publie')
+      .eq('niveau', donnees.niveau).eq('matiere', donnees.matiere).eq('chapitre', donnees.chapitre).maybeSingle();
+    remplacer(resultat, resume(donnees, existant));
+  }
+
+  function resume(d, existant) {
+    const fb = blocMessage();
+    const enregistrer = async (publier, bouton) => {
+      bouton.disabled = true;
+      const ligne = { titre: d.titre, donnees: d, ...(publier ? { publie: true } : {}) };
+      const r = existant
+        ? await client.from('contenus').update({ ...ligne, version: existant.version + 1 }).eq('id', existant.id).select('id, titre, version, publie').single()
+        : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, publie: publier }).select('id, titre, version, publie').single();
+      if (r.error) { message(fb, false, `Enregistrement impossible : ${r.error.message}`); bouton.disabled = false; return; }
+      const c = r.data;
+      let suite = '';
+      if (envoi) {
+        const { error } = await client.from('envois').update(c.publie
+          ? { statut: 'publie', contenu_id: c.id, message_admin: null }
+          : { statut: 'en_cours', contenu_id: c.id }).eq('id', envoi.id);
+        suite = error ? ' (l\'envoi n\'a pas pu être mis à jour)' : c.publie ? ' L\'envoi est passé à « Publié ».' : ' L\'envoi lui est relié ; il passera à « Publié » depuis son écran.';
+      }
+      sessionStorage.removeItem(CLE_TEXTE);
+      sessionStorage.removeItem(CLE_RETOUR);
+      sessionStorage.setItem('hop-admin-message', `« ${c.titre} » enregistré (version ${c.version}, ${c.publie ? 'publié' : 'non publié'}).${suite}`);
+      if (envoi) location.hash = '#/admin/contenus'; else redessiner();
+    };
+    const bApercu = h('button', {
+      type: 'button', class: 'btn',
+      onclick: () => {
+        try { sessionStorage.setItem(CLE_APERCU, JSON.stringify(d)); } catch { return message(fb, false, 'Contenu trop gros pour l\'aperçu.'); }
+        sessionStorage.setItem(CLE_RETOUR, location.hash); // garde ?envoi=… pour le retour
+        location.hash = '#/admin/apercu';
+      },
+    }, 'Aperçu comme un élève');
+    const bEnregistrer = h('button', { type: 'button', class: 'btn', onclick: (e) => enregistrer(false, e.currentTarget) },
+      existant ? 'Mettre à jour' : 'Enregistrer sans publier');
+    const bPublier = h('button', { type: 'button', class: 'btn p', onclick: (e) => enregistrer(true, e.currentTarget) },
+      existant ? 'Mettre à jour et publier' : 'Enregistrer et publier');
+    let n = 0;
+    return h('div', { class: 'card resume-contenu' },
+      h('div', { class: 'fb ok' }, 'JSON valide.'),
+      h('h3', {}, d.titre),
+      h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · chapitre « ${d.chapitre} »`),
+      h('p', {}, existant
+        ? `Ce chapitre existe déjà : version ${existant.version} → ${existant.version + 1} (actuellement ${existant.publie ? 'publié' : 'non publié'}). La progression des élèves est gardée tant que les id ne changent pas.`
+        : 'Nouveau chapitre.'),
+      h('ol', { class: 'couloirs-resume' }, d.couloirs.map((c) => h('li', {},
+        c.type === 'bilan' ? 'Bilan' : `${++n}. ${c.titre}`, h('span', { class: 'small' }, ` — ${c.type}, ${detailCouloir(c)}`)))),
+      h('div', { class: 'row' }, bApercu, bEnregistrer, bPublier),
+      fb);
+  }
+
+  // Texte gardé pendant l'aperçu : on le retrouve au retour.
+  const garde = sessionStorage.getItem(CLE_TEXTE);
+  if (garde) { zoneTexte.value = garde; await verifier(); }
+
+  // --- Liste des contenus ---
+  const fbListe = blocMessage();
+  const dejaDit = sessionStorage.getItem('hop-admin-message');
+  if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fbListe, true, dejaDit); }
+  const { data: contenus, error } = await client.from('contenus')
+    .select('id, niveau, matiere, chapitre, titre, version, publie, maj').order('matiere').order('chapitre');
+
+  const basculer = async (c, bouton) => {
+    if (c.publie && !confirm(`Dépublier « ${c.titre} » ? Les élèves ne le verront plus (leur progression est gardée).`)) return;
+    bouton.disabled = true;
+    const { error: er } = await client.from('contenus').update({ publie: !c.publie }).eq('id', c.id);
+    if (er) { message(fbListe, false, `Impossible : ${er.message}`); bouton.disabled = false; return; }
+    sessionStorage.setItem('hop-admin-message', `« ${c.titre} » ${c.publie ? 'dépublié' : 'publié'}.`);
+    redessiner();
+  };
+  const exporter = async (c) => {
+    const { data, error: er } = await client.from('contenus').select('donnees').eq('id', c.id).single();
+    if (er) return message(fbListe, false, 'Téléchargement impossible.');
+    const url = URL.createObjectURL(new Blob([`${JSON.stringify(data.donnees, null, 2)}\n`], { type: 'application/json' }));
+    telecharger(url, `${nomFichier(c.chapitre)}.json`);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
+  remplacer(corps,
+    envoi ? h('p', { class: 'consigne' }, `Import pour l'envoi « ${envoi.chapitre} » (${envoi.matiere}) de ${envoi.profils?.pseudo ?? '?'}. `
+      + 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.') : null,
+    h('section', { class: 'card' },
+      h('h2', {}, 'Importer un contenu'),
+      h('label', { for: 'fichier-json' }, 'Fichier JSON'), fichier,
+      h('label', { for: 'texte-json' }, 'ou colle le JSON'), zoneTexte,
+      h('div', { class: 'row' }, bVerifier),
+      resultat),
+    h('h2', {}, 'Tous les contenus'),
+    fbListe,
+    error ? h('p', { class: 'card erreur' }, 'Impossible de charger les contenus.')
+      : h('div', { class: 'liste-chapitres' }, contenus.length ? contenus.map((c) => h('article', { class: 'card envoi' },
+        h('div', { class: 'envoi-tete' },
+          h('span', { class: 'titre' }, c.titre),
+          h('span', { class: `statut ${c.publie ? 'publie' : 'recu'}` }, c.publie ? 'Publié' : 'Non publié')),
+        h('p', { class: 'small' }, `${c.matiere} · ${c.niveau} · version ${c.version} · modifié le ${dateCourte(c.maj)}`),
+        h('div', { class: 'row' },
+          h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
+          h('button', { type: 'button', class: `btn petit ${c.publie ? 'danger' : 'p'}`, onclick: (e) => basculer(c, e.currentTarget) }, c.publie ? 'Dépublier' : 'Publier'),
+          h('button', { type: 'button', class: 'btn petit', onclick: () => exporter(c) }, 'JSON')))) : h('p', { class: 'card' }, 'Aucun contenu pour l\'instant.')));
+  return vue;
+}
+
+// --- Aperçus ---------------------------------------------------------------------
+
+/** Bandeau au-dessus d'un aperçu. */
+const bandeau = (texte, retour) => h('div', { class: 'bandeau-apercu', role: 'note' },
+  h('span', {}, texte), h('a', { href: retour }, '← Contenus'));
+
+/** Le JSON en cours d'import, joué comme un élève (rien n'est enregistré). */
+export function vueApercu(profil, couloir) {
+  let donnees = null;
+  try { donnees = JSON.parse(sessionStorage.getItem(CLE_APERCU)); } catch { /* rien */ }
+  if (!donnees || !valider(donnees).ok) {
+    return cadre(profil, '#/admin/contenus', entete('Aperçu', 'Aucun contenu à prévisualiser.',
+      h('div', { class: 'row' }, h('a', { class: 'btn clair', href: '#/admin/contenus' }, 'Retour aux contenus'))));
+  }
+  const contenu = { id: 'apercu-admin', donnees };
+  const retour = sessionStorage.getItem(CLE_RETOUR) ?? '';
+  return cadre(profil, '#/admin/contenus',
+    bandeau('Aperçu : rien n\'est enregistré.', /^#\/admin\/contenus(\?envoi=[0-9a-f-]{36})?$/.test(retour) ? retour : '#/admin/contenus'),
+    couloir ? vueCouloir(contenu, couloir, '#/admin/apercu') : vueChapitre(contenu, '#/admin/apercu'));
+}
+
+/** Un contenu enregistré, lu directement en base (publié ou non). */
+export async function vueContenuAdmin(profil, id, couloir) {
+  const client = await sb();
+  const { data, error } = await client.from('contenus').select('id, donnees, publie, version').eq('id', id).maybeSingle();
+  if (error || !data) throw new Error('Contenu introuvable.');
+  const { ok, erreurs } = valider(data.donnees);
+  if (!ok) throw new Error(`Contenu invalide :\n${erreurs.join('\n')}`);
+  const base = `#/admin/contenu/${id}`;
+  return cadre(profil, '#/admin/contenus',
+    bandeau(`Aperçu · version ${data.version} · ${data.publie ? 'publié' : 'non publié'}`, '#/admin/contenus'),
+    couloir ? vueCouloir(data, couloir, base) : vueChapitre(data, base));
+}

@@ -20,15 +20,19 @@ import { vueConnexion } from './vues/connexion.js';
 import { vueChapitre, vueCouloir } from './vues/chapitre.js';
 import { vueMatieres } from './vues/matieres.js';
 import { vueMonBilan } from './vues/mon-bilan.js';
-import { vueMoi, vueBientot } from './vues/moi.js';
+import { vueMoi } from './vues/moi.js';
 import { cadre } from './vues/cadre.js';
 import { vueParent, vueBilanEnfant } from './vues/parent.js';
 import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
 import { vueConfidentialite } from './vues/confidentialite.js';
 import { vueEnvoyer, vueMesEnvois } from './vues/envois.js';
+import { vueAdminEnvois, vueAdminEnvoi } from './vues/admin/envois.js';
+import { vueAdminContenus, vueApercu, vueContenuAdmin } from './vues/admin/contenus.js';
+import { vueAdminUtilisateurs } from './vues/admin/utilisateurs.js';
 
 const ELEVE = ['eleve'];
 const PARENT = ['parent'];
+const ADMIN = ['admin'];
 const TOUS = ['eleve', 'parent', 'admin'];
 
 // [motif, vue(params, profil, query), rôles autorisés (absent = public)]
@@ -51,7 +55,14 @@ const ROUTES = [
   // Liens reçus par e-mail : accessibles même déjà connecté (autre compte sur l'appareil).
   ['/bienvenue', (_, __, query) => vueLien(query, 'invite')],
   ['/nouveau-mot-de-passe', (_, __, query) => vueLien(query, 'recovery')],
-  ['/admin', (_, profil) => vueBientot(profil, '#/admin', 'Espace admin'), ['admin']],
+  ['/admin', (_, profil, query) => vueAdminEnvois(profil, query), ADMIN],
+  ['/admin/envoi/:id', ({ id }, profil) => vueAdminEnvoi(profil, id), ADMIN],
+  ['/admin/contenus', (_, profil, query) => vueAdminContenus(profil, query), ADMIN],
+  ['/admin/apercu', (_, profil) => vueApercu(profil), ADMIN],
+  ['/admin/apercu/:couloir', ({ couloir }, profil) => vueApercu(profil, couloir), ADMIN],
+  ['/admin/contenu/:id', ({ id }, profil) => vueContenuAdmin(profil, id), ADMIN],
+  ['/admin/contenu/:id/:couloir', ({ id, couloir }, profil) => vueContenuAdmin(profil, id, couloir), ADMIN],
+  ['/admin/utilisateurs', (_, profil) => vueAdminUtilisateurs(profil), ADMIN],
 ];
 
 /**

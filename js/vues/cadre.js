@@ -11,7 +11,7 @@ import { boutonInstaller } from '../installer.js';
 const ONGLETS = {
   eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/envois', 'Mes cours', '📷'], ['#/moi', 'Moi', '🙂']],
   parent: [['#/parent', 'Mes enfants', '👪'], ['#/moi', 'Moi', '🙂']],
-  admin: [['#/admin', 'Admin', '🛠️'], ['#/moi', 'Moi', '🙂']],
+  admin: [['#/admin', 'Envois', '📥'], ['#/admin/contenus', 'Contenus', '📚'], ['#/admin/utilisateurs', 'Comptes', '👥'], ['#/moi', 'Moi', '🙂']],
 };
 
 /** Texte de l'état de synchronisation (null si tout est à jour). */

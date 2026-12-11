@@ -96,8 +96,3 @@ function blocSuppression(profil) {
   h('div', { class: 'row' }, bouton));
 }
 
-/** Espace pas encore ouvert (admin : étape 6). */
-export function vueBientot(profil, actif, titre) {
-  return cadre(profil, actif,
-    h('header', { class: 'band hero' }, h('div', { class: 'wrap' }, h('h1', {}, titre), h('p', {}, 'Cet espace arrive très bientôt.'))));
-}

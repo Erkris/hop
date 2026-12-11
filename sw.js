@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v7';
+const VERSION = 'hop-v8';
 
 const COQUILLE = [
   './',
@@ -38,6 +38,10 @@ const COQUILLE = [
   './js/couloirs/ordre.js',
   './js/couloirs/qcm.js',
   './js/fonctions.js',
+  './js/vues/admin/commun.js',
+  './js/vues/admin/contenus.js',
+  './js/vues/admin/envois.js',
+  './js/vues/admin/utilisateurs.js',
   './js/envois/photos.js',
   './js/formule.js',
   './js/installer.js',
