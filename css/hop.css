@@ -32,7 +32,10 @@
   --ko:   light-dark(#b3261e, #ff8a80);
   --kob:  light-dark(#fde4e1, #3a1a18);
   /* Marges sûres de l'iPhone (encoche, barre d'accueil) */
-  --safe-top: env(safe-area-inset-top, 0px);
+  /* En haut, la zone floutée de l'iPhone (heure, batterie) déborde un peu sous la
+     marge annoncée : on ajoute jusqu'à 16 px, seulement si l'appareil en annonce une
+     (rien sur ordinateur ni sur un téléphone sans encoche). */
+  --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 16px));
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 :root[data-theme=light] { color-scheme: light; }
