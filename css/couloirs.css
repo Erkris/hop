@@ -23,10 +23,24 @@
 /* Pendant la reprise d'une carte ratée, un seul bandeau. */
 .couloir:has(.bandeau-reprise:not([hidden])) .bandeau-libre { display: none; }
 .bandeau-reprise { margin: 14px 0 0; font-weight: 600; scroll-margin-top: 12px; }
-.boxes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
-.boxes div { border: 2px dashed var(--line); border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 13px; line-height: 1.25; }
-.boxes small { display: block; color: var(--soft); font-size: 11px; }
-.boxes strong { display: block; font-size: 22px; margin-top: 2px; }
+/* Boîtes de Leitner : barre empilée rouge → vert, pastilles, résumé. */
+.boites { margin-top: 14px; }
+.barre-boites { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.barre-boites span { width: 0; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+.b1 { --boite: #c8442a; } .b2 { --boite: #e0782c; } .b3 { --boite: #e2b12a; } .b4 { --boite: #8fbf3f; } .b5 { --boite: #2f8f5b; }
+.barre-boites span { background: var(--boite); }
+.pastilles-boites { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pastilles-boites li {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 8px 2px; border-radius: 14px; text-align: center; line-height: 1.2;
+  background: color-mix(in srgb, var(--boite) 14%, var(--card)); border: 2px solid var(--boite);
+}
+.pastilles-boites strong { font-size: 20px; font-weight: 800; }
+/* Mot sur une ligne même à 320 px (« apprendre » est le plus long). */
+.pastilles-boites li > span:not(.visuellement-cache) { font-size: min(12px, 2.8vw); white-space: nowrap; }
+.pastilles-boites li.vide { background: transparent; border-color: var(--line); color: var(--soft); }
+.resume-boites { margin: 10px 0 0; font-size: 15px; font-weight: 600; }
+.resume-boites:empty { display: none; }
 
 /* Questions à choix */
 .opts { display: grid; gap: 10px; margin-top: 14px; }

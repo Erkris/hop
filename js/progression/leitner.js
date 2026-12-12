@@ -75,3 +75,16 @@ export function dateEnClair(date, jour = aujourdhui()) {
   const nom = JOURS[d.getDay()];
   return date <= ajouterJours(jour, 6) ? nom : `${nom} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
 }
+
+/**
+ * Phrase de résumé sous les boîtes : la boîte qui contient le plus de cartes
+ * (la plus basse en cas d'égalité) et la prochaine révision en clair.
+ *   comptes : nombre de cartes par boîte (compterBoites) · date : prochaineDate ou null
+ *   → « 20 cartes en boîte 2 · prochaine révision demain »
+ */
+export function resumeBoites(comptes, date, jour = aujourdhui()) {
+  const n = Math.max(...comptes);
+  if (!n) return '';
+  const boite = comptes.indexOf(n) + 1;
+  return `${n} carte${n > 1 ? 's' : ''} en boîte ${boite} · prochaine révision ${dateEnClair(date ?? jour, jour)}`;
+}

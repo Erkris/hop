@@ -8,9 +8,10 @@
 
 import { h, remplacer } from '../util/dom.js';
 import { melanger } from '../gabarits.js';
-import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe } from '../progression/leitner.js';
+import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe, resumeBoites } from '../progression/leitner.js';
 
-const NOMS_BOITES = ['à apprendre', 'presque', 'en route', 'sue', 'acquise'];
+// Un mot par boîte, de la boîte 1 (à apprendre) à la boîte 5 (acquise).
+const NOMS_BOITES = ['apprendre', 'presque', 'en route', 'sue', 'acquise'];
 
 export function monterCartes(co, ctx) {
   const cartes = co.cartes;
@@ -30,14 +31,29 @@ export function monterCartes(co, ctx) {
     num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
   // Entraînement libre : rappelle que les boîtes ne bougent pas, et quand revenir.
   const bandeauLibre = h('p', { class: 'bandeau-libre', role: 'status', hidden: true });
+  // Boîtes : barre empilée (largeur proportionnelle au nombre de cartes, rouge → vert),
+  // puis une pastille par boîte (vide : grisée), puis une phrase de résumé.
+  const segments = NOMS_BOITES.map((_, i) => h('span', { class: `b${i + 1}` }));
+  const barre = h('div', { class: 'barre-boites', role: 'img' }, segments);
   const compteurs = NOMS_BOITES.map(() => h('strong', {}, '0'));
-  const boites = h('div', { class: 'boxes' },
-    NOMS_BOITES.map((nom, i) => h('div', {}, `Boîte ${i + 1}`, h('small', {}, nom), compteurs[i])));
+  const pastilles = NOMS_BOITES.map((nom, i) => h('li', { class: `b${i + 1}` },
+    compteurs[i], h('span', {}, nom), h('span', { class: 'visuellement-cache' }, ` (boîte ${i + 1})`)));
+  const resume = h('p', { class: 'resume-boites' });
+  const boites = h('section', { class: 'boites', 'aria-label': 'Tes boîtes' },
+    barre, h('ul', { class: 'pastilles-boites' }, pastilles), resume);
   const note = h('p', { class: 'small' },
     'Objectif : toutes les cartes en boîte 5, en revenant un peu chaque jour pendant plusieurs semaines.');
 
   function afficherCompteurs() {
-    compterBoites(cartes, etats).forEach((n, i) => { compteurs[i].textContent = String(n); });
+    const comptes = compterBoites(cartes, etats);
+    const total = comptes.reduce((a, b) => a + b, 0) || 1;
+    comptes.forEach((n, i) => {
+      compteurs[i].textContent = String(n);
+      pastilles[i].classList.toggle('vide', n === 0);
+      segments[i].style.width = `${(100 * n) / total}%`;
+    });
+    barre.setAttribute('aria-label', comptes.map((n, i) => `boîte ${i + 1} : ${n}`).join(', '));
+    resume.textContent = resumeBoites(comptes, prochaineDate(cartes, etats));
   }
 
   function suivante() {
@@ -61,9 +77,7 @@ export function monterCartes(co, ctx) {
 
   function finDuJour() {
     const date = prochaineDate(cartes, etats);
-    const quand = date && date > aujourdhui()
-      ? `Prochaine révision le ${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}.`
-      : '';
+    const quand = date && date > aujourdhui() ? `Prochaine révision : ${dateEnClair(date)}.` : '';
     const bLibre = h('button', { class: 'btn', type: 'button', onclick: passerEnLibre }, 'M\'entraîner quand même');
     remplacer(zoneCarte,
       h('div', { class: 'q' }, 'Bravo, aucune carte à revoir aujourd\'hui !'),
