@@ -162,7 +162,7 @@ body:has(.avec-onglets) { padding-bottom: 0; }
 
 /* --- Espace parent ---------------------------------------------------------- */
 .btn.danger { border-color: var(--ko); color: var(--ko); }
-.btn.petit { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.btn.petit { min-height: 44px; padding: 6px 12px; font-size: 14px; }
 .enfant h2 { margin: 0 0 4px; font-size: 22px; }
 .enfant .row { margin-top: 12px; }
 .enfant form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
@@ -285,10 +285,11 @@ textarea { min-height: 120px; resize: vertical; }
 
 /* --- Boutons sur téléphone : pleine largeur, bien alignés ------------------------
    Les gros boutons prennent toute la ligne (un par ligne, même largeur). Les petits
-   boutons (.petit) restent côte à côte, sauf la suppression en fin de traitement. */
+   boutons (.petit) restent côte à côte, sauf les actions d'un enfant (espace parent)
+   et les suppressions, isolées en bas de la carte (.fin-traitement, .zone-danger). */
 @media (max-width: 600px) {
   .row:not(.centre) > .btn:not(.petit),
-  .card > .btn, .etape-traitement > .btn,
-  .fin-traitement > .btn { flex: 1 1 100%; width: 100%; }
-  .fin-traitement { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .card > .btn, .etape-traitement > .btn, .actions-enfant > .btn,
+  .fin-traitement > .btn, .zone-danger > .btn { flex: 1 1 100%; width: 100%; }
+  .fin-traitement, .zone-danger { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
 }

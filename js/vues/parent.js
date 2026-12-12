@@ -159,13 +159,15 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
       enfant.classe,
       dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
     ].filter(Boolean).join(' · ')),
-    h('div', { class: 'row' },
+    h('div', { class: 'row actions-enfant' },
       h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
       h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
-      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe'),
-      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
+      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe')),
     zoneForm,
     fb,
+    // Action destructive à part, en bas de la carte.
+    h('div', { class: 'row zone-danger' },
+      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
   );
 }
 

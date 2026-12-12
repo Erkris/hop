@@ -81,6 +81,11 @@
 .tab b { color: var(--tar); }
 .pronom { font-size: 18px; }
 .type-conjugaison .calc input { width: 11em; }
+/* Téléphone : le champ de réponse occupe toute la ligne, à côté de l'unité ou du
+   pronom ; Vérifier et Indice passent en dessous, en pleine largeur (hop.css). */
+@media (max-width: 600px) {
+  .calc .row > input, .type-conjugaison .calc .row > input { flex: 1 1 8em; width: auto; }
+}
 
 /* --- Figure « legende » : schémas numérotés ----------------------------------- */
 .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 6px; }
