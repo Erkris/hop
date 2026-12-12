@@ -17,6 +17,7 @@ import { monterBilan } from '../couloirs/bilan.js';
 import { monterConjugaison } from '../couloirs/conjugaison.js';
 import { monterExperience } from '../couloirs/experience.js';
 import { ProgressionLocale } from '../progression/locale.js';
+import { etatChapitre, ETOILES_MAX } from '../progression/etoiles.js';
 
 const MONTEURS = {
   cartes: monterCartes,
@@ -37,9 +38,27 @@ const titreDe = (c) => c.titre ?? (c.type === 'bilan' ? 'Bilan de l\'entraîneme
  * Vue Chapitre.
  *   contenu : { id, donnees }   base : préfixe des liens (ex. « #/demo/vitesse »)
  */
+/** Étoiles d'un couloir terminé : pleines et vides, lues « 2 étoiles sur 3 ». */
+const rangeeEtoiles = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-label': `${n} étoile${n > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
+  Array.from({ length: ETOILES_MAX }, (_, i) => h('span', { class: i < n ? 'pleine' : 'vide', 'aria-hidden': 'true' }, '★')));
+
+/** Haut de la piste : barre « 2 / 6 », étoiles gagnées et minutes restantes. */
+function avancement(e) {
+  return h('div', { class: 'avancement' },
+    h('div', { class: 'avancement-barre', role: 'progressbar', 'aria-label': 'Couloirs terminés',
+      'aria-valuemin': 0, 'aria-valuemax': e.total, 'aria-valuenow': e.faits, 'aria-valuetext': `${e.faits} couloirs terminés sur ${e.total}` },
+    h('span', { style: `--p: ${e.total ? (100 * e.faits) / e.total : 0}%` })),
+    h('p', { class: 'avancement-infos' },
+      h('strong', { class: 'compteur' }, `${e.faits} / ${e.total}`),
+      h('span', { class: 'pastille' }, h('span', { 'aria-hidden': 'true' }, '★ '), `${e.etoiles} étoile${e.etoiles > 1 ? 's' : ''} sur ${e.etoilesMax}`),
+      h('span', { class: 'pastille' }, e.minutes ? `≈ ${e.minutes} min restantes` : 'Chapitre terminé !')));
+}
+
 export function vueChapitre(contenu, base) {
   const d = contenu.donnees;
   const progression = new ProgressionLocale(contenu.id);
+  const etat = etatChapitre(d.couloirs, progression);
+  const LIBELLES = { termine: 'terminé', 'en-cours': 'à faire maintenant', 'a-faire': 'à faire' };
   let n = 0;
   return h('div', { class: classeMatiere(d.matiere) },
     h('header', { class: 'band hero piste' },
@@ -47,16 +66,22 @@ export function vueChapitre(contenu, base) {
         h('p', { class: 'fil' }, h('a', { href: '#/' }, 'Hop'), ` · ${d.matiere} · ${d.niveau === '6e' ? '6ème' : d.niveau}`),
         h('h1', {}, d.titre),
         d.intro ? h('p', {}, riche(d.intro)) : null,
+        avancement(etat),
       ),
       h('nav', { class: 'track', 'aria-label': 'Couloirs d\'exercices' },
-        d.couloirs.map((c) => {
+        d.couloirs.map((c, i) => {
           const bilan = c.type === 'bilan';
           const meilleur = progression.couloir(c.id)?.meilleur_score;
-          return h('a', { class: 'lane', href: `${base}/${encodeURIComponent(c.id)}` },
+          const e = etat.couloirs[i];
+          return h('a', {
+            class: `lane ${e.etat}`, href: `${base}/${encodeURIComponent(c.id)}`, style: `--p: ${Math.round(100 * e.remplissage)}%`,
+            'aria-current': e.etat === 'en-cours' ? 'step' : false,
+          },
             h('b', {}, bilan ? '★' : String(++n)),
             h('span', {}, titreDe(c),
-              h('small', {}, c.sous_titre ?? c.methode ?? METHODES[c.type], meilleur ? ` · meilleur score ${meilleur} %` : '')),
-            h('i', { 'aria-hidden': 'true' }));
+              h('small', {}, c.sous_titre ?? c.methode ?? METHODES[c.type], meilleur ? ` · meilleur score ${meilleur} %` : ''),
+              h('span', { class: 'visuellement-cache' }, ` (${LIBELLES[e.etat]})`)),
+            e.etat === 'termine' ? rangeeEtoiles(e.etoiles) : h('i', { 'aria-hidden': 'true' }));
         }),
       ),
     ),
