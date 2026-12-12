@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { repondre, aRevoir, fileDuJour, compterBoites, ajouterJours, prochaineDate,
-  dateEnClair, nombreARevoirLe, resumeBoites } from '../js/progression/leitner.js';
+  dateEnClair, nombreARevoirLe, resumeBoites, passeEnClair } from '../js/progression/leitner.js';
 
 const J = '2026-12-10';
 
@@ -67,4 +67,14 @@ test('résumé des boîtes : boîte la plus remplie et prochaine révision', () 
   assert.equal(resumeBoites([0, 0, 0, 1, 0], '2026-12-16', jour), '1 carte en boîte 4 · prochaine révision mercredi');
   assert.equal(resumeBoites([5, 0, 0, 0, 0], null, jour), '5 cartes en boîte 1 · prochaine révision aujourd\'hui'); // jamais vues
   assert.equal(resumeBoites([0, 0, 0, 0, 0], null, jour), '');
+});
+
+test('date passée en clair : aujourd\'hui, hier, il y a N jours, puis la date', () => {
+  const jour = '2026-12-12';
+  assert.equal(passeEnClair('2026-12-12', jour), 'aujourd\'hui');
+  assert.equal(passeEnClair('2026-12-11', jour), 'hier');
+  assert.equal(passeEnClair('2026-12-08', jour), 'il y a 4 jours');
+  assert.equal(passeEnClair('2026-12-06', jour), 'il y a 6 jours');
+  assert.equal(passeEnClair('2026-12-05', jour), 'le 5 décembre');
+  assert.equal(passeEnClair('2026-11-01', jour), 'le 1er novembre');
 });

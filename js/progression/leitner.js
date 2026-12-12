@@ -88,3 +88,15 @@ export function resumeBoites(comptes, date, jour = aujourdhui()) {
   const boite = comptes.indexOf(n) + 1;
   return `${n} carte${n > 1 ? 's' : ''} en boîte ${boite} · prochaine révision ${dateEnClair(date ?? jour, jour)}`;
 }
+
+/**
+ * Date passée en clair (dernier passage) : « aujourd'hui », « hier »,
+ * « il y a N jours » jusqu'à 6 jours, puis « le 4 janvier ».
+ */
+export function passeEnClair(date, jour = aujourdhui()) {
+  if (date >= jour) return 'aujourd\'hui';
+  if (date === ajouterJours(jour, -1)) return 'hier';
+  for (let n = 2; n <= 6; n++) if (date === ajouterJours(jour, -n)) return `il y a ${n} jours`;
+  const [, m, j] = date.split('-').map(Number);
+  return `le ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
+}

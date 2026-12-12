@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classeMatiere, sigleMatiere } from '../js/util/matiere.js';
+import { classeMatiere, sigleMatiere, titreCourt } from '../js/util/matiere.js';
 const MATIERES_COLOREES = ['Français', 'Mathématiques', 'Histoire-géographie', 'Physique-chimie', 'SVT'];
 
 test('noms de matières → classes', () => {
@@ -31,4 +31,11 @@ test('sigles des matières', () => {
   assert.equal(sigleMatiere('SVT'), 'SVT');
   assert.equal(sigleMatiere('Latin'), 'La');
   assert.equal(sigleMatiere(''), '?');
+});
+
+test('titre court d\'un chapitre : sans « : je m\'entraîne »', () => {
+  assert.equal(titreCourt('La vitesse : je m\'entraîne'), 'La vitesse');
+  assert.equal(titreCourt('Le conte : je m’entraîne'), 'Le conte');
+  assert.equal(titreCourt('La Mésopotamie'), 'La Mésopotamie');
+  assert.equal(titreCourt('Les fractions : définitions'), 'Les fractions : définitions');
 });

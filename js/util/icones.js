@@ -30,6 +30,47 @@ const TRACES = {
     ['path', { d: 'M10.5 18.5h3' }]],
 };
 
+// Icônes des couloirs d'un chapitre (piste v2)
+const COULOIRS = {
+  // Deux cartes décalées : cartes mémoire
+  cartes: [['path', { d: 'M4 7h11v13H4z' }], ['path', { d: 'M8 7V4h12v13h-5' }]],
+  // Point d'interrogation : questions
+  qcm: [['path', { d: 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15' }], ['path', { d: 'M12 19h.01' }]],
+  // Positions successives : chronophotographie
+  chrono: [['path', { d: 'M4 16h16M6 12v4M10 12v4M15 12v4M19 12v4M4 8h3' }]],
+  // Étiquette reliée : légender un schéma
+  legende: [['circle', { cx: 7, cy: 17, r: 3 }], ['path', { d: 'M9.5 14.5L15 9' }], ['path', { d: 'M13 4h7v6h-7z' }]],
+  // Calculatrice : exercices
+  calcul: [['path', { d: 'M6 3h12v18H6zM9 7h6' }], ['path', { d: 'M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01' }]],
+  // Deux flèches opposées : convertir
+  convertir: [['path', { d: 'M4 8h14l-3-3' }], ['path', { d: 'M20 16H6l3 3' }]],
+  // Liste numérotée : remettre dans l'ordre
+  ordre: [['path', { d: 'M10 6h10M10 12h10M10 18h10' }], ['path', { d: 'M4 5l1.5-1V9M4 15.5a1.5 1.5 0 1 1 2.6 1L4 19.5h3' }]],
+  // Stylo : conjuguer
+  conjugaison: [['path', { d: 'M4 20h4L19 9l-4-4L4 16z' }], ['path', { d: 'M13.5 6.5l4 4' }]],
+  // Fiole : expérience
+  experience: [['path', { d: 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3' }], ['path', { d: 'M7.5 15h9' }]],
+};
+
+/**
+ * Nom de l'icône d'un couloir selon son type (et son modèle pour les figures).
+ * Un couloir d'exercices dont l'identifiant ou le titre parle de conversion
+ * prend les flèches.
+ */
+export function nomIconeCouloir(c) {
+  if (c.type === 'figure') return c.modele === 'legende' ? 'legende' : 'chrono';
+  if (c.type === 'exercices') return /convers|convert/i.test(`${c.id} ${c.titre ?? ''}`) ? 'convertir' : 'calcul';
+  return COULOIRS[c.type] ? c.type : 'qcm';
+}
+
+/** Icône d'un couloir, décorative. */
+export function iconeCouloir(c, { taille = 20 } = {}) {
+  return svg('svg', {
+    class: 'icone', width: taille, height: taille, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false',
+  }, COULOIRS[nomIconeCouloir(c)].map(([tag, attrs]) => svg(tag, attrs)));
+}
+
 /** Icône en trait, décorative. nom : clé de TRACES. */
 export function icone(nom, { taille = 24, classe = 'icone' } = {}) {
   return svg('svg', {
