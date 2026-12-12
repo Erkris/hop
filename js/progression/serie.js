@@ -14,12 +14,15 @@ export const REPONSES_POUR_TERMINER = 5;
 
 /**
  * Un couloir est-il terminé (fait au moins une fois) ?
- *   stats : { tentatives, ... } de la progression (null si jamais ouvert)
- * Le bilan n'est pas un couloir d'exercice : il ne compte pas.
+ *   stats : { tentatives, meilleur_score, ... } de la progression (null si jamais ouvert)
+ * Terminé : 5 réponses cumulées, ou un meilleur score enregistré (il ne l'est
+ * qu'après une séance de 5 réponses). Ainsi un couloir rejoué, remis à zéro
+ * (tentatives à 0, meilleur score gardé), reste terminé : ses étoiles ne
+ * baissent jamais. Le bilan n'est pas un couloir d'exercice : il ne compte pas.
  */
 export function couloirTermine(couloir, stats) {
   if (couloir.type === 'bilan') return false;
-  return (stats?.tentatives ?? 0) >= REPONSES_POUR_TERMINER;
+  return (stats?.tentatives ?? 0) >= REPONSES_POUR_TERMINER || (stats?.meilleur_score ?? 0) > 0;
 }
 
 /**

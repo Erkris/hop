@@ -32,7 +32,10 @@
   --ko:   light-dark(#b3261e, #ff8a80);
   --kob:  light-dark(#fde4e1, #3a1a18);
   /* Marges sûres de l'iPhone (encoche, barre d'accueil) */
-  --safe-top: env(safe-area-inset-top, 0px);
+  /* En haut, la zone floutée de l'iPhone (heure, batterie) déborde un peu sous la
+     marge annoncée : on ajoute jusqu'à 16 px, seulement si l'appareil en annonce une
+     (rien sur ordinateur ni sur un téléphone sans encoche). */
+  --safe-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 16px));
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 :root[data-theme=light] { color-scheme: light; }
@@ -94,43 +97,131 @@ h2 { font-size: clamp(26px, 4vw, 34px); line-height: 1.1; margin: 0 0 6px; text-
 .hero.piste { padding-bottom: 0; }
 .hero h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.05; margin: 0 0 8px; text-wrap: balance; }
 .hero p { margin: 0 0 22px; max-width: 60ch; font-size: 17px; opacity: .95; }
-.track { border-top: 3px solid #fff; margin: 0 calc(-1 * max(5vw, 16px)); }
-.lane {
-  display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  padding: 12px max(5vw, 16px); border-bottom: 3px solid #fff; color: #fff; text-decoration: none; position: relative;
+/* --- La piste d'un chapitre (v2) ---------------------------------------------------
+   Ligne de départ blanche à gauche, numéros peints, une icône par type de couloir.
+   La piste est un peu plus sombre que l'en-tête : le texte blanc garde un contraste
+   d'au moins 4,5 sur toutes les couleurs de matière, couloirs terminés compris. */
+.page-chapitre { --depart: 62px; }
+.hero.piste { padding-bottom: 22px; }
+.pastilles-chapitre { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
+.pastilles-chapitre li { padding: 6px 12px; border-radius: 999px; background: #00000033; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.pastilles-chapitre .etoiles-gagnees { background: var(--acc); color: #1b2333; font-weight: 800; }
+.avancement-ligne { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.avancement-ligne .avancement-barre { flex: 1; }
+.avancement-barre { height: 12px; border-radius: 999px; background: #00000038; overflow: hidden; }
+.avancement-barre span {
+  display: block; height: 100%; width: var(--p, 0%); border-radius: inherit; background: var(--acc);
+  animation: remplir .9s cubic-bezier(.2, .7, .3, 1) both;
 }
-.lane b { font-size: 28px; font-weight: 800; text-align: center; }
-.lane span { font-weight: 600; }
-.lane small { display: block; font-weight: 400; font-size: 14px; }
-.lane i { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px #ffffff55; transition: transform .5s; }
-.lane:hover i, .lane:focus-visible i { transform: translateX(-14px); }
-.lane:hover { background-color: #ffffff14; }
-/* Progression d'un couloir : la partie faite (--p) garde la couleur claire de la
-   matière, le reste est assombri (le texte blanc garde son contraste, au lieu
-   d'éclaircir le fond derrière lui). Couloir à faire maintenant plus sombre, avec
-   un point jaune qui pulse ; étoiles une fois terminé. */
-.lane { background-image: linear-gradient(to right, transparent var(--p, 0%), #00000024 var(--p, 0%)); }
-.lane.en-cours { background-color: #00000029; }
-.lane.en-cours i { animation: pulse 1.6s ease-out infinite; }
+.avancement-ligne .compteur { font-size: 16px; font-weight: 800; white-space: nowrap; }
+
+.track {
+  position: relative; color: #fff; border-top: 3px solid #fff;
+  background: color-mix(in srgb, var(--tar) 75%, #000);
+}
+/* Ligne de départ */
+.track::before {
+  content: ''; position: absolute; left: calc(var(--depart) - 4px); top: 0; bottom: 0; width: 4px;
+  background: #ffffffe6; z-index: 1; pointer-events: none;
+}
+.track .depart {
+  position: absolute; left: calc(var(--depart) + 4px); top: -22px; font-size: 10px; font-weight: 800;
+  letter-spacing: 1px; color: #fff; opacity: .85;
+}
+.lane {
+  display: grid; grid-template-columns: calc(var(--depart) - 6px) minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 68px; padding: 12px max(4vw, 14px) 12px 0; border-bottom: 3px solid #fff;
+  color: #fff; text-decoration: none; position: relative; overflow: hidden;
+}
+.lane > * { position: relative; }
+.lane .fond {
+  position: absolute; left: var(--depart); top: 0; bottom: 0; width: calc((100% - var(--depart)) * var(--p, 0));
+  background: #ffffff24; animation: remplir 1.2s cubic-bezier(.2, .8, .2, 1) both;
+}
+.lane b { font-size: 34px; font-weight: 800; line-height: 1; text-align: center; color: #ffffff8c; }
+.couloir-texte { display: flex; align-items: center; gap: 10px; }
+.icone-couloir { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #00000033; display: grid; place-items: center; color: #fff; }
+.lane .titres { display: flex; flex-direction: column; min-width: 0; }
+.lane .titre { font-weight: 600; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane small { font-size: 12px; line-height: 1.35; opacity: .92; }
+.lane:hover { background-color: #ffffff12; }
+.lane.en-cours { background-color: #00000038; }
+.lane.a-faire :is(b, .icone-couloir) { opacity: .72; }
+.lane.a-faire .titres { opacity: .8; }
+.reprendre {
+  background: var(--acc); color: #1b2333; border-radius: 10px; padding: 8px 10px;
+  font-weight: 800; font-size: 13px; white-space: nowrap;
+}
+/* Point jaune qui pulse là où l'élève s'est arrêté */
+.lane .coureur {
+  position: absolute; bottom: 6px; left: calc(var(--depart) + (100% - var(--depart)) * var(--p, 0) - 7px);
+  width: 14px; height: 14px; border-radius: 50%; background: var(--acc); animation: pulse 1.6s ease-out infinite;
+}
 @keyframes pulse {
-  0%   { box-shadow: 0 0 0 0 #ffc93cb3; }
+  0%   { box-shadow: 0 0 0 0 #ffc93ccc; }
   70%  { box-shadow: 0 0 0 12px #ffc93c00; }
   100% { box-shadow: 0 0 0 0 #ffc93c00; }
 }
-.etoiles { display: flex; gap: 2px; }
+.etoiles { display: flex; gap: 1px; }
 .etoiles .etoile { color: var(--acc); }
-.lane .etoiles .etoile { width: 18px; height: 18px; }
-.avancement { margin: 0 0 22px; }
-.avancement-ligne { display: flex; align-items: center; gap: 12px; }
-.avancement-ligne .avancement-barre { flex: 1; }
-.avancement-barre { height: 12px; border-radius: 999px; background: #ffffff40; overflow: hidden; }
-.avancement-barre span {
-  display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--acc);
-  animation: remplir .9s cubic-bezier(.2, .7, .3, 1) both;
+.lane .etoiles .etoile { width: 16px; height: 16px; }
+/* Arrivée : le bilan, sous une bande en damier */
+.lane.arrivee {
+  grid-template-columns: calc(var(--depart) - 6px) minmax(0, 1fr); padding-top: 28px; border-bottom: 0;
+  background: #1b2333;
 }
-.hero .avancement-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 15px; }
-.avancement .compteur { font-size: 16px; font-weight: 800; white-space: nowrap; }
-.avancement-infos .pastille { padding: 4px 12px; border-radius: 999px; background: #00000029; font-weight: 600; }
+.lane.arrivee .damier {
+  position: absolute; left: 0; right: 0; top: 0; height: 14px;
+  background: repeating-conic-gradient(#1b2333 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+.lane.arrivee .etoile { justify-self: center; color: var(--acc); }
+.lane.arrivee .titre { font-weight: 800; font-size: 16px; }
+.lane.arrivee small { color: #c3c9d6; opacity: 1; }
+.lane.arrivee.en-cours { box-shadow: inset 4px 0 0 var(--acc); }
+
+/* Panneau « Mon chapitre » : ordinateur seulement */
+.panneau-chapitre { display: none; }
+.anneau .fond-anneau { stroke: var(--line); }
+.anneau .plein-anneau { stroke: var(--acc); }
+.anneau text { font: 800 22px Lexend, sans-serif; fill: var(--ink); }
+
+@media (min-width: 901px) {
+  .page-chapitre { --depart: 72px; }
+  .hero.piste { padding-bottom: 30px; }
+  .hero.piste .wrap { max-width: 1100px; }
+  .hero.piste h1 { font-size: 56px; }
+  .hero.piste .avancement-ligne { display: none; } /* l'anneau du panneau le remplace */
+  .pastilles-chapitre li { padding: 7px 14px; }
+  .corps-chapitre {
+    width: min(1100px, 100% - 2 * max(5vw, 16px)); margin: 0 auto; padding: 32px 0 40px;
+    display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start;
+  }
+  .track { flex: 999 1 560px; border-radius: 20px; overflow: hidden; }
+  .track .depart { display: none; }
+  .lane { min-height: 80px; padding-right: 20px; gap: 14px; }
+  .lane b { font-size: 38px; }
+  .icone-couloir { width: 42px; height: 42px; border-radius: 12px; }
+  .icone-couloir .icone { width: 24px; height: 24px; }
+  .lane .titre { font-size: 18px; white-space: normal; }
+  .lane small { font-size: 14px; }
+  .reprendre { padding: 10px 16px; font-size: 15px; border-radius: 12px; }
+  .lane .etoiles .etoile { width: 18px; height: 18px; }
+  .panneau-chapitre {
+    display: block; flex: 1 1 300px; position: sticky; top: 24px;
+    background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 24px;
+  }
+  .panneau-chapitre h2 { margin: 0 0 18px; font-size: 20px; font-weight: 800; }
+  .resume-chapitre { display: flex; align-items: center; gap: 18px; }
+  .resume-chapitre p { margin: 0 0 6px; font-size: 15px; }
+  .resume-chapitre .jaune { color: light-dark(#8a5a00, var(--acc)); }
+  .resume-chapitre .discret { color: var(--soft); font-size: 13px; }
+  .panneau-chapitre .btn.gros { display: flex; width: 100%; min-height: 52px; margin-top: 22px; font-size: 16px; }
+  .cartes-a-revoir {
+    margin: 18px 0 0; padding-top: 16px; border-top: 1px dashed var(--line);
+    font-size: 14px; color: var(--soft); line-height: 1.5;
+  }
+  .cartes-a-revoir b { color: var(--ink); }
+}
 
 /* --- Formulaires ---------------------------------------------------------------- */
 label { display: block; font-weight: 600; margin: 14px 0 6px; }
@@ -503,3 +594,22 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .encart-parent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 28px; padding: 28px 32px; }
   .encart-parent .btn { grid-column: 2; grid-row: 1 / span 2; width: auto; padding-inline: 28px; }
 }
+
+/* --- Boutons segmentés (Moi : apparence) ------------------------------------------
+   Boutons radio natifs cachés, libellés en segments ; focus clavier bien visible. */
+.card:has(> .segmente), .card:has(> .segmente) + .card { margin-top: 16px; }
+.segmente { border: 0; margin: 0; padding: 0; min-width: 0; }
+.segmente legend { padding: 0; margin: 0 0 10px; font-size: 20px; font-weight: 800; }
+.segments-choix {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+  padding: 4px; border-radius: 14px; background: var(--line);
+}
+.segments-choix label {
+  display: grid; place-items: center; min-height: 48px; margin: 0; padding: 6px 8px; border-radius: 10px;
+  text-align: center; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; color: var(--ink);
+}
+.segments-choix small { display: block; font-weight: 400; font-size: 12px; color: var(--soft); }
+.segments-choix label:hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+.segments-choix label:has(input:checked) { background: var(--tar); color: #fff; box-shadow: 0 2px 0 #00000033; font-weight: 800; }
+.segments-choix label:has(input:checked) small { color: #fff; }
+.segments-choix label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }

@@ -2,6 +2,7 @@
 // Hop · vue Moi : profil, état de la synchronisation, déconnexion.
 // Parent : suppression de son compte (et de ceux de ses enfants).
 // Écran d'attente pour l'espace admin (étape 6).
+// Pour tous : réglage d'apparence (automatique, clair, sombre).
 // =============================================================================
 
 import { h } from '../util/dom.js';
@@ -11,6 +12,7 @@ import { nombreAEnvoyer, effacer, oublierSessions } from '../progression/locale.
 import { oublierContenus } from '../contenu/charger.js';
 import { cadre, texteSync } from './cadre.js';
 import { appeler } from '../fonctions.js';
+import { lireTheme, choisirTheme } from '../util/theme.js';
 
 const ROLES = { eleve: 'Élève', parent: 'Parent', admin: 'Administrateur' };
 
@@ -54,11 +56,36 @@ export function vueMoi(profil) {
         profil.role === 'eleve' ? [h('h2', {}, 'Ma progression'), etat] : null,
         h('div', { class: 'row' }, bDeconnexion),
         fb),
+      blocApparence(),
       profil.role === 'parent' ? blocSuppression(profil) : null,
       profil.role === 'eleve' ? h('p', { class: 'small' }, 'Pour supprimer ton compte, demande à tes parents : ils peuvent le faire depuis leur espace.') : null,
       h('p', { class: 'small' }, h('a', { href: '#/confidentialite' }, 'Confidentialité et données personnelles')),
     )),
   );
+}
+
+/**
+ * Apparence : trois boutons segmentés (boutons radio natifs : flèches du clavier,
+ * lecteurs d'écran). Le choix s'applique tout de suite et reste sur cet appareil.
+ */
+function blocApparence() {
+  const actuel = lireTheme();
+  const OPTIONS = [
+    ['auto', 'Automatique', ' (comme l\'appareil)'],
+    ['clair', 'Clair', ''],
+    ['sombre', 'Sombre', ''],
+  ];
+  return h('div', { class: 'card' },
+    h('fieldset', { class: 'segmente', role: 'radiogroup', 'aria-labelledby': 'titre-apparence' },
+      h('legend', { id: 'titre-apparence' }, 'Apparence'),
+      h('div', { class: 'segments-choix' },
+        OPTIONS.map(([valeur, libelle, precision]) => h('label', {},
+          h('input', {
+            type: 'radio', name: 'apparence', value: valeur, class: 'visuellement-cache',
+            checked: valeur === actuel, onchange: () => choisirTheme(valeur),
+          }),
+          h('span', {}, libelle, precision ? h('small', {}, precision) : null))))),
+    h('p', { class: 'small' }, 'Ce réglage ne vaut que pour cet appareil.'));
 }
 
 /** Parent : suppression définitive de son compte et de ceux de ses enfants. */

@@ -23,3 +23,11 @@ export function sigleMatiere(matiere) {
   const lettres = cle.replace(/-/g, '');
   return lettres ? lettres.charAt(0).toUpperCase() + lettres.charAt(1) : '?';
 }
+
+/**
+ * Titre court d'un chapitre, pour l'en-tête de la piste : sans le suffixe
+ * « : je m'entraîne » (« La vitesse : je m'entraîne » → « La vitesse »).
+ */
+export function titreCourt(titre) {
+  return String(titre ?? '').replace(/\s*:\s*je\s+m['’]entra[iî]ne\s*$/i, '').trim() || String(titre ?? '');
+}

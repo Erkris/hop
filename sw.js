@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v22';
+const VERSION = 'hop-v26';
 
 const COQUILLE = [
   './',
@@ -50,6 +50,7 @@ const COQUILLE = [
   './js/gabarits.js',
   './js/progression/leitner.js',
   './js/progression/etoiles.js',
+  './js/progression/durees.js',
   './js/progression/locale.js',
   './js/progression/seance.js',
   './js/progression/serie.js',
@@ -58,6 +59,7 @@ const COQUILLE = [
   './js/util/dom.js',
   './js/util/icones.js',
   './js/util/matiere.js',
+  './js/util/theme.js',
   './js/util/svg-propre.js',
   './js/vues/accueil.js',
   './js/vues/cadre.js',

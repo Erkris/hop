@@ -9,7 +9,9 @@ Fichiers `.dc.html` : du HTML avec des styles en ligne, à lire comme des maquet
 | Maquette | Écran | Étape |
 |---|---|---|
 | Main.dc.html | accueil élève (#/matieres) | 3 |
-| Chapitre.dc.html | piste d'un chapitre | 4 |
+| ~~Chapitre.dc.html~~ | piste d'un chapitre (remplacée par PisteV2) | 4 |
+| PisteV2.dc.html | piste d'un chapitre, téléphone | 4 bis |
+| PisteV2PC.dc.html | piste d'un chapitre, ordinateur | 4 bis |
 | Couloir.dc.html | un couloir, bonne réponse | 5 |
 | Fin.dc.html | fin de couloir | 6 |
 | AccueilPublic.dc.html | accueil public, avant connexion | 7 |
@@ -25,7 +27,10 @@ Fichiers `.dc.html` : du HTML avec des styles en ligne, à lire comme des maquet
 - [x] Étape 6 bis · Alignement des étapes 3 à 6 sur les maquettes
 - [x] Étape 7 · Écran d'accueil public
 - [x] Étape 8 · Cartes mémoire en entraînement libre
-- [x] Étape 8 bis · « Revoir mon erreur » repose vraiment les questions ratées
+- [x] Étape 8 bis · Les boîtes des cartes mémoire (barre empilée, pastilles, résumé)
+- [x] Étape 8 ter · « Revoir mon erreur » repose vraiment les questions ratées
+- [x] Étape 4 bis · La piste d'un chapitre, v2
+- [x] Rejouer un couloir terminé = repartir de zéro (séance neuve, record à battre)
 - [ ] Captures finales et pull request vers main
 
 ---
@@ -88,6 +93,27 @@ Dans couloirs.css, ajoute les matières manquantes (elles tombent aujourd'hui su
 - Chaque couloir se remplit d'un fond clair proportionnel à sa progression.
 - Couloir terminé : 0 à 3 étoiles. Couloir en cours : fond plus sombre et point jaune qui pulse.
 
+## Étape 4 bis · La piste d'un chapitre, v2
+
+Maquettes PisteV2.dc.html (téléphone) et PisteV2PC.dc.html (ordinateur), qui remplacent Chapitre.dc.html.
+- Bug à corriger d'abord : la barre de progression du chapitre paraît pleine à 0 / 6. Elle doit être vide à 0 et proportionnelle ensuite (couloirs terminés / couloirs hors bilan).
+- En-tête : titre court (le nom du chapitre sans « : je m'entraîne »), fil d'Ariane, trois pastilles (« N couloirs », « ≈ N min restantes », « N ★ sur M » en jaune), puis la barre « X / N ».
+- La piste : ligne de départ blanche verticale à gauche ; numéros peints en grand, blanc à 55 % d'opacité ; chaque couloir a une icône SVG selon son type (cartes, qcm, figure, exercices, conversion, expérience…) et une durée estimée dans le sous-titre.
+- États : terminé (fond clair rempli à 100 % depuis la ligne de départ, étoiles à droite) ; en cours (fond assombri, fond rempli selon la progression, point jaune qui pulse à cet endroit, bouton « Reprendre ») ; pas commencé (opacité 72 %). Le bilan devient l'« Arrivée » avec une bande en damier.
+- Ordinateur (plus de 900 px) : contenu centré, 1100 px au plus ; la piste dans une carte arrondie à gauche ; à droite un panneau « Mon chapitre » avec un anneau de progression SVG, les étoiles, le temps restant, le dernier passage, un gros bouton « Reprendre : couloir N » et le nombre de cartes mémoire à revoir à la prochaine date.
+- Durée estimée : un nombre de minutes par type de couloir, défini dans un module testé.
+
+Fait :
+- Cause du bug de la barre : la CSP (`style-src 'self'`) bloquait l'attribut `style` posé par le code, donc `--p` restait vide et la barre prenait toute la largeur. Toutes les barres étaient touchées (chapitre, accueil, couloirs, confettis). `h()` applique désormais `style` par le CSSOM, que la CSP autorise. Les captures se font maintenant sans contourner la CSP.
+- Durées : `js/progression/durees.js` (minutes par type, minutes restantes au prorata), testé dans `tests/durees.test.mjs`.
+- Contraste : la piste est assombrie de 25 % par rapport à l'en-tête, et un couloir pas commencé estompe son numéro et son icône à 72 % mais son texte à 80 % seulement : le texte blanc garde au moins 4,5 de contraste sur toutes les matières (vert SVT compris).
+- Un couloir commencé plus loin dans l'ordre (pas le couloir courant) est rempli mais pas estompé.
+- L'introduction du chapitre (« Six couloirs, environ 20 minutes… ») n'est plus affichée : les pastilles donnent ces informations.
+
+## Rejouer un couloir terminé
+
+Ouvrir un couloir déjà terminé (depuis la piste, ou « M'entraîner encore » en fin de séance sans erreur) démarre une séance neuve : segments vides (vert : juste du premier coup sans indice, rouge sinon), score et série à 0, et remise à zéro dans la progression de tentatives, réussites et erreurs (maj à maintenant, pour la synchronisation). Le meilleur score est gardé, donc les étoiles ne baissent jamais : un couloir est « terminé » dès qu'il a 5 réponses ou un meilleur score. Sous le titre : « Ton record : ★★☆ · Vise 100 % ! ». En fin de séance : le score de la séance, et « Nouveau record ! » avec l'étoile gagnée qui s'anime. Un couloir terminé avec un meilleur score de 0 n'est pas remis à zéro (il perdrait son étoile). Tests : tests/rejouer.test.mjs et supabase/tests/database/09_remise_a_zero.test.sql.
+
 ## Étape 5 · Dans un couloir
 
 - En haut : croix pour quitter, barre de progression en segments (vert fait, jaune en cours, gris à venir), compteur de série « ×4 » quand l'élève enchaîne au moins 2 bonnes réponses.
@@ -123,7 +149,11 @@ Refaire l'accueil d'après AccueilPublic.dc.html, en gardant les textes et les l
 
 En entraînement libre, les réponses ne changent pas les boîtes (c'est voulu), mais l'élève ne le comprend pas. Ajouter au-dessus de la carte un bandeau clair : « Entraînement libre : tes boîtes ne bougent pas. Prochaine révision : <date en clair, ex. demain> (<N> cartes). » Utiliser prochaineDate() de js/progression/leitner.js et afficher « aujourd'hui », « demain » ou le jour de la semaine. Ajouter un test pour la mise en forme de la date.
 
-## Étape 8 bis · « Revoir mon erreur »
+## Étape 8 bis · Les boîtes des cartes mémoire
+
+Remplacer les 5 cases de boîtes par une barre empilée en 5 segments (du rouge au vert, largeur proportionnelle au nombre de cartes), puis 5 pastilles de même hauteur sur une ligne (chiffre en gras + un seul mot : apprendre, presque, en route, sue, acquise), les boîtes vides grisées, et une phrase de résumé « N cartes en boîte X · prochaine révision … ».
+
+## Étape 8 ter · « Revoir mon erreur »
 
 Sur l'écran de fin, le bouton repose les éléments ratés de la séance (question, exercice avec les mêmes nombres, verbe, schéma, expérience, suite d'étapes, carte), dans l'ordre, avant de reprendre le tirage normal. Bandeau « Tu revois une erreur de ta séance » ; ces reprises comptent pour l'entraînement mais pas pour le score. Libellé selon le cas : « Revoir mon erreur », « Revoir mes N erreurs », « M'entraîner encore » (sans erreur).
 

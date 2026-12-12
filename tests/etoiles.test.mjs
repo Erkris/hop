@@ -38,7 +38,7 @@ test('état d\'un chapitre : terminés, en cours, étoiles et minutes', () => {
   assert.equal(e.total, 3);
   assert.equal(e.etoiles, 3);
   assert.equal(e.etoilesMax, 9);
-  assert.equal(e.minutes, 6);
+  assert.equal(e.minutes, 5); // qcm à 40 % (1,8 min) + ordre (3 min), arrondi au-dessus
   assert.deepEqual(e.couloirs.map((c) => c.etat), ['termine', 'en-cours', 'a-faire', 'a-faire']);
   assert.deepEqual(e.couloirs.map((c) => c.remplissage), [1, 0.4, 0, 0]);
 });
