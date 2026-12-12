@@ -105,8 +105,13 @@ function trouver(chemin) {
   return { vue: ROUTES[0][1], params: {} };
 }
 
+// Numéro du dernier rendu demandé : une vue lente (chargement réseau) ne doit pas
+// remplacer l'écran d'une adresse ouverte entre-temps.
+let rendu = 0;
+
 /** Dessine la vue correspondant à l'adresse courante. */
 async function router() {
+  const numero = ++rendu;
   const app = $('#app');
   const profil = profilLocal();
   // Lien d'e-mail ouvert alors que l'appli était déjà affichée (seul le « # » change).
@@ -122,8 +127,11 @@ async function router() {
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
 
   try {
-    remplacer(app, await vue(params, profil, query));
+    const contenu = await vue(params, profil, query);
+    if (numero !== rendu) return; // l'adresse a changé pendant le chargement
+    remplacer(app, contenu);
   } catch (e) {
+    if (numero !== rendu) return;
     console.error(e);
     remplacer(app, h('section', { class: 'band' }, h('div', { class: 'wrap' },
       h('h2', {}, 'Oups, faux départ'),
