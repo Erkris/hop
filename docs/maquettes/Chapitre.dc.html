@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hop · chapitre, la piste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+@keyframes remplir{from{width:0}}
+@keyframes pouls{0%{box-shadow:0 0 0 0 rgba(255,201,60,.8)}70%{box-shadow:0 0 0 12px rgba(255,201,60,0)}100%{box-shadow:0 0 0 0 rgba(255,201,60,0)}}
+@keyframes courir{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}
+.fond{animation:remplir 1.2s cubic-bezier(.2,.8,.2,1) both}
+.coureur{animation:pouls 1.6s infinite, courir 1.6s ease-in-out infinite}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Lexend, system-ui, sans-serif; background: {{couleur}}; color: #fff; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 50px 20px 16px">
+<a href="Main.dc.html" style="font-size: 14px; opacity: .9; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Mathématiques · 6ème</a>
+<h1 style="margin: 6px 0 12px; font-size: 30px; font-weight: 800; line-height: 1.08">Les nombres décimaux</h1>
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; height: 12px; background: rgba(255,255,255,.22); border-radius: 99px; overflow: hidden">
+<div class="fond" style="width: 31%; height: 100%; background: #ffc93c; border-radius: 99px"></div>
+</div>
+<span style="font-weight: 800; font-size: 15px">5 / 16</span>
+</div>
+<div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap">
+<span style="background: rgba(255,255,255,.16); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 600">11 étoiles sur 48</span>
+<span style="background: rgba(255,255,255,.16); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 600">≈ 25 min restantes</span>
+</div>
+</div>
+<div style="border-top: 3px solid #fff; flex: 1">
+<sc-for list="{{couloirs}}" as="c" hint-placeholder-count="7">
+<a href="{{c.lien}}" style="{{c.ligne}}">
+<div class="fond" style="{{c.fond}}"></div>
+<b style="position: relative; font-size: 26px; font-weight: 800; text-align: center">{{c.n}}</b>
+<div style="position: relative; min-width: 0">
+<div style="font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.titre}}</div>
+<div style="font-size: 13px; opacity: .85">{{c.sous}}</div>
+</div>
+<div style="position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 2px">
+<sc-if value="{{c.encours}}" hint-placeholder-val="{{ false }}">
+<span class="coureur" style="width: 22px; height: 22px; border-radius: 50%; background: #ffc93c; display: block"></span>
+</sc-if>
+<sc-for list="{{c.etoiles}}" as="e" hint-placeholder-count="3">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="{{e.rempli}}" stroke="#ffc93c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+</sc-for>
+</div>
+</a>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"couleur":{"editor":"color","default":"#6b4fbb","options":["#6b4fbb","#c8442a","#2f6fb5","#2f8f5b","#a3570c"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const couleur = this.props.couleur ?? '#6b4fbb';
+    const data = [
+      ['1', 'Cartes mémoire', '30 cartes · Leitner', 3, 100],
+      ['2', 'Les écritures', '11 questions', 2, 100],
+      ['3', 'Les pourcentages', '8 questions', 3, 100],
+      ['4', 'Fraction ↔ décimal', 'Exemple résolu, puis à toi', 2, 100],
+      ['5', 'Chiffre des, nombre de', 'Le tableau de numération', 1, 100],
+      ['6', 'Zéros utiles, inutiles', 'En cours · 6 / 14', 0, 43],
+      ['7', 'La demi-droite graduée', 'Vocabulaire et méthode', 0, 0],
+      ['8', 'Lire et placer', 'Exemple résolu, puis à toi', 0, 0],
+      ['9', 'Comparer deux décimaux', 'Attention au piège', 0, 0]
+    ];
+    const couloirs = data.map(([n, titre, sous, et, p]) => {
+      const encours = p > 0 && p < 100;
+      return {
+        n, titre, sous, encours,
+        lien: encours ? 'Couloir.dc.html' : 'Chapitre.dc.html',
+        ligne: 'display:grid;grid-template-columns:40px minmax(0,1fr) 76px;align-items:center;gap:10px;padding:9px 16px;border-bottom:3px solid #fff;color:#fff;text-decoration:none;position:relative;overflow:hidden;min-height:44px;' + (encours ? 'background:rgba(0,0,0,.18)' : ''),
+        fond: 'position:absolute;left:0;top:0;bottom:0;width:' + p + '%;background:rgba(255,255,255,' + (p === 100 ? '.16' : '.12') + ')',
+        etoiles: p === 0 || encours ? [] : [0, 1, 2].map(i => ({ rempli: i < et ? '#ffc93c' : 'none' }))
+      };
+    });
+    return { couleur, couloirs };
+  }
+}
+</script>
+</body>
+</html>
