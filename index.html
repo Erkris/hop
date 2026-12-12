@@ -4,12 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Politique de sécurité : seuls ce site, le CDN de supabase-js et l'API
-     Supabase du projet sont autorisés. Aucun script en ligne. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://qlcywvbxzlgtskvcfuyi.supabase.co http://127.0.0.1:54321; connect-src 'self' https://qlcywvbxzlgtskvcfuyi.supabase.co wss://qlcywvbxzlgtskvcfuyi.supabase.co http://127.0.0.1:54321; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+     Supabase du projet sont autorisés. Un seul script en ligne, autorisé par
+     son empreinte (apparence, plus bas). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-hqCuf0GkNw3vwK0CHOBwNIcaEmhyHxJECDnV5PBmql8='; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://qlcywvbxzlgtskvcfuyi.supabase.co http://127.0.0.1:54321; connect-src 'self' https://qlcywvbxzlgtskvcfuyi.supabase.co wss://qlcywvbxzlgtskvcfuyi.supabase.co http://127.0.0.1:54321; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Hop · réviser la 6ème</title>
 <meta name="description" content="Hop, l'application de révision pour les élèves de 6ème.">
-<meta name="theme-color" content="#c8442a">
+<!-- Couleur de la barre du navigateur : le fond de l'appli, clair ou sombre. -->
+<meta name="theme-color" content="#fffaf5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141821" media="(prefers-color-scheme: dark)">
+<!-- Apparence choisie dans « Moi » (clé hop-theme), appliquée avant l'affichage
+     pour éviter un flash. Seul script en ligne : autorisé par son empreinte
+     sha256 dans la CSP ci-dessus (même logique que js/util/theme.js ;
+     tests/theme.test.mjs vérifie l'empreinte et le comportement). -->
+<script>(function () { var t; try { t = localStorage.getItem('hop-theme'); } catch (e) {} var a = t === 'clair' ? 'light' : t === 'sombre' ? 'dark' : ''; if (!a) return; document.documentElement.setAttribute('data-theme', a); var c = a === 'light' ? '#fffaf5' : '#141821'; var m = document.querySelectorAll('meta[name="theme-color"]'); for (var i = 0; i < m.length; i++) m[i].setAttribute('content', c); })();</script>
 <!-- Installation sur l'écran d'accueil (iPhone et Android) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
