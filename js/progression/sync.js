@@ -101,6 +101,7 @@ async function recevoir(client, uid) {
   if (jours.error) throw jours.error;
 
   const d = lireTout(uid);
+  const avant = JSON.stringify([d.cartes, d.couloirs, d.jours]);
   for (const { contenu_id, carte_id, ...l } of cartes.data) {
     const local = d.cartes[contenu_id]?.[carte_id];
     const enAttente = d.aEnvoyer.cartes[`${contenu_id}|${carte_id}`];
@@ -114,6 +115,9 @@ async function recevoir(client, uid) {
   // Jours actifs : on ne fait qu'ajouter (un jour actif le reste).
   for (const { jour } of jours.data) d.jours[jour] = true;
   ecrireTout(d, uid);
+  // Du nouveau venu d'un autre appareil (ex. première connexion sur ce téléphone) :
+  // les écrans qui affichent la progression se redessinent (js/app.js).
+  if (JSON.stringify([d.cartes, d.couloirs, d.jours]) !== avant) window.dispatchEvent(new CustomEvent('hop:recu'));
 }
 
 /** Branche les déclencheurs automatiques (à appeler une fois au démarrage). */

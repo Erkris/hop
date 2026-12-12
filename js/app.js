@@ -109,8 +109,11 @@ function trouver(chemin) {
 // remplacer l'écran d'une adresse ouverte entre-temps.
 let rendu = 0;
 
-/** Dessine la vue correspondant à l'adresse courante. */
-async function router() {
+/**
+ * Dessine la vue correspondant à l'adresse courante.
+ *   rafraichir : redessiner le même écran (progression reçue), sans remonter en haut.
+ */
+async function router({ rafraichir = false } = {}) {
   const numero = ++rendu;
   const app = $('#app');
   const profil = profilLocal();
@@ -138,11 +141,19 @@ async function router() {
       h('p', { class: 'erreur' }, e.message),
       h('a', { class: 'btn p', href: '#/' }, 'Revenir à l\'accueil'))));
   }
+  if (rafraichir) return;
   app.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', router);
+window.addEventListener('hashchange', () => router());
+
+// Progression reçue d'un autre appareil : on redessine les écrans qui l'affichent
+// (accueil, piste d'un chapitre, bilan), jamais un couloir en cours.
+const ECRANS_DE_PROGRESSION = /^#\/(matieres|bilan|chapitre\/[^/?]+)$/;
+window.addEventListener('hop:recu', () => {
+  if (ECRANS_DE_PROGRESSION.test(location.hash)) router({ rafraichir: true });
+});
 
 // Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
 // Au plus 6 secondes d'attente : l'appli s'affiche même si le réseau ne répond pas.
