@@ -39,6 +39,9 @@
 :root[data-theme=dark]  { color-scheme: dark; }
 
 /* --- Base --------------------------------------------------------------------- */
+/* Le conteneur reçoit le focus à chaque changement d'écran (lecteurs d'écran) :
+   pas de liseré bleu visible pour autant. */
+#app:focus { outline: none; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
@@ -120,9 +123,17 @@ input, select, textarea {
 }
 
 /* --- Écrans connectés : barre d'onglets en bas et bandeau de synchronisation --- */
-.avec-onglets { padding-bottom: calc(72px + var(--safe-bottom)); }
+.avec-onglets {
+  /* La page fait au moins toute la hauteur de l'écran (lvh : barres de Safari
+     repliées) et la barre d'onglets est collée en bas, en sticky plutôt qu'en
+     fixed : iOS 26 décale parfois les éléments fixed vers le haut, surtout sur
+     les pages courtes et dans l'appli installée. */
+  min-height: 100vh; min-height: 100lvh;
+  display: flex; flex-direction: column;
+}
+body:has(.avec-onglets) { padding-bottom: 0; }
 .onglets {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  position: sticky; bottom: 0; z-index: 10; margin-top: auto;
   display: flex; justify-content: space-around;
   background: var(--card); border-top: 1px solid var(--line);
   padding: 6px 4px calc(6px + var(--safe-bottom));
@@ -271,3 +282,13 @@ textarea { min-height: 120px; resize: vertical; }
 .zone-json { min-height: 45vh; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; tab-size: 2; }
 .extrait-json { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.4 ui-monospace, Menlo, monospace; }
 .extrait-json mark { background: var(--ko); color: #fff; border-radius: 3px; padding: 0 2px; }
+
+/* --- Boutons sur téléphone : pleine largeur, bien alignés ------------------------
+   Les gros boutons prennent toute la ligne (un par ligne, même largeur). Les petits
+   boutons (.petit) restent côte à côte, sauf la suppression en fin de traitement. */
+@media (max-width: 600px) {
+  .row:not(.centre) > .btn:not(.petit),
+  .card > .btn, .etape-traitement > .btn,
+  .fin-traitement > .btn { flex: 1 1 100%; width: 100%; }
+  .fin-traitement { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+}
