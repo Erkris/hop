@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hop · fin de couloir</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+@keyframes tomber{0%{transform:translateY(-60px) rotate(0)}100%{transform:translateY(900px) rotate(540deg)}}
+@keyframes etoile{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes monter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.confetti{animation:tomber linear infinite}
+.etoile{animation:etoile .6s cubic-bezier(.2,.9,.3,1.4) both}
+.monte{animation:monter .5s ease-out both}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; font-family: Lexend, system-ui, sans-serif; background: {{couleur}}; color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 80px 20px 30px; text-align: center">
+<sc-for list="{{confettis}}" as="c" hint-placeholder-count="18"><div class="confetti" aria-hidden="true" style="{{c.style}}"></div></sc-for>
+
+<div style="display: flex; align-items: flex-end; gap: 6px; position: relative">
+<sc-for list="{{etoiles}}" as="e" hint-placeholder-count="3">
+<svg class="etoile" style="{{e.style}}" viewBox="0 0 24 24" fill="#ffc93c" stroke="#fff" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+</sc-for>
+</div>
+<h1 class="monte" style="margin: 18px 0 4px; font-size: 32px; font-weight: 800; position: relative">Couloir terminé !</h1>
+<p class="monte" style="margin: 0; font-size: 16px; opacity: .92; position: relative">Zéros utiles, zéros inutiles</p>
+
+<div class="monte" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 26px; position: relative">
+<div style="background: rgba(255,255,255,.16); border-radius: 16px; padding: 12px 6px">
+<div style="font-size: 26px; font-weight: 800">13/14</div><div style="font-size: 12px; opacity: .9">bonnes réponses</div></div>
+<div style="background: rgba(255,255,255,.16); border-radius: 16px; padding: 12px 6px">
+<div style="font-size: 26px; font-weight: 800">×7</div><div style="font-size: 12px; opacity: .9">meilleure série</div></div>
+<div style="background: #ffc93c; color: #1b2333; border-radius: 16px; padding: 12px 6px">
+<div style="font-size: 26px; font-weight: 800">5 j</div><div style="font-size: 12px">de suite</div></div>
+</div>
+
+<div class="monte" style="width: 100%; box-sizing: border-box; margin-top: 14px; background: #fff; color: #1b2333; border-radius: 18px; padding: 14px 16px; text-align: left; position: relative">
+<div style="font-weight: 800; font-size: 15px; margin-bottom: 4px">À retenir</div>
+<div style="font-size: 14px; line-height: 1.45; color: #3b4456">Tu as confondu 3,05 et 3,5 une fois : un zéro <b>coincé entre deux chiffres</b> ne disparaît jamais.</div>
+</div>
+
+<div style="flex: 1"></div>
+<div class="monte" style="width: 100%; display: flex; flex-direction: column; gap: 10px; position: relative">
+<a href="Chapitre.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 14px; background: #ffc93c; color: #1b2333; font-weight: 800; font-size: 17px; text-decoration: none; box-shadow: 0 4px 0 #c99a1f">Couloir suivant</a>
+<a href="Couloir.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 14px; border: 2px solid #fff; color: #fff; font-weight: 600; font-size: 16px; text-decoration: none">Revoir mon erreur</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"couleur":{"editor":"color","default":"#6b4fbb","options":["#6b4fbb","#c8442a","#2f6fb5","#2f8f5b"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const couleur = this.props.couleur ?? '#6b4fbb';
+    const teintes = ['#ffc93c', '#ffffff', '#ff8a65', '#7fe0b0', '#9cc3ff'];
+    const confettis = Array.from({ length: 18 }, (_, i) => {
+      const x = (i * 53) % 380, d = 3 + (i % 5) * 0.7, r = -((i * 0.37) % 3);
+      return { style: 'position:absolute;top:0;left:' + x + 'px;width:' + (6 + i % 3 * 2) + 'px;height:' + (10 + i % 4 * 2) +
+        'px;border-radius:2px;background:' + teintes[i % 5] + ';opacity:.9;animation-duration:' + d + 's;animation-delay:' + r + 's' };
+    });
+    const tailles = [56, 76, 56];
+    const etoiles = tailles.map((t, i) => ({ style: 'width:' + t + 'px;height:' + t + 'px;animation-delay:' + (0.15 + i * 0.2) + 's' }));
+    return { couleur, confettis, etoiles };
+  }
+}
+</script>
+</body>
+</html>

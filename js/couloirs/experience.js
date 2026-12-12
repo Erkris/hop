@@ -21,8 +21,8 @@ export function monterExperience(co, ctx) {
   const options = h('div', { class: 'opts' });
   const bIndice = h('button', { class: 'btn', type: 'button' }, 'Un indice');
   const etapes = h('ol', { class: 'steps' });
-  const fb = blocRetour();
   const bAutre = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: nouvelle }, 'Autre expérience');
+  const fb = blocRetour(bAutre);
   let file = [];
   let x = null;
   let numero = 0;
@@ -35,8 +35,10 @@ export function monterExperience(co, ctx) {
   ];
 
   function nouvelle() {
-    if (!file.length) file = melanger(co.experiences);
-    x = file.shift();
+    x = ctx.prendre(() => {
+      if (!file.length) file = melanger(co.experiences);
+      return file.shift();
+    });
     numero++;
     nbIndices = 0;
     niveau.textContent = `Expérience ${numero} · ${x.titre}`;
@@ -67,14 +69,15 @@ export function monterExperience(co, ctx) {
     if (!ok) bouton.classList.add('bad');
     bIndice.disabled = true;
     retour(fb, ok, `${ok ? 'Bien raisonné ! ' : 'Pas tout à fait. '}La seule différence avec le témoin : ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}${ok ? '' : ' Pense à toujours comparer avec le témoin.'}`);
-    ctx.noter(ok && nbIndices === 0);
+    ctx.noter(ok && nbIndices === 0, `Compare toujours avec le témoin : la seule différence, ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}`, x);
     bAutre.hidden = false;
     bAutre.focus();
   }
 
+  ctx.suivante = nouvelle;
   nouvelle();
   return h('div', { class: 'card' },
     co.exemple ? exemple(co.exemple) : null,
     niveau, cote, h('div', { class: 'qq' }, 'Que peut-on conclure ?'),
-    options, h('div', { class: 'row' }, bIndice), etapes, fb, h('div', { class: 'row' }, bAutre));
+    options, h('div', { class: 'row' }, bIndice), etapes, fb);
 }

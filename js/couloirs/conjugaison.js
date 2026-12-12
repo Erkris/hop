@@ -14,7 +14,7 @@ import {
   preparerConjugaison, corriger, avecPronom,
   TERMINAISONS_IMPARFAIT, TERMINAISONS_PS1, TERMINAISONS_PS3,
 } from '../conjugaison.js';
-import { blocRetour, retour } from './commun.js';
+import { blocRetour, retour, marquerJuste, secouer } from './commun.js';
 import { exemple } from './exercices.js';
 
 const PERSONNES = ['je', 'tu', 'il', 'nous', 'vous', 'ils'];
@@ -41,7 +41,9 @@ function tableau(temps) {
 
 export function monterConjugaison(co, ctx) {
   const zone = h('div', { class: 'calc' });
-  const nouveau = () => remplacer(zone, question(preparerConjugaison(co), ctx, nouveau));
+  // Un verbe raté est reposé tel quel (même verbe, même personne) par « Revoir mon erreur ».
+  const nouveau = () => remplacer(zone, question(ctx.prendre(() => preparerConjugaison(co)), ctx, nouveau));
+  ctx.suivante = nouveau;
   nouveau();
   return h('div', { class: 'card' }, tableau(co.temps), co.exemple ? exemple(co.exemple) : null, zone);
 }
@@ -58,8 +60,8 @@ function question(q, ctx, surSuivant) {
   const bVerifier = h('button', { class: 'btn p', type: 'button' }, 'Vérifier');
   const bIndice = h('button', { class: 'btn', type: 'button' }, 'Un indice');
   const etapes = h('ol', { class: 'steps' });
-  const fb = blocRetour();
   const bSuivant = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: surSuivant }, 'Verbe suivant');
+  const fb = blocRetour(bSuivant);
 
   const montrerEtapes = (n) => remplacer(etapes, q.etapes.slice(0, n).map((t) => h('li', {}, riche(t))));
   const terminer = () => {
@@ -85,18 +87,20 @@ function question(q, ctx, surSuivant) {
     nbEssais++;
     const r = corriger(q, champ.value);
     if (r.ok) {
+      marquerJuste(champ);
       retour(fb, true, `Bravo : ${complet} !${nbIndices ? ' Refais le suivant sans indice.' : ''}`);
-      ctx.noter(nbIndices === 0 && nbEssais === 1);
+      ctx.noter(nbIndices === 0 && nbEssais === 1, undefined, q);
       return terminer();
     }
-    if (r.code) ctx.signalerErreur(r.code);
+    if (r.code) ctx.signalerErreur(r.code, r.message);
+    secouer(champ);
     if (nbEssais < 2) {
       retour(fb, false, r.message);
       champ.select();
     } else {
       retour(fb, false, `${r.message} La réponse était : ${complet}.`);
       montrerEtapes(q.etapes.length);
-      ctx.noter(false);
+      ctx.noter(false, `${q.consigne} → **${complet}**. ${r.message}`, q);
       terminer();
     }
   }
@@ -108,5 +112,5 @@ function question(q, ctx, surSuivant) {
     h('div', { class: 'lvl' }, q.groupe),
     h('div', { class: 'qq' }, q.consigne),
     h('div', { class: 'row' }, h('span', { class: 'unit pronom' }, q.pronom), champ, bVerifier, bIndice),
-    etapes, fb, h('div', { class: 'row' }, bSuivant));
+    etapes, fb);
 }

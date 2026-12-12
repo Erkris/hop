@@ -3,7 +3,9 @@
 // =============================================================================
 
 import { h, remplacer } from '../util/dom.js';
-import { ProgressionLocale, session, REPONSES_POUR_SCORE } from '../progression/locale.js';
+import { ProgressionLocale, session, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
+import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
+import { compterSerie } from '../progression/seance.js';
 
 /** Méthode d'apprentissage affichée par défaut pour chaque type de couloir. */
 export const METHODES = {
@@ -24,35 +26,144 @@ export const METHODES = {
 export function creerContexte(contenu, contenuId, couloir) {
   const progression = new ProgressionLocale(contenuId);
   const ses = session(contenuId);
-  const stats = (ses.couloirs[couloir.id] ??= { tentatives: 0, reussites: 0 });
-  return {
+  const stats = (ses.couloirs[couloir.id] ??= {
+    tentatives: 0, reussites: 0, serie: 0, meilleureSerie: 0, erreurs: {}, messages: {}, rappel: null, finVue: false,
+    ratees: [],
+  });
+  // Écran de fin (js/couloirs/fin.js) : une fois par séance, après la 5e réponse,
+  // ou quand la file de cartes du jour est vide. Le bilan n'en a pas.
+  const annoncerFin = () => {
+    if (stats.finVue || ctx.finEnAttente || couloir.type === 'bilan') return;
+    ctx.finEnAttente = true;
+    ctx.surFin?.();
+  };
+  const ctx = {
     contenu,
     contenuId,
     couloir,
     progression,
     session: ses,
-    /** Enregistre une réponse juste ou fausse. */
-    noter(ok) {
+    /** Réponses de la séance dans ce couloir : { tentatives, reussites, serie }. */
+    seance: stats,
+    /** Appelée après chaque réponse (barre du haut du couloir). */
+    surReponse: null,
+    /** Appelée quand la séance est finie (écran de fin à montrer). */
+    surFin: null,
+    finEnAttente: false,
+
+    // --- « Revoir mon erreur » ----------------------------------------------------
+    // Chaque couloir passe à noter() l'élément raté (question, verbe, exercice…) et
+    // tire sa question suivante avec prendre(). Après l'écran de fin, lancerReprise()
+    // remet les éléments ratés en tête : ils sont reposés tels quels, sans compter
+    // dans le score de la séance ni dans le meilleur score du couloir.
+    /** Éléments ratés à reposer, dans l'ordre. */
+    reprise: [],
+    /** La question affichée est-elle une reprise d'erreur ? */
+    questionReprise: false,
+    /** Appelée à chaque nouvelle question : enReprise (bandeau « Tu revois… »). */
+    surQuestion: null,
+    /** Passe à la question suivante ; chaque couloir la fournit. */
+    suivante: null,
+    /** Prochain élément : un élément raté à revoir d'abord, sinon tirer(). */
+    prendre(tirer) {
+      ctx.questionReprise = ctx.reprise.length > 0;
+      ctx.surQuestion?.(ctx.questionReprise, ctx.reprise.length);
+      return ctx.questionReprise ? ctx.reprise.shift() : tirer();
+    },
+    /** Met les éléments ratés de la séance en tête ; renvoie leur nombre. */
+    lancerReprise() {
+      ctx.reprise = [...new Set(stats.ratees)];
+      stats.ratees = [];
+      return ctx.reprise.length;
+    },
+
+    /**
+     * Enregistre une réponse juste ou fausse.
+     *   rappel : explication à retenir si la réponse est fausse (écran de fin).
+     *   element : ce qui a été raté (question, verbe…), pour « Revoir mon erreur ».
+     */
+    noter(ok, rappel, element) {
+      if (ctx.questionReprise) {
+        // Reprise d'une erreur : compte pour l'entraînement, pas pour le score.
+        progression.noter(couloir.id, { ok });
+        ctx.surReponse?.(stats);
+        return;
+      }
+      if (!ok && element !== undefined) stats.ratees.push(element);
       stats.tentatives++;
       if (ok) stats.reussites++;
+      else if (rappel) stats.rappel = rappel;
+      // Série de bonnes réponses d'affilée (compteur « ×4 ») et meilleure série.
+      compterSerie(stats, ok);
       const score = stats.tentatives >= REPONSES_POUR_SCORE ? Math.round((100 * stats.reussites) / stats.tentatives) : undefined;
       progression.noter(couloir.id, { ok, scoreSession: score });
+      // Assez de réponses dans cette séance : le couloir compte pour la série du jour.
+      if (stats.tentatives >= REPONSES_POUR_TERMINER) marquerJourActif();
+      ctx.surReponse?.(stats);
+      // Les cartes finissent avec leur file du jour (terminer), pas à 5 réponses.
+      if (couloir.type !== 'cartes' && stats.tentatives === REPONSES_POUR_TERMINER) annoncerFin();
     },
-    /** Enregistre une erreur fréquente reconnue (ex. operation_inverse). */
-    signalerErreur(code) {
+    /** Fin d'une session (ex. plus de cartes à revoir) : le jour compte pour la série. */
+    terminer() {
+      marquerJourActif();
+      if (stats.tentatives > 0) annoncerFin();
+    },
+    /** Enregistre une erreur fréquente reconnue (ex. operation_inverse), avec son message. */
+    signalerErreur(code, message) {
+      stats.erreurs[code] = (stats.erreurs[code] ?? 0) + 1;
+      if (message) stats.messages[code] = message;
       ses.erreurs[code] = (ses.erreurs[code] ?? 0) + 1;
       progression.noter(couloir.id, { erreur: code });
     },
   };
+  return ctx;
 }
 
-/** Bloc de retour (bonne / mauvaise réponse), annoncé aux lecteurs d'écran. */
-export const blocRetour = () => h('div', { class: 'fb', role: 'status', 'aria-live': 'polite' });
+/**
+ * Panneau de retour (bonne / mauvaise réponse) : il glisse du bas de l'écran,
+ * vert avec « Exact ! » ou rouge avec le message d'erreur. Le message est
+ * annoncé aux lecteurs d'écran.
+ *   suivant : bouton « question suivante » du couloir, placé dans le panneau
+ *   (renommé « Continuer » ; le couloir garde la main sur son affichage).
+ */
+export function blocRetour(suivant = null) {
+  const message = h('div', { class: 'fb-message', role: 'status', 'aria-live': 'polite' });
+  if (suivant) suivant.textContent = 'Continuer';
+  const el = h('div', { class: 'fb' }, message, suivant ? h('div', { class: 'fb-actions' }, suivant) : null);
+  el.message = message;
+  return el;
+}
 
 /** Affiche un retour : ok = true (vert), false (rouge), null (masqué). */
 export function retour(el, ok, ...contenu) {
-  el.className = ok === null ? 'fb' : `fb ${ok ? 'ok' : 'ko'}`;
-  remplacer(el, ...contenu);
+  // Relance l'animation d'arrivée à chaque nouveau retour (ex. deuxième erreur).
+  el.className = 'fb';
+  void el.offsetWidth;
+  if (ok !== null) el.className = `fb ${ok ? 'ok' : 'ko'}`;
+  remplacer(el.message ?? el,
+    ok === true ? [h('p', { class: 'fb-titre' }, h('span', { class: 'coche', 'aria-hidden': 'true' }, '✓'), 'Exact !'), ...contenu] : null,
+    ok === false ? h('div', { class: 'fb-erreur' }, h('span', { class: 'croix', 'aria-hidden': 'true' }, '✗'), h('div', {}, ...contenu)) : null);
+  // Panneau entièrement visible, sans perdre la question de vue (défilement minimal).
+  if (ok !== null && el.isConnected) {
+    const doux = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', behavior: doux ? 'smooth' : 'auto' }));
+  }
+}
+
+/** Champ de réponse juste : vert, avec une coche qui rebondit à côté. */
+export function marquerJuste(champ) {
+  champ.classList.remove('shake');
+  champ.classList.add('juste');
+  if (!champ.nextElementSibling?.classList.contains('coche-champ')) {
+    champ.after(h('span', { class: 'coche-champ', 'aria-hidden': 'true' }, '✓'));
+  }
+}
+
+/** Secoue un élément (mauvaise réponse), même s'il tremblait déjà. */
+export function secouer(el) {
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
 }
 
 /** Première lettre en majuscule. */

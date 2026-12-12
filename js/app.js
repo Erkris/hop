@@ -105,8 +105,16 @@ function trouver(chemin) {
   return { vue: ROUTES[0][1], params: {} };
 }
 
-/** Dessine la vue correspondant à l'adresse courante. */
-async function router() {
+// Numéro du dernier rendu demandé : une vue lente (chargement réseau) ne doit pas
+// remplacer l'écran d'une adresse ouverte entre-temps.
+let rendu = 0;
+
+/**
+ * Dessine la vue correspondant à l'adresse courante.
+ *   rafraichir : redessiner le même écran (progression reçue), sans remonter en haut.
+ */
+async function router({ rafraichir = false } = {}) {
+  const numero = ++rendu;
   const app = $('#app');
   const profil = profilLocal();
   // Lien d'e-mail ouvert alors que l'appli était déjà affichée (seul le « # » change).
@@ -122,19 +130,30 @@ async function router() {
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
 
   try {
-    remplacer(app, await vue(params, profil, query));
+    const contenu = await vue(params, profil, query);
+    if (numero !== rendu) return; // l'adresse a changé pendant le chargement
+    remplacer(app, contenu);
   } catch (e) {
+    if (numero !== rendu) return;
     console.error(e);
     remplacer(app, h('section', { class: 'band' }, h('div', { class: 'wrap' },
       h('h2', {}, 'Oups, faux départ'),
       h('p', { class: 'erreur' }, e.message),
       h('a', { class: 'btn p', href: '#/' }, 'Revenir à l\'accueil'))));
   }
+  if (rafraichir) return;
   app.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', router);
+window.addEventListener('hashchange', () => router());
+
+// Progression reçue d'un autre appareil : on redessine les écrans qui l'affichent
+// (accueil, piste d'un chapitre, bilan), jamais un couloir en cours.
+const ECRANS_DE_PROGRESSION = /^#\/(matieres|bilan|chapitre\/[^/?]+)$/;
+window.addEventListener('hop:recu', () => {
+  if (ECRANS_DE_PROGRESSION.test(location.hash)) router({ rafraichir: true });
+});
 
 // Démarrage : vérifie la session (si réseau), puis affiche et synchronise.
 // Au plus 6 secondes d'attente : l'appli s'affiche même si le réseau ne répond pas.

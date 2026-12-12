@@ -12,6 +12,7 @@ import { sb } from '../supabase.js';
 import { appeler } from '../fonctions.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { resumeChapitre } from './matieres.js';
+import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
 import { carteEnvoi } from './envois.js';
 
@@ -159,13 +160,15 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
       enfant.classe,
       dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
     ].filter(Boolean).join(' · ')),
-    h('div', { class: 'row' },
+    h('div', { class: 'row actions-enfant' },
       h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
       h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
-      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe'),
-      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
+      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe')),
     zoneForm,
     fb,
+    // Action destructive à part, en bas de la carte.
+    h('div', { class: 'row zone-danger' },
+      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
   );
 }
 
@@ -264,7 +267,7 @@ export async function vueBilanEnfant(profil, eleveId) {
       .filter((k) => k.si_erreur && erreurs.has(k.si_erreur)).forEach((k) => conseils.add(k.texte));
     const pourcent = r.cartes ? Math.round((100 * r.sues) / r.cartes) : 0;
 
-    blocs.push(h('div', { class: 'card chapitre' },
+    blocs.push(h('div', { class: `card chapitre ${classeMatiere(ch.matiere)}` },
       h('span', { class: 'titre' }, ch.titre),
       h('span', { class: 'jauge', role: 'img', 'aria-label': `${r.sues} cartes sues sur ${r.cartes}` }, h('progress', { max: 100, value: pourcent })),
       h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),

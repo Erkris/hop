@@ -7,11 +7,12 @@ import { h } from '../util/dom.js';
 import { etat as etatSync } from '../progression/sync.js';
 import { nombreAEnvoyer } from '../progression/locale.js';
 import { boutonInstaller } from '../installer.js';
+import { icone } from '../util/icones.js';
 
 const ONGLETS = {
-  eleve: [['#/matieres', 'Mes matières', '📚'], ['#/bilan', 'Mon bilan', '🏁'], ['#/envois', 'Mes cours', '📷'], ['#/moi', 'Moi', '🙂']],
-  parent: [['#/parent', 'Mes enfants', '👪'], ['#/moi', 'Moi', '🙂']],
-  admin: [['#/admin', 'Envois', '📥'], ['#/admin/contenus', 'Contenus', '📚'], ['#/admin/utilisateurs', 'Comptes', '👥'], ['#/moi', 'Moi', '🙂']],
+  eleve: [['#/matieres', 'Mes matières', 'livre'], ['#/bilan', 'Mon bilan', 'drapeau'], ['#/envois', 'Mes cours', 'photo'], ['#/moi', 'Moi', 'personne']],
+  parent: [['#/parent', 'Mes enfants', 'personnes'], ['#/moi', 'Moi', 'personne']],
+  admin: [['#/admin', 'Envois', 'reception'], ['#/admin/contenus', 'Contenus', 'livre'], ['#/admin/utilisateurs', 'Comptes', 'personnes'], ['#/moi', 'Moi', 'personne']],
 };
 
 /** Texte de l'état de synchronisation (null si tout est à jour). */
@@ -40,9 +41,9 @@ export function cadre(profil, actif, ...contenu) {
     bandeau,
     contenu,
     h('nav', { class: 'onglets', 'aria-label': 'Menu principal' },
-      (ONGLETS[profil.role] ?? []).map(([href, texte, icone]) => h('a', {
+      (ONGLETS[profil.role] ?? []).map(([href, texte, nomIcone]) => h('a', {
         href, 'aria-current': href === actif ? 'page' : false,
-      }, h('span', { 'aria-hidden': 'true' }, icone), texte)),
+      }, icone(nomIcone), texte)),
       boutonInstaller({ variante: 'onglet' })),
   );
 }

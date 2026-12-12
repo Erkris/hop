@@ -10,13 +10,15 @@
 
 import { h, remplacer, riche } from '../util/dom.js';
 import { preparerExercice, auHasardPondere, lireNombre, egaux, diagnostiquer, fmt } from '../gabarits.js';
-import { blocRetour, retour } from './commun.js';
+import { blocRetour, retour, marquerJuste, secouer } from './commun.js';
 
 export function monterExercices(co, ctx) {
   const zone = h('div', { class: 'calc' });
-  const nouveau = () => remplacer(zone, exercice(preparerExercice(auHasardPondere(co.gabarits)), ctx, {
+  // Un exercice raté est reposé tel quel (mêmes nombres) par « Revoir mon erreur ».
+  const nouveau = () => remplacer(zone, exercice(ctx.prendre(() => preparerExercice(auHasardPondere(co.gabarits))), ctx, {
     texteSuivant: 'Exercice suivant', surSuivant: nouveau,
   }));
+  ctx.suivante = nouveau;
   nouveau();
   return h('div', { class: 'card' }, co.exemple ? exemple(co.exemple) : null, zone);
 }
@@ -39,12 +41,14 @@ export function exemple(e) {
 
 /**
  * Un exercice prêt à jouer (réponse numérique ou à choix).
- * options : essais (2 par défaut), indices (true), texteSuivant, surSuivant
+ * options : essais (2 par défaut), indices (true), texteSuivant, surSuivant,
+ *   aRevoir (true) : un exercice raté pourra être reposé (« Revoir mon erreur »)
  */
-export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, surSuivant } = {}) {
-  const fb = blocRetour();
+export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, surSuivant, aRevoir = true } = {}) {
+  const element = aRevoir ? ex : undefined;
   const etapes = h('ol', { class: 'steps' });
   const bSuivant = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: () => surSuivant?.() }, texteSuivant ?? 'Suivant');
+  const fb = blocRetour(surSuivant ? bSuivant : null);
   const tete = [
     ex.niveau ? h('div', { class: 'lvl' }, ex.niveau) : null,
     h('div', { class: 'qq' }, ex.enonce),
@@ -64,11 +68,11 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
         options.querySelectorAll('button').forEach((b, k) => { b.disabled = true; if (k === ex.bonne) b.classList.add('good'); });
         if (!ok) e.currentTarget.classList.add('bad');
         retour(fb, ok, ok ? 'Bien vu ! ' : `Non, c'est ${ex.choix[ex.bonne].texte}. `, riche(ex.explication));
-        ctx.noter(ok);
+        ctx.noter(ok, ex.explication, element);
         finir();
       },
     }, c.texte)));
-    return h('div', {}, tete, options, fb, h('div', { class: 'row' }, bSuivant));
+    return h('div', {}, tete, options, fb);
   }
 
   // --- Exercice à réponse numérique -----------------------------------------
@@ -110,20 +114,22 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     if (egaux(x, ex.reponse)) {
       const sansAide = nbIndices === 0 && nbEssais === 1;
       const conseil = sansAide ? '' : nbIndices > 0 ? ' Refais le suivant sans indice.' : ' Essaie de réussir le suivant du premier coup.';
+      marquerJuste(champ);
       retour(fb, true, `Bravo, ${fmt(ex.reponse)}${unite} !`, conseil);
       correction();
-      ctx.noter(sansAide);
+      ctx.noter(sansAide, undefined, element);
       return terminer();
     }
     const diag = diagnostiquer(ex, x);
-    if (diag) ctx.signalerErreur(diag.code);
+    if (diag) ctx.signalerErreur(diag.code, diag.message);
+    secouer(champ);
     if (nbEssais < essais) {
       retour(fb, false, diag ? diag.message : 'Pas encore. Vérifie la formule et les unités, ou prends un indice.');
       champ.select();
     } else {
       retour(fb, false, diag ? `${diag.message} ` : '', `La réponse était ${fmt(ex.reponse)}${unite}.`, avecIndices ? ' Relis bien les étapes.' : '');
       correction();
-      ctx.noter(false);
+      ctx.noter(false, `${diag ? `${diag.message} ` : ''}${ex.enonce} Réponse : **${fmt(ex.reponse)}${unite}**.`, element);
       terminer();
     }
   }
@@ -133,5 +139,5 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
 
   return h('div', {}, tete,
     h('div', { class: 'row' }, champ, ex.unite ? h('span', { class: 'unit' }, ex.unite) : null, bVerifier, bIndice),
-    etapes, fb, h('div', { class: 'row' }, bSuivant));
+    etapes, fb);
 }

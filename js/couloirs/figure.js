@@ -30,11 +30,11 @@ function chronophotographie(p, ctx) {
   const num = h('div', { class: 'small' });
   const dessin = svg('svg', { role: 'img', 'aria-label': 'Chronophotographie d\'un coureur' });
   const options = h('div', { class: 'row' });
-  const fb = blocRetour();
   const bAutre = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: nouvelle }, 'Autre chronophotographie');
+  const fb = blocRetour(bAutre);
 
-  function nouvelle() {
-    numero++;
+  /** Nouvelle chronophotographie au hasard. */
+  function tirer() {
     const type = auHasard(MOUVEMENTS);
     let pas;
     if (type === 'uniforme') {
@@ -48,8 +48,12 @@ function chronophotographie(p, ctx) {
     }
     const positions = [0];
     pas.forEach((s) => positions.push(positions[positions.length - 1] + s));
-    ch = { type, pas, positions, dt: auHasard(intervalles) };
+    return { type, pas, positions, dt: auHasard(intervalles) };
+  }
 
+  function nouvelle() {
+    numero++;
+    ch = ctx.prendre(tirer);
     num.textContent = `Chronophotographie ${numero} · une photo toutes les ${ch.dt} s`;
     retour(fb, null);
     bAutre.hidden = true;
@@ -59,17 +63,18 @@ function chronophotographie(p, ctx) {
     dessiner();
   }
 
-  function repondre(m) {
+  function repondre(m, bouton) {
     const ok = m === ch.type;
     options.querySelectorAll('button').forEach((b) => {
       b.disabled = true;
-      if (b.dataset.m === ch.type) b.classList.add('p');
+      if (b.dataset.m === ch.type) b.classList.add('good');
     });
+    if (!ok) bouton.classList.add('bad');
     retour(fb, ok,
-      `${ok ? 'Exact !' : 'Regarde bien.'} Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : `,
+      `${ok ? '' : 'Regarde bien. '}Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : `,
       ch.pas.map((s) => `+${s} m`).join(', '),
       `. Elles ${VERBES[ch.type]}, donc le mouvement est `, h('strong', {}, ch.type), '.');
-    ctx.noter(ok);
+    ctx.noter(ok, `Compare les distances entre deux photos : si elles ${VERBES[ch.type]}, le mouvement est **${ch.type}**.`, ch);
     bAutre.hidden = false;
     bAutre.focus();
   }
@@ -100,8 +105,9 @@ function chronophotographie(p, ctx) {
   }
 
   new ResizeObserver(dessiner).observe(dessin);
+  ctx.suivante = nouvelle;
   nouvelle();
-  return h('div', { class: 'card' }, num, h('div', { class: 'fig' }, dessin), options, fb, h('div', { class: 'row' }, bAutre));
+  return h('div', { class: 'card' }, num, h('div', { class: 'fig' }, dessin), options, fb);
 }
 
 // --- Légender un schéma -------------------------------------------------------
@@ -128,17 +134,14 @@ function legende(p, ctx) {
   const num = h('div', { class: 'small' });
   const question = h('div', { class: 'qq' });
   const options = h('div', { class: 'opts' });
-  const fb = blocRetour();
   const bSuivante = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: suivante }, 'Question suivante');
+  const fb = blocRetour(bSuivante);
   let numero = 0;
 
   const surligner = (n) => zone.querySelectorAll('.n[data-n]').forEach((g) => g.classList.toggle('hl', Number(g.dataset.n) === n));
 
-  function suivante() {
-    numero++;
-    num.textContent = `Question ${numero}`;
-    retour(fb, null);
-    bSuivante.hidden = true;
+  /** Nouvelle question au hasard ; surligne : numéro à mettre en jaune (0 : aucun). */
+  function tirer() {
     const tirage = Math.random();
     let q;
     if (tirage < 0.45 || (tirage >= 0.8 && sexuees.length === 0)) {
@@ -147,21 +150,28 @@ function legende(p, ctx) {
       const memeSchema = melanger(parties.filter((x) => x !== cible && schemaDe.get(x.numero) === schemaDe.get(cible.numero)));
       const autres = melanger(parties.filter((x) => x !== cible && !memeSchema.includes(x)));
       const choix = melanger([cible, ...[...memeSchema, ...autres].slice(0, 3)]);
-      q = { cible, bonne: cible.nom, explication: cible.explication, enonce: `Que montre le numéro ${cible.numero} ?`, choix: choix.map((x) => [x.nom, majuscule(x.nom)]) };
-      surligner(cible.numero);
+      q = { cible, bonne: cible.nom, explication: cible.explication, enonce: `Que montre le numéro ${cible.numero} ?`, choix: choix.map((x) => [x.nom, majuscule(x.nom)]), surligne: cible.numero };
     } else if (tirage < 0.8) {
       // Quel numéro pour ce nom ?
       const cible = auHasard(parties);
       q = { cible, bonne: String(cible.numero), explication: cible.explication, enonce: `Quel numéro montre ${cible.nom} ?`, nums: true,
-        choix: [...parNumero.keys()].sort((a, b) => a - b).map((n) => [String(n), String(n)]) };
-      surligner(0);
+        choix: [...parNumero.keys()].sort((a, b) => a - b).map((n) => [String(n), String(n)]), surligne: 0 };
     } else {
       // Organe mâle ou femelle ?
       const cible = auHasard(sexuees);
       q = { cible, bonne: cible.sexe, explication: p.sexes[cible.sexe], enonce: `Le numéro ${cible.numero} (${cible.nom}) fait partie des organes...`,
-        choix: ['mâle', 'femelle'].map((x) => [x, `${majuscule(x)}s`]) };
-      surligner(cible.numero);
+        choix: ['mâle', 'femelle'].map((x) => [x, `${majuscule(x)}s`]), surligne: cible.numero };
     }
+    return q;
+  }
+
+  function suivante() {
+    numero++;
+    num.textContent = `Question ${numero}`;
+    retour(fb, null);
+    bSuivante.hidden = true;
+    const q = ctx.prendre(tirer);
+    surligner(q.surligne);
     question.textContent = q.enonce;
     options.className = q.nums ? 'opts nums' : 'opts';
     remplacer(options, q.choix.map(([valeur, texte]) => h('button', {
@@ -178,11 +188,12 @@ function legende(p, ctx) {
     if (!ok) bouton.classList.add('bad');
     surligner(q.cible.numero);
     retour(fb, ok, ok ? 'Bravo ! ' : `Non, c'est le numéro ${q.cible.numero} : ${q.cible.nom}. `, q.explication);
-    ctx.noter(ok);
+    ctx.noter(ok, `Le numéro ${q.cible.numero}, c'est ${q.cible.nom}. ${q.explication ?? ''}`, q);
     bSuivante.hidden = false;
     bSuivante.focus();
   }
 
+  ctx.suivante = suivante;
   suivante();
-  return h('div', { class: 'card' }, zone, num, question, options, fb, h('div', { class: 'row' }, bSuivante));
+  return h('div', { class: 'card' }, zone, num, question, options, fb);
 }

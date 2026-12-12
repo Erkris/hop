@@ -39,6 +39,9 @@
 :root[data-theme=dark]  { color-scheme: dark; }
 
 /* --- Base --------------------------------------------------------------------- */
+/* Le conteneur reçoit le focus à chaque changement d'écran (lecteurs d'écran) :
+   pas de liseré bleu visible pour autant. */
+#app:focus { outline: none; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
@@ -98,10 +101,36 @@ h2 { font-size: clamp(26px, 4vw, 34px); line-height: 1.1; margin: 0 0 6px; text-
 }
 .lane b { font-size: 28px; font-weight: 800; text-align: center; }
 .lane span { font-weight: 600; }
-.lane small { display: block; font-weight: 400; opacity: .85; font-size: 14px; }
+.lane small { display: block; font-weight: 400; font-size: 14px; }
 .lane i { width: 22px; height: 22px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px #ffffff55; transition: transform .5s; }
 .lane:hover i, .lane:focus-visible i { transform: translateX(-14px); }
-.lane:hover { background: #ffffff14; }
+.lane:hover { background-color: #ffffff14; }
+/* Progression d'un couloir : la partie faite (--p) garde la couleur claire de la
+   matière, le reste est assombri (le texte blanc garde son contraste, au lieu
+   d'éclaircir le fond derrière lui). Couloir à faire maintenant plus sombre, avec
+   un point jaune qui pulse ; étoiles une fois terminé. */
+.lane { background-image: linear-gradient(to right, transparent var(--p, 0%), #00000024 var(--p, 0%)); }
+.lane.en-cours { background-color: #00000029; }
+.lane.en-cours i { animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 #ffc93cb3; }
+  70%  { box-shadow: 0 0 0 12px #ffc93c00; }
+  100% { box-shadow: 0 0 0 0 #ffc93c00; }
+}
+.etoiles { display: flex; gap: 2px; }
+.etoiles .etoile { color: var(--acc); }
+.lane .etoiles .etoile { width: 18px; height: 18px; }
+.avancement { margin: 0 0 22px; }
+.avancement-ligne { display: flex; align-items: center; gap: 12px; }
+.avancement-ligne .avancement-barre { flex: 1; }
+.avancement-barre { height: 12px; border-radius: 999px; background: #ffffff40; overflow: hidden; }
+.avancement-barre span {
+  display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--acc);
+  animation: remplir .9s cubic-bezier(.2, .7, .3, 1) both;
+}
+.hero .avancement-infos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 15px; }
+.avancement .compteur { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.avancement-infos .pastille { padding: 4px 12px; border-radius: 999px; background: #00000029; font-weight: 600; }
 
 /* --- Formulaires ---------------------------------------------------------------- */
 label { display: block; font-weight: 600; margin: 14px 0 6px; }
@@ -120,9 +149,17 @@ input, select, textarea {
 }
 
 /* --- Écrans connectés : barre d'onglets en bas et bandeau de synchronisation --- */
-.avec-onglets { padding-bottom: calc(72px + var(--safe-bottom)); }
+.avec-onglets {
+  /* La page fait au moins toute la hauteur de l'écran (lvh : barres de Safari
+     repliées) et la barre d'onglets est collée en bas, en sticky plutôt qu'en
+     fixed : iOS 26 décale parfois les éléments fixed vers le haut, surtout sur
+     les pages courtes et dans l'appli installée. */
+  min-height: 100vh; min-height: 100lvh;
+  display: flex; flex-direction: column;
+}
+body:has(.avec-onglets) { padding-bottom: 0; }
 .onglets {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  position: sticky; bottom: 0; z-index: 10; margin-top: auto;
   display: flex; justify-content: space-around;
   background: var(--card); border-top: 1px solid var(--line);
   padding: 6px 4px calc(6px + var(--safe-bottom));
@@ -133,6 +170,7 @@ input, select, textarea {
   padding: 4px; border-radius: 10px; min-height: 48px; justify-content: center;
 }
 .onglets a span { font-size: 22px; line-height: 1; }
+.onglets .icone, .onglet-installer .icone { width: 24px; height: 24px; flex: none; }
 .onglets a[aria-current=page] { color: var(--tar); background: var(--tar2); }
 .bandeau-sync {
   position: sticky; top: 0; z-index: 10; padding: calc(8px + var(--safe-top)) 16px 8px;
@@ -151,7 +189,7 @@ input, select, textarea {
 
 /* --- Espace parent ---------------------------------------------------------- */
 .btn.danger { border-color: var(--ko); color: var(--ko); }
-.btn.petit { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+.btn.petit { min-height: 44px; padding: 6px 12px; font-size: 14px; }
 .enfant h2 { margin: 0 0 4px; font-size: 22px; }
 .enfant .row { margin-top: 12px; }
 .enfant form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
@@ -271,3 +309,197 @@ textarea { min-height: 120px; resize: vertical; }
 .zone-json { min-height: 45vh; font: 16px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; tab-size: 2; }
 .extrait-json { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.4 ui-monospace, Menlo, monospace; }
 .extrait-json mark { background: var(--ko); color: #fff; border-radius: 3px; padding: 0 2px; }
+
+/* --- Accueil élève (#/matieres) ---------------------------------------------------
+   Bandeau tartan avec la série de jours, carte sombre des cartes à revoir,
+   liste « Mes chapitres » (pastille de matière, pourcentage, barre). */
+.visuellement-cache {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.accueil-eleve { position: relative; overflow: hidden; padding-bottom: 22px; }
+.accueil-eleve .wrap { position: relative; }
+/* Cercles décoratifs (piste vue de haut) */
+.accueil-eleve .cercles span {
+  position: absolute; border-radius: 50%; border: 3px solid #ffffff2e; pointer-events: none;
+}
+.accueil-eleve .cercles span:first-child { width: 220px; height: 220px; right: -40px; top: calc(20px + var(--safe-top)); }
+.accueil-eleve .cercles span:last-child { width: 160px; height: 160px; right: -10px; top: calc(50px + var(--safe-top)); }
+.tete-serie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
+.accueil-eleve h1 { font-size: clamp(28px, 7.6vw, 40px); margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.hero .pastille-serie {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px 6px 8px; min-height: 36px;
+  border-radius: 999px; background: var(--acc); color: #1b2333; font-weight: 600; font-size: 16px; flex: none;
+}
+.pastille-serie strong { font-weight: 800; }
+.hero .accroche { margin: 8px 0 16px; font-size: 15px; }
+.flamme { transform-origin: 50% 85%; animation: flamme 1.4s ease-in-out infinite alternate; }
+@keyframes flamme {
+  from { transform: rotate(-4deg) scale(.95); }
+  to   { transform: rotate(4deg) scale(1.08); }
+}
+.semaine {
+  list-style: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+  max-width: 360px; margin: 0; padding: 0;
+}
+.jour { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.jour .rond {
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 14px; font-weight: 800; background: #ffffff29; color: #fff;
+}
+.jour.fait .rond { background: var(--acc); color: #1b2333; }
+.jour.aujourdhui .rond { background: transparent; border: 2px dashed var(--acc); color: var(--acc); }
+.jour.manque .rond { background: #00000024; }
+
+.carte-revoir {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 16px 18px; border-radius: 20px;
+  background: light-dark(#1b2333, #2a3245); color: #fff; box-shadow: 0 6px 0 light-dark(#0d1220, #161b26);
+}
+.carte-revoir .compte {
+  flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--acc); color: #1b2333; font-size: 22px; font-weight: 800;
+}
+.carte-revoir .texte { flex: 1; min-width: 0; }
+.carte-revoir h2 { margin: 0; font-size: 17px; color: #fff; }
+.carte-revoir p { margin: 0; font-size: 13px; color: #d5dae3; }
+.btn.jaune { background: var(--acc); border-color: var(--acc); color: #1b2333; }
+.carte-revoir .btn { flex: none; width: auto; min-width: 56px; padding: 10px 14px; }
+
+.titre-liste { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+.titre-liste h2 { font-size: 20px; margin: 0; }
+ul.liste-chapitres { list-style: none; margin: 0; padding: 0; gap: 10px; }
+.ligne-chapitre {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 7px 12px;
+  grid-template-areas: "sigle titre pourcent" "sigle barre barre";
+  padding: 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 3px 0 var(--line); text-decoration: none; color: var(--ink);
+}
+.ligne-chapitre .sigle {
+  grid-area: sigle; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--tar); color: #fff; font-weight: 800; font-size: 14px;
+}
+.ligne-chapitre .titre { grid-area: titre; min-width: 0; font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Pourcentage à la couleur de la matière, foncée (clair) ou éclaircie (sombre) pour le contraste. */
+.ligne-chapitre .pourcent, .ligne-chapitre .hors-ligne {
+  grid-area: pourcent; white-space: nowrap; font-weight: 800; font-size: 13px;
+  color: light-dark(color-mix(in srgb, var(--tar) 78%, #000), color-mix(in srgb, var(--tar) 45%, #fff));
+}
+.ligne-chapitre .hors-ligne { font-weight: 600; color: var(--soft); }
+.ligne-chapitre .barre {
+  grid-area: barre; height: 8px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--tar) 18%, transparent);
+}
+.ligne-chapitre .barre span {
+  display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--tar);
+  animation: remplir 1.1s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes remplir { from { width: 0; } }
+.ligne-chapitre:hover, .ligne-chapitre:focus-visible { border-color: var(--tar); }
+
+/* --- Boutons sur téléphone : pleine largeur, bien alignés ------------------------
+   Les gros boutons prennent toute la ligne (un par ligne, même largeur). Les petits
+   boutons (.petit) restent côte à côte, sauf les actions d'un enfant (espace parent)
+   et les suppressions, isolées en bas de la carte (.fin-traitement, .zone-danger). */
+@media (max-width: 600px) {
+  .row:not(.centre) > .btn:not(.petit),
+  .card > .btn, .etape-traitement > .btn, .actions-enfant > .btn,
+  .fin-traitement > .btn, .zone-danger > .btn { flex: 1 1 100%; width: 100%; }
+  .fin-traitement, .zone-danger { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+}
+
+/* --- Accueil public (#/) -----------------------------------------------------------
+   Maquette : docs/maquettes/AccueilPublic.dc.html. Bandeau tartan avec une piste en
+   courbe et un point qui court (offset-path), couloirs « Comment ça marche » jusqu'à
+   la ligne d'arrivée en damier, trois façons de s'entraîner, encart parent jaune.
+   Sur ordinateur (> 900 px) : bandeau sur deux colonnes, largeur 1100 px au plus. */
+.accueil-public .wrap { max-width: 1100px; }
+.accueil-hero { position: relative; overflow: hidden; padding-bottom: 34px; }
+.accueil-hero .wrap { position: relative; }
+.piste-courbe { position: absolute; left: 0; top: calc(var(--safe-top) + 120px); width: 390px; height: 330px; pointer-events: none; }
+.piste-courbe svg { display: block; }
+.piste-courbe .bande { stroke: #ffffff24; stroke-width: 34; }
+.piste-courbe .ligne { stroke: #ffffff80; stroke-width: 2; }
+.piste-courbe .pointillee { stroke-dasharray: 10 8; }
+.piste-courbe .coureur {
+  position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--acc); box-shadow: 0 0 0 5px #ffc93c59;
+  offset-path: path('M-20 250 C 80 250 150 120 260 120 S 400 210 430 210');
+  offset-distance: 38%; animation: course 5s linear infinite;
+}
+@keyframes course { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.marque {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px 6px 6px;
+  border-radius: 999px; background: #0000002e; font-size: 13px; font-weight: 600;
+}
+.hero .marque { margin: 0; font-size: 13px; opacity: 1; }
+.marque .logo { color: var(--tar); }
+.accueil-hero h1 {
+  margin: 22px 0 10px; font-size: clamp(48px, 13.4vw, 76px); line-height: .98; letter-spacing: -1px;
+  animation: monter-accueil .6s ease-out both;
+}
+.hero .accroche { margin: 0; max-width: 32ch; font-size: 17px; line-height: 1.45; animation: monter-accueil .6s ease-out both; }
+@keyframes monter-accueil { from { opacity: 0; transform: translateY(16px); } }
+.actions-accueil { display: flex; flex-direction: column; gap: 10px; margin-top: 80px; max-width: 440px; }
+.actions-accueil .btn { width: 100%; }
+.btn.blanc {
+  min-height: 56px; background: #fff; border-color: #fff; color: var(--tar);
+  font-size: 18px; font-weight: 800; box-shadow: 0 5px 0 #00000038;
+}
+.btn.sombre { background: #1b2333; border-color: #1b2333; color: #fff; }
+.btn.sombre .lecture { fill: var(--acc); flex: none; }
+.actions-accueil .btn.sombre { min-height: 54px; gap: 8px; }
+
+.surtitre { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: light-dark(#8a5600, var(--acc)); }
+.titre-section { margin: 6px 0 18px; font-size: 28px; line-height: 1.1; }
+.titre-section.petit { margin-top: 0; font-size: 22px; }
+.piste-etapes { border-radius: 20px; overflow: hidden; background: var(--tar); color: #fff; }
+.piste-etapes ol { list-style: none; margin: 0; padding: 0; }
+.piste-etapes li {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; align-items: center; gap: 10px;
+  padding: 14px 16px; border-bottom: 3px solid #fff;
+}
+.piste-etapes b { font-size: 28px; font-weight: 800; text-align: center; }
+.piste-etapes .texte { display: flex; flex-direction: column; }
+.piste-etapes strong { font-size: 16px; font-weight: 800; }
+.piste-etapes .texte span { font-size: 14px; }
+.case-icone { width: 40px; height: 40px; border-radius: 12px; background: #00000029; display: grid; place-items: center; color: var(--acc); }
+.arrivee { height: 16px; background: repeating-conic-gradient(#1b2333 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+
+ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.facon {
+  display: flex; gap: 14px; align-items: center; padding: 14px 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+}
+.facon strong { display: block; font-size: 16px; font-weight: 800; }
+.facon .texte { display: block; font-size: 14px; line-height: 1.4; color: var(--soft); }
+.pastille-facon { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: #fff; }
+.pastille-facon.bleu { background: #2f6fb5; }
+.pastille-facon.vert { background: #2f8f5b; }
+.pastille-facon.violet { background: #6b4fbb; }
+
+.encart-parent { padding: 22px 20px; border-radius: 22px; background: var(--acc); color: #1b2333; }
+.encart-parent h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; color: #1b2333; }
+.encart-parent p { margin: 10px 0 16px; font-size: 15px; line-height: 1.5; }
+.encart-parent .btn { width: 100%; font-weight: 800; }
+
+.pied-accueil .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; font-size: 13px; color: var(--soft); }
+.pied-accueil a { display: inline-flex; align-items: center; min-height: 44px; }
+.accueil-public > .band:not(.hero) { padding-top: 26px; padding-bottom: 8px; }
+.accueil-public > .band:nth-of-type(2) { padding-top: 34px; }
+
+@media (min-width: 901px) {
+  .accueil-hero { padding-top: calc(64px + var(--safe-top)); padding-bottom: 64px; }
+  .accueil-hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; }
+  .accueil-hero .wrap > * { grid-column: 1; }
+  .accueil-hero .marque { justify-self: start; }
+  .actions-accueil { margin-top: 30px; }
+  /* La piste passe dans la colonne de droite, agrandie. */
+  .piste-courbe {
+    left: auto; right: max(calc((100vw - 1100px) / 2), 5vw); top: 50%;
+    transform: translateY(-50%) scale(1.35); transform-origin: right center;
+  }
+  ul.facons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facon { flex-direction: column; align-items: flex-start; }
+  .encart-parent { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 28px; padding: 28px 32px; }
+  .encart-parent .btn { grid-column: 2; grid-row: 1 / span 2; width: auto; padding-inline: 28px; }
+}

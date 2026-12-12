@@ -53,3 +53,38 @@ export function prochaineDate(cartes, etats) {
   const dates = cartes.map((c) => etats[c.id]?.prochaine_revision).filter(Boolean).sort();
   return dates[0] ?? null;
 }
+
+/** Nombre de cartes dont la prochaine révision tombe ce jour-là (AAAA-MM-JJ). */
+export function nombreARevoirLe(cartes, etats, date) {
+  return cartes.filter((c) => etats[c.id]?.prochaine_revision === date).length;
+}
+
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+  'septembre', 'octobre', 'novembre', 'décembre'];
+
+/**
+ * Date de révision en clair : « aujourd'hui » (ou déjà passée), « demain »,
+ * le jour de la semaine dans les 6 jours (« lundi »), sinon « lundi 4 janvier ».
+ */
+export function dateEnClair(date, jour = aujourdhui()) {
+  if (date <= jour) return 'aujourd\'hui';
+  if (date === ajouterJours(jour, 1)) return 'demain';
+  const [a, m, j] = date.split('-').map(Number);
+  const d = new Date(a, m - 1, j);
+  const nom = JOURS[d.getDay()];
+  return date <= ajouterJours(jour, 6) ? nom : `${nom} ${j === 1 ? '1er' : j} ${MOIS[m - 1]}`;
+}
+
+/**
+ * Phrase de résumé sous les boîtes : la boîte qui contient le plus de cartes
+ * (la plus basse en cas d'égalité) et la prochaine révision en clair.
+ *   comptes : nombre de cartes par boîte (compterBoites) · date : prochaineDate ou null
+ *   → « 20 cartes en boîte 2 · prochaine révision demain »
+ */
+export function resumeBoites(comptes, date, jour = aujourdhui()) {
+  const n = Math.max(...comptes);
+  if (!n) return '';
+  const boite = comptes.indexOf(n) + 1;
+  return `${n} carte${n > 1 ? 's' : ''} en boîte ${boite} · prochaine révision ${dateEnClair(date ?? jour, jour)}`;
+}

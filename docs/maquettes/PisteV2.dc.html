@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hop · piste d'un chapitre v2, téléphone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+@keyframes remplir{from{width:0}}
+@keyframes pouls{0%{box-shadow:0 0 0 0 rgba(255,201,60,.8)}70%{box-shadow:0 0 0 12px rgba(255,201,60,0)}100%{box-shadow:0 0 0 0 rgba(255,201,60,0)}}
+.fond{animation:remplir 1.2s cubic-bezier(.2,.8,.2,1) both}
+.coureur{animation:pouls 1.6s infinite}
+</style>
+</helmet>
+<div style="width: 390px; box-sizing: border-box; font-family: Lexend, system-ui, sans-serif; background: #14171f; color: #fff">
+<header style="background: {{tartan}}; padding: 50px 20px 22px">
+<a href="Main.dc.html" style="font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; opacity: .92">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Physique-chimie</a>
+<h1 style="margin: 4px 0 14px; font-size: 38px; font-weight: 800; line-height: 1">La vitesse</h1>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<span style="background: rgba(0,0,0,.2); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600">6 couloirs</span>
+<span style="background: rgba(0,0,0,.2); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600">≈ 12 min restantes</span>
+<span style="background: #ffc93c; color: #1b2333; border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 800">5 ★ sur 18</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 16px">
+<div style="flex: 1; height: 12px; background: rgba(0,0,0,.22); border-radius: 99px; overflow: hidden">
+<div class="fond" style="width: 40%; height: 100%; background: #ffc93c; border-radius: 99px"></div>
+</div>
+<span style="font-weight: 800; font-size: 15px">2 / 6</span>
+</div>
+</header>
+
+<div style="background: {{tartan}}; position: relative; border-top: 3px solid #fff">
+<div aria-hidden="true" style="position: absolute; left: 58px; top: 0; bottom: 0; width: 4px; background: #fff; opacity: .9"></div>
+<div aria-hidden="true" style="position: absolute; left: 64px; top: -22px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #fff; opacity: .8">DÉPART</div>
+<sc-for list="{{couloirs}}" as="c" hint-placeholder-count="6">
+<a href="{{c.lien}}" style="{{c.ligne}}">
+<div class="fond" style="{{c.fond}}"></div>
+<b style="position: relative; font-size: 34px; font-weight: 800; text-align: center; color: rgba(255,255,255,.55)">{{c.n}}</b>
+<div style="position: relative; display: flex; gap: 10px; align-items: center; min-width: 0">
+<div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(0,0,0,.2); flex: none; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.icone}}"/></svg>
+</div>
+<div style="min-width: 0">
+<div style="font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.titre}}</div>
+<div style="font-size: 12px; opacity: .9">{{c.sous}}</div>
+</div>
+</div>
+<div style="position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 1px">
+<sc-if value="{{c.encours}}" hint-placeholder-val="{{ false }}">
+<span style="background: #ffc93c; color: #1b2333; border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 13px">Reprendre</span>
+</sc-if>
+<sc-for list="{{c.etoiles}}" as="e" hint-placeholder-count="3">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="{{e.rempli}}" stroke="#ffc93c" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+</sc-for>
+</div>
+<sc-if value="{{c.encours}}" hint-placeholder-val="{{ false }}">
+<span class="coureur" aria-hidden="true" style="{{c.coureur}}"></span>
+</sc-if>
+</a>
+</sc-for>
+<div style="display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 10px; padding: 14px 16px 14px 0; background: #1b2333; position: relative">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 14px; background: repeating-conic-gradient(#1b2333 0 25%, #fff 0 50%) 0 0 / 14px 14px"></div>
+<svg style="justify-self: center; margin-top: 14px" width="26" height="26" viewBox="0 0 24 24" fill="#ffc93c" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+<div style="margin-top: 14px">
+<div style="font-weight: 800; font-size: 16px">Arrivée : bilan</div>
+<div style="font-size: 12px; color: #b6bdcc">Tes scores et des conseils pour réviser</div>
+</div>
+</div>
+</div>
+<div style="height: 30px; background: #14171f"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tartan":{"editor":"color","default":"#c8442a","options":["#c8442a","#6b4fbb","#2f6fb5","#2f8f5b","#a3570c"]},"$preview":{"width":390,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tartan = this.props.tartan ?? '#c8442a';
+    const I = {
+      cartes: 'M4 7h11v13H4zM8 7V4h12v13h-5',
+      qcm: 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 19h.01',
+      chrono: 'M4 16h16M6 12v4M10 12v4M15 12v4M19 12v4M4 8h3',
+      calcul: 'M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01',
+      convertir: 'M4 8h14l-3-3M20 16H6l3 3',
+      mesure: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4'
+    };
+    const data = [
+      ['1', 'Cartes mémoire', 'Leitner · ≈ 4 min', 'cartes', 100, 3],
+      ['2', 'Qui va le plus vite ?', 'Questions · ≈ 3 min', 'qcm', 100, 2],
+      ['3', 'Chronophotographies', 'Uniforme, accéléré, ralenti', 'chrono', 40, 0],
+      ['4', 'Calculer une vitesse', 'v = d ÷ t · ≈ 4 min', 'calcul', 0, 0],
+      ['5', 'Convertir m/s et km/h', '× 3,6 ou ÷ 3,6 · ≈ 3 min', 'convertir', 0, 0],
+      ['6', 'Le protocole de mesure', 'Expérience · ≈ 3 min', 'mesure', 0, 0]
+    ];
+    const couloirs = data.map(([n, titre, sous, ic, p, et]) => {
+      const encours = p > 0 && p < 100, plusTard = p === 0;
+      return {
+        n, titre, sous, encours, icone: I[ic],
+        lien: encours ? 'Couloir.dc.html' : 'PisteV2.dc.html',
+        ligne: 'display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 14px 12px 0;border-bottom:3px solid #fff;color:#fff;text-decoration:none;position:relative;overflow:hidden;min-height:64px;box-sizing:border-box;' +
+          (encours ? 'background:rgba(0,0,0,.22);' : '') + (plusTard ? 'opacity:.72;' : ''),
+        fond: 'position:absolute;left:62px;top:0;bottom:0;width:calc((100% - 62px) * ' + (p / 100) + ');background:rgba(255,255,255,.14)',
+        coureur: 'position:absolute;bottom:6px;left:calc(62px + (100% - 62px) * ' + (p / 100) + ' - 7px);width:14px;height:14px;border-radius:50%;background:#ffc93c',
+        etoiles: p === 100 ? [0, 1, 2].map(i => ({ rempli: i < et ? '#ffc93c' : 'none' })) : []
+      };
+    });
+    return { tartan, couloirs };
+  }
+}
+</script>
+</body>
+</html>

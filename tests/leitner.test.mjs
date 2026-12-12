@@ -1,7 +1,8 @@
 // Tests des boîtes de Leitner : node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { repondre, aRevoir, fileDuJour, compterBoites, ajouterJours, prochaineDate } from '../js/progression/leitner.js';
+import { repondre, aRevoir, fileDuJour, compterBoites, ajouterJours, prochaineDate,
+  dateEnClair, nombreARevoirLe, resumeBoites } from '../js/progression/leitner.js';
 
 const J = '2026-12-10';
 
@@ -36,4 +37,34 @@ test('file du jour : cartes dues seulement, plus petites boîtes d\'abord', () =
   assert.deepEqual(fileDuJour(cartes, etats, (t) => t, J).map((c) => c.id), ['c', 'd', 'a']);
   assert.deepEqual(compterBoites(cartes, etats), [2, 1, 1, 0, 0]);
   assert.equal(prochaineDate(cartes, etats), '2026-12-09');
+});
+
+// --- Entraînement libre : prochaine révision en clair -------------------------
+
+test('date en clair : aujourd\'hui, demain, jour de la semaine, puis date complète', () => {
+  const jour = '2026-12-12'; // un samedi
+  assert.equal(dateEnClair('2026-12-12', jour), 'aujourd\'hui');
+  assert.equal(dateEnClair('2026-12-10', jour), 'aujourd\'hui'); // déjà passée
+  assert.equal(dateEnClair('2026-12-13', jour), 'demain');
+  assert.equal(dateEnClair('2026-12-15', jour), 'mardi');
+  assert.equal(dateEnClair('2026-12-18', jour), 'vendredi'); // dans 6 jours
+  assert.equal(dateEnClair('2026-12-19', jour), 'samedi 19 décembre'); // dans 7 jours
+  assert.equal(dateEnClair('2027-01-01', jour), 'vendredi 1er janvier');
+  assert.equal(dateEnClair('2027-01-01', '2026-12-31'), 'demain'); // changement d'année
+});
+
+test('nombre de cartes à revoir un jour donné', () => {
+  const cartes = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const etats = { a: { prochaine_revision: '2026-12-13' }, b: { prochaine_revision: '2026-12-13' }, c: { prochaine_revision: '2026-12-15' } };
+  assert.equal(nombreARevoirLe(cartes, etats, '2026-12-13'), 2);
+  assert.equal(nombreARevoirLe(cartes, etats, '2026-12-14'), 0);
+});
+
+test('résumé des boîtes : boîte la plus remplie et prochaine révision', () => {
+  const jour = '2026-12-12';
+  assert.equal(resumeBoites([0, 20, 0, 0, 0], '2026-12-13', jour), '20 cartes en boîte 2 · prochaine révision demain');
+  assert.equal(resumeBoites([3, 3, 1, 0, 0], '2026-12-12', jour), '3 cartes en boîte 1 · prochaine révision aujourd\'hui');
+  assert.equal(resumeBoites([0, 0, 0, 1, 0], '2026-12-16', jour), '1 carte en boîte 4 · prochaine révision mercredi');
+  assert.equal(resumeBoites([5, 0, 0, 0, 0], null, jour), '5 cartes en boîte 1 · prochaine révision aujourd\'hui'); // jamais vues
+  assert.equal(resumeBoites([0, 0, 0, 0, 0], null, jour), '');
 });

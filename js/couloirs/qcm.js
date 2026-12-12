@@ -19,12 +19,14 @@ export function monterQcm(co, ctx) {
   const num = h('div', { class: 'small' });
   const question = h('div', { class: 'qq' });
   const options = h('div', { class: 'opts' });
-  const fb = blocRetour();
   const bSuivante = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: suivante }, `${nom} suivante`);
+  const fb = blocRetour(bSuivante);
 
   function suivante() {
-    if (!file.length) file = melanger(co.questions);
-    const q = file.shift();
+    const q = ctx.prendre(() => {
+      if (!file.length) file = melanger(co.questions);
+      return file.shift();
+    });
     numero++;
     num.textContent = `${nom} ${numero}`;
     question.textContent = q.question;
@@ -46,12 +48,13 @@ export function monterQcm(co, ctx) {
       });
       if (!ok) bouton.classList.add('bad');
       retour(fb, ok, `${ok ? juste : faux} `, riche(q.explication ?? ''));
-      ctx.noter(ok);
+      ctx.noter(ok, q.explication, q);
       bSuivante.hidden = false;
       bSuivante.focus();
     }
   }
 
+  ctx.suivante = suivante;
   suivante();
-  return h('div', { class: 'card' }, num, question, options, fb, h('div', { class: 'row' }, bSuivante));
+  return h('div', { class: 'card' }, num, question, options, fb);
 }
