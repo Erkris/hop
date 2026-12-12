@@ -6,6 +6,7 @@
 // =============================================================================
 
 import { h, riche } from '../util/dom.js';
+import { classeMatiere } from '../util/matiere.js';
 import { METHODES, creerContexte } from '../couloirs/commun.js';
 import { monterCartes } from '../couloirs/cartes.js';
 import { monterQcm } from '../couloirs/qcm.js';
@@ -28,12 +29,6 @@ const MONTEURS = {
   bilan: monterBilan,
 };
 
-/**
- * Classe CSS de la matière, qui fixe la couleur principale (css/couloirs.css) :
- * « Français » → matiere-francais, « SVT » → matiere-svt, « Physique-chimie » → matiere-physique-chimie.
- */
-export const classeMatiere = (matiere) => `matiere-${String(matiere ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
 /** Titre affiché d'un couloir (le bilan n'a pas de titre obligatoire). */
 const titreDe = (c) => c.titre ?? (c.type === 'bilan' ? 'Bilan de l\'entraînement' : c.id);

@@ -6,6 +6,7 @@
 import { h, riche } from '../util/dom.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { resumeChapitre } from './matieres.js';
+import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
 
 export async function vueMonBilan(profil) {
@@ -28,7 +29,7 @@ export async function vueMonBilan(profil) {
       .filter((k) => k.si_erreur && erreurs.has(k.si_erreur))
       .forEach((k) => conseils.add(k.texte));
 
-    blocs.push(h('a', { class: 'card chapitre', href: `#/chapitre/${ch.id}` },
+    blocs.push(h('a', { class: `card chapitre ${classeMatiere(ch.matiere)}`, href: `#/chapitre/${ch.id}` },
       h('span', { class: 'titre' }, ch.titre),
       h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
       h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},

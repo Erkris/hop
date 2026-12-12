@@ -68,6 +68,8 @@
 .matiere-francais { --tar: #2f6fb5; --tar2: light-dark(#e1ebf7, #1b2738); --line: light-dark(#d9e3f0, #323a49); }
 .matiere-svt { --tar: #2f8f5b; --tar2: light-dark(#e0f1e7, #18291f); --line: light-dark(#d5e8dc, #323a49); }
 .matiere-physique-chimie { --tar: #c8442a; --tar2: light-dark(#fbe3da, #3a221c); }
+.matiere-mathematiques { --tar: #6b4fbb; --tar2: light-dark(#ece7f8, #241d38); --line: light-dark(#e0d9f0, #323a49); }
+.matiere-histoire-geographie { --tar: #a3570c; --tar2: light-dark(#f9ece0, #33240f); --line: light-dark(#eedfcc, #323a49); }
 .matiere .chapitre { border-left: 6px solid var(--tar); }
 
 /* --- Ordre : nom de l'étape au-dessus de la phrase placée -------------------- */

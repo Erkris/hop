@@ -12,6 +12,7 @@ import { sb } from '../supabase.js';
 import { appeler } from '../fonctions.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { resumeChapitre } from './matieres.js';
+import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
 import { carteEnvoi } from './envois.js';
 
@@ -266,7 +267,7 @@ export async function vueBilanEnfant(profil, eleveId) {
       .filter((k) => k.si_erreur && erreurs.has(k.si_erreur)).forEach((k) => conseils.add(k.texte));
     const pourcent = r.cartes ? Math.round((100 * r.sues) / r.cartes) : 0;
 
-    blocs.push(h('div', { class: 'card chapitre' },
+    blocs.push(h('div', { class: `card chapitre ${classeMatiere(ch.matiere)}` },
       h('span', { class: 'titre' }, ch.titre),
       h('span', { class: 'jauge', role: 'img', 'aria-label': `${r.sues} cartes sues sur ${r.cartes}` }, h('progress', { max: 100, value: pourcent })),
       h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),

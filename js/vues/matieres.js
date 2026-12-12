@@ -8,7 +8,7 @@ import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { ProgressionLocale } from '../progression/locale.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
-import { classeMatiere } from './chapitre.js';
+import { classeMatiere } from '../util/matiere.js';
 import { rappelInstallation } from '../installer.js';
 
 /**
