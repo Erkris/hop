@@ -30,6 +30,7 @@ import { vueEnvoyer, vueMesEnvois } from './vues/envois.js';
 import { vueAdminEnvois, vueAdminEnvoi } from './vues/admin/envois.js';
 import { vueAdminContenus, vueApercu, vueContenuAdmin } from './vues/admin/contenus.js';
 import { vueAdminUtilisateurs } from './vues/admin/utilisateurs.js';
+import { vueAdminClasses, vueAdminClasse } from './vues/admin/classes.js';
 
 const ELEVE = ['eleve'];
 const PARENT = ['parent'];
@@ -67,6 +68,8 @@ const ROUTES = [
   ['/admin/contenu/:id', ({ id }, profil) => vueContenuAdmin(profil, id), ADMIN],
   ['/admin/contenu/:id/:couloir', ({ id, couloir }, profil) => vueContenuAdmin(profil, id, couloir), ADMIN],
   ['/admin/utilisateurs', (_, profil) => vueAdminUtilisateurs(profil), ADMIN],
+  ['/admin/classes', (_, profil) => vueAdminClasses(profil), ADMIN],
+  ['/admin/classe/:id', ({ id }, profil) => vueAdminClasse(profil, id), ADMIN],
 ];
 
 /**

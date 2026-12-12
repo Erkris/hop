@@ -21,6 +21,8 @@ const TRACES = {
   // Deux personnes : mes enfants, comptes
   personnes: [['circle', { cx: 9, cy: 8, r: 3.5 }], ['path', { d: 'M2 20.5c0-3.7 3.1-6.2 7-6.2s7 2.5 7 6.2' }],
     ['path', { d: 'M15.5 4.6a3.5 3.5 0 0 1 0 6.8' }], ['path', { d: 'M18 14.6c2.4.7 4 2.9 4 5.9' }]],
+  // École (toit et porte) : classes (admin)
+  ecole: [['path', { d: 'M3 10l9-6 9 6' }], ['path', { d: 'M5 9v11h14V9' }], ['path', { d: 'M10 20v-5h4v5' }]],
   // Boîte de réception : envois reçus (admin)
   reception: [['path', { d: 'M3 13.5L6 5h12l3 8.5V20H3z' }], ['path', { d: 'M3 13.5h5l1.2 2.8h5.6l1.2-2.8h5' }]],
   // Croix : quitter un couloir

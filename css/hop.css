@@ -304,6 +304,21 @@ body:has(.avec-onglets) { padding-bottom: 0; }
   margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--okb); }
 .carte-classe h2 { margin: 4px 0; }
 .carte-classe .small { margin: 0; }
+/* Admin : liste des classes, invitation, cours, élèves. */
+.carte-classe-admin { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); }
+.carte-classe-admin .envoi-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.carte-classe-admin .titre { font-weight: 700; font-size: 18px; }
+.code-petit { font: 600 15px ui-monospace, Menlo, monospace; letter-spacing: 2px; color: var(--soft); }
+.code-grand { margin: 0; font: 700 40px ui-monospace, Menlo, monospace; letter-spacing: 6px; }
+.lien-invitation { margin: 0 0 6px; padding: 10px 12px; border-radius: 12px; background: var(--bg);
+  border: 1px dashed var(--line); font-size: 14px; overflow-wrap: anywhere; user-select: all; }
+.invitation-classe .label, .card .label { font-weight: 600; margin: 14px 0 6px; }
+.champs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.groupe-cours { border: 0; padding: 0; margin: 14px 0 0; }
+.groupe-cours legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.case-cours { margin: 8px 0; }
+.liste-eleves-classe { list-style: none; padding: 0; margin: 10px 0 0; }
+.eleve-classe { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 
 /* --- Page de confidentialité --------------------------------------------- */
 .texte-long { max-width: 720px; }

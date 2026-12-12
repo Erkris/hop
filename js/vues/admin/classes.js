@@ -1,0 +1,291 @@
+// =============================================================================
+// Hop · espace admin : classes
+// - #/admin/classes : toutes les classes (élèves, cours, inscriptions), et
+//   création d'une classe.
+// - #/admin/classe/<id> : invitation (code lisible, lien à copier ou
+//   partager, renouvellement), réglages (nom, niveau, année, inscriptions
+//   ouvertes ou fermées), cours de la classe (cases à cocher par matière),
+//   élèves et familles (changer un élève de classe).
+// Le code et le jeton ne sont lisibles que par le serveur : tout ce qui les
+// touche passe par la fonction gerer-classe. Les cours cochés passent par la
+// RLS (rôle admin).
+// =============================================================================
+
+import { h, remplacer } from '../../util/dom.js';
+import { sb } from '../../supabase.js';
+import { appeler } from '../../fonctions.js';
+import { cadre } from '../cadre.js';
+import { entete, dateCourte, message, blocMessage, redessiner, horsLigne } from './commun.js';
+
+/** Année scolaire en cours : à partir d'août, l'année qui commence. */
+export function anneeScolaire(d = new Date()) {
+  const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-${y + 1}`;
+}
+/** « K7M2QX » → « K7M 2QX » (plus facile à dicter et à recopier). */
+export const codeLisible = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
+/** Lien d'invitation, sur l'adresse du site affiché. */
+export const lienInvitation = (jeton) => `${location.origin}${location.pathname}#/rejoindre/${jeton}`;
+const annee = (a) => a.replace('-', '–');
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+// --- Liste et création -------------------------------------------------------------
+
+export async function vueAdminClasses(profil) {
+  const corps = h('div', { class: 'wrap etroit pile-admin' });
+  const vue = cadre(profil, '#/admin/classes',
+    entete('Classes', 'Crée les classes, choisis leurs cours, et donne aux familles le lien ou le code.'),
+    h('div', { class: 'band' }, corps));
+  if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
+
+  const fb = blocMessage();
+  const dejaDit = sessionStorage.getItem('hop-admin-message');
+  if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fb, true, dejaDit); }
+
+  // Nouvelle classe
+  const nom = h('input', { id: 'classe-nom', required: true, maxlength: 80, placeholder: 'ex. 6e B', autocomplete: 'off' });
+  const niveau = h('input', { id: 'classe-niveau', value: '6e', required: true, maxlength: 10, autocomplete: 'off' });
+  const an = h('input', { id: 'classe-annee', value: anneeScolaire(), required: true, pattern: '\\d{4}-\\d{4}', maxlength: 9, inputmode: 'numeric', autocomplete: 'off' });
+  const bCreer = h('button', { class: 'btn p', type: 'submit' }, 'Créer la classe');
+  const fbCreer = blocMessage();
+  const formulaire = h('form', {
+    class: 'card',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      bCreer.disabled = true;
+      try {
+        const { classe } = await appeler('gerer-classe', { action: 'creer', nom: nom.value, niveau: niveau.value, annee_scolaire: an.value.trim() });
+        sessionStorage.setItem('hop-admin-message', `Classe « ${classe.nom} » créée. Choisis ses cours, puis envoie le lien aux familles.`);
+        location.hash = `#/admin/classe/${classe.id}`;
+      } catch (er) { message(fbCreer, false, er.message); bCreer.disabled = false; }
+    },
+  },
+  h('h2', {}, 'Nouvelle classe'),
+  h('label', { for: 'classe-nom' }, 'Nom'), nom,
+  h('div', { class: 'champs-2' },
+    h('div', {}, h('label', { for: 'classe-niveau' }, 'Niveau'), niveau),
+    h('div', {}, h('label', { for: 'classe-annee' }, 'Année scolaire'), an)),
+  fbCreer,
+  h('div', { class: 'row' }, bCreer));
+
+  let classes;
+  try { ({ classes } = await appeler('gerer-classe', { action: 'lister' })); } catch (e) {
+    remplacer(corps, fb, h('p', { class: 'card erreur' }, e.message), formulaire);
+    return vue;
+  }
+
+  remplacer(corps,
+    fb,
+    classes.length
+      ? h('div', { class: 'liste-chapitres' }, classes.map((c) => h('a', { class: 'card carte-classe-admin', href: `#/admin/classe/${c.id}` },
+        h('span', { class: 'envoi-tete' },
+          h('span', { class: 'titre' }, c.nom),
+          h('span', { class: `statut ${c.inscriptions_ouvertes ? 'publie' : 'refuse'}` }, c.inscriptions_ouvertes ? 'Ouverte' : 'Fermée')),
+        h('span', { class: 'small' }, `${c.niveau} · ${annee(c.annee_scolaire)} · ${pluriel(c.eleves, 'élève')} · ${pluriel(c.cours, 'cours')}`),
+        h('span', { class: 'code-petit' }, codeLisible(c.code)))))
+      : h('p', { class: 'card' }, 'Aucune classe pour l\'instant : crée la première ci-dessous.'),
+    formulaire);
+  return vue;
+}
+
+// --- Une classe --------------------------------------------------------------------
+
+export async function vueAdminClasse(profil, id) {
+  const corps = h('div', { class: 'wrap etroit pile-admin' });
+  const titre = h('h1', {}, 'Classe');
+  const vue = cadre(profil, '#/admin/classes',
+    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
+      h('p', { class: 'fil' }, h('a', { href: '#/admin/classes' }, '← Classes')), titre)),
+    h('div', { class: 'band' }, corps));
+  if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
+
+  const client = await sb();
+  const [detail, liste, contenus, liens] = await Promise.all([
+    appeler('gerer-classe', { action: 'detail', classe_id: id }),
+    client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom'),
+    client.from('contenus').select('id, matiere, chapitre, titre, publie, commun, classe_origine_id').order('matiere').order('chapitre'),
+    client.from('classe_contenus').select('contenu_id').eq('classe_id', id),
+  ]);
+  const c = detail.classe;
+  remplacer(titre, c.nom);
+
+  const fb = blocMessage();
+  const dejaDit = sessionStorage.getItem('hop-admin-message');
+  if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fb, true, dejaDit); }
+
+  remplacer(corps,
+    fb,
+    blocInvitation(c, fb),
+    blocReglages(c),
+    blocCours(c, contenus.data ?? [], new Set((liens.data ?? []).map((l) => l.contenu_id)), liste.data ?? [], client),
+    blocEleves(c, detail.eleves, liste.data ?? []));
+  return vue;
+}
+
+/** Code et lien d'invitation : copier, partager, renouveler. */
+function blocInvitation(c, fb) {
+  const lien = lienInvitation(c.jeton);
+  const fbCopie = blocMessage();
+  const copier = async (texte, quoi) => {
+    try { await navigator.clipboard.writeText(texte); message(fbCopie, true, `${quoi} copié.`); } catch {
+      message(fbCopie, false, 'Copie impossible : sélectionne le texte et copie-le à la main.');
+    }
+  };
+  const texteInvitation = `Rejoignez la classe « ${c.nom} » sur Hop, l'appli de révision : ${lien}\nOu, sur hop.rubs.ovh, « J'ai un code de classe » : ${c.code}`;
+  const partager = navigator.share ? h('button', {
+    type: 'button', class: 'btn p',
+    onclick: async () => {
+      try { await navigator.share({ title: `Hop · ${c.nom}`, text: `Rejoignez la classe « ${c.nom} » sur Hop, l'appli de révision.`, url: lien }); } catch { /* partage annulé */ }
+    },
+  }, 'Partager le lien') : null;
+  const renouveler = async (e) => {
+    if (!confirm(`Renouveler le code et le lien de « ${c.nom} » ?\nL'ancien code et l'ancien lien ne marcheront plus. Les comptes déjà créés ne changent pas.`)) return;
+    e.currentTarget.disabled = true;
+    try {
+      await appeler('gerer-classe', { action: 'renouveler', classe_id: c.id });
+      sessionStorage.setItem('hop-admin-message', 'Nouveau code et nouveau lien créés : les anciens ne marchent plus.');
+      redessiner();
+    } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+  };
+
+  return h('section', { class: 'card invitation-classe' },
+    h('h2', {}, 'Inviter les familles'),
+    c.inscriptions_ouvertes ? null : h('p', { class: 'fb ko' }, 'Inscriptions fermées : ni le code ni le lien ne permettent de rejoindre la classe.'),
+    h('p', { class: 'label' }, 'Code de la classe'),
+    h('p', { class: 'code-grand', 'aria-label': `Code : ${c.code.split('').join(' ')}` }, codeLisible(c.code)),
+    h('p', { class: 'small' }, 'À saisir sur hop.rubs.ovh, « J\'ai un code de classe ». Sans 0, O, 1, I ni L : pas de confusion possible.'),
+    h('p', { class: 'label' }, 'Lien d\'invitation'),
+    h('p', { class: 'lien-invitation' }, lien),
+    h('div', { class: 'row' },
+      partager,
+      h('button', { type: 'button', class: partager ? 'btn' : 'btn p', onclick: () => copier(lien, 'Lien') }, 'Copier le lien'),
+      h('button', { type: 'button', class: 'btn', onclick: () => copier(c.code, 'Code') }, 'Copier le code'),
+      h('button', { type: 'button', class: 'btn', onclick: () => copier(texteInvitation, 'Message') }, 'Copier un message')),
+    fbCopie,
+    h('div', { class: 'row zone-danger' },
+      h('button', { type: 'button', class: 'btn petit danger', onclick: renouveler }, 'Renouveler le code et le lien')));
+}
+
+/** Nom, niveau, année ; inscriptions ouvertes ou fermées. */
+function blocReglages(c) {
+  const fb = blocMessage();
+  const nom = h('input', { id: 'reglage-nom', value: c.nom, required: true, maxlength: 80 });
+  const niveau = h('input', { id: 'reglage-niveau', value: c.niveau, required: true, maxlength: 10 });
+  const an = h('input', { id: 'reglage-annee', value: c.annee_scolaire, required: true, pattern: '\\d{4}-\\d{4}', maxlength: 9, inputmode: 'numeric' });
+  const bEnregistrer = h('button', { class: 'btn p', type: 'submit' }, 'Enregistrer');
+  const modifier = async (champs, bouton, texte) => {
+    bouton.disabled = true;
+    try {
+      await appeler('gerer-classe', { action: 'modifier', classe_id: c.id, ...champs });
+      sessionStorage.setItem('hop-admin-message', texte);
+      redessiner();
+    } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
+  };
+  return h('form', {
+    class: 'card',
+    onsubmit: (e) => { e.preventDefault(); modifier({ nom: nom.value, niveau: niveau.value, annee_scolaire: an.value.trim() }, bEnregistrer, 'Classe enregistrée.'); },
+  },
+  h('h2', {}, 'Réglages'),
+  h('label', { for: 'reglage-nom' }, 'Nom'), nom,
+  h('div', { class: 'champs-2' },
+    h('div', {}, h('label', { for: 'reglage-niveau' }, 'Niveau'), niveau),
+    h('div', {}, h('label', { for: 'reglage-annee' }, 'Année scolaire'), an)),
+  h('div', { class: 'row' }, bEnregistrer),
+  h('p', { class: 'label' }, 'Inscriptions'),
+  h('p', {}, c.inscriptions_ouvertes
+    ? 'Ouvertes : les familles peuvent rejoindre la classe avec le code ou le lien.'
+    : 'Fermées : le code et le lien affichent « inscriptions fermées ». Les élèves déjà inscrits continuent de réviser.'),
+  h('div', { class: 'row' }, h('button', {
+    type: 'button', class: `btn ${c.inscriptions_ouvertes ? 'danger' : 'p'}`,
+    onclick: (e) => modifier({ inscriptions_ouvertes: !c.inscriptions_ouvertes }, e.currentTarget,
+      c.inscriptions_ouvertes ? 'Inscriptions fermées.' : 'Inscriptions rouvertes.'),
+  }, c.inscriptions_ouvertes ? 'Fermer les inscriptions' : 'Rouvrir les inscriptions')),
+  fb,
+  h('p', { class: 'small' }, `Créée le ${dateCourte(c.cree_le)}.`));
+}
+
+/** Cours de la classe : une case par contenu, regroupés par matière. */
+function blocCours(c, contenus, coches, classes, client) {
+  const fb = blocMessage();
+  const nomClasse = new Map(classes.map((x) => [x.id, x.nom]));
+  const compte = h('span', {});
+  const majCompte = () => remplacer(compte, `${pluriel(coches.size, 'cours')} dans la classe`);
+  majCompte();
+
+  const caseCours = (ct) => {
+    const id = `cours-${ct.id}`;
+    const entree = h('input', { id, type: 'checkbox', checked: ct.commun || coches.has(ct.id), disabled: ct.commun });
+    entree.addEventListener('change', async () => {
+      entree.disabled = true;
+      const r = entree.checked
+        ? await client.from('classe_contenus').insert({ classe_id: c.id, contenu_id: ct.id })
+        : await client.from('classe_contenus').delete().eq('classe_id', c.id).eq('contenu_id', ct.id);
+      entree.disabled = false;
+      if (r.error) {
+        entree.checked = !entree.checked;
+        message(fb, false, `Impossible : ${r.error.message}`);
+        return;
+      }
+      if (entree.checked) coches.add(ct.id); else coches.delete(ct.id);
+      majCompte();
+      message(fb, true, `« ${ct.titre} » ${entree.checked ? 'ajouté à' : 'retiré de'} la classe.`);
+    });
+    const notes = [
+      ct.commun ? 'commun à toutes les classes' : null,
+      ct.classe_origine_id && ct.classe_origine_id !== c.id ? `version de la classe « ${nomClasse.get(ct.classe_origine_id) ?? '?'} »` : null,
+      ct.classe_origine_id === c.id ? 'version de cette classe' : null,
+      ct.publie ? null : 'non publié',
+    ].filter(Boolean);
+    return h('label', { class: 'case case-cours', for: id }, entree,
+      h('span', {}, ct.titre, notes.length ? h('span', { class: 'small' }, ` · ${notes.join(' · ')}`) : null));
+  };
+
+  const parMatiere = new Map();
+  for (const ct of contenus) {
+    if (!parMatiere.has(ct.matiere)) parMatiere.set(ct.matiere, []);
+    parMatiere.get(ct.matiere).push(ct);
+  }
+
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Cours'),
+    h('p', { class: 'small' }, compte, '. Les élèves ne voient que les cours publiés cochés ici, et les cours communs. ',
+      'Un cours envoyé par un élève, une fois publié, s\'ajoute tout seul à sa classe.'),
+    contenus.length
+      ? [...parMatiere].map(([matiere, liste]) => h('fieldset', { class: 'groupe-cours' },
+        h('legend', {}, matiere),
+        liste.map(caseCours)))
+      : h('p', {}, 'Aucun contenu : importe-en depuis l\'onglet « Contenus ».'),
+    fb);
+}
+
+/** Élèves de la classe et leurs familles ; changer un élève de classe. */
+function blocEleves(c, eleves, classes) {
+  const fb = blocMessage();
+  const autres = classes.filter((x) => x.id !== c.id);
+  const ligne = (e) => {
+    const choix = h('select', { id: `vers-${e.id}`, 'aria-label': `Nouvelle classe de ${e.pseudo}` },
+      h('option', { value: '' }, 'Changer de classe…'),
+      autres.map((x) => h('option', { value: x.id }, `${x.nom} (${annee(x.annee_scolaire)})`)));
+    choix.addEventListener('change', async () => {
+      if (!choix.value) return;
+      const vers = autres.find((x) => x.id === choix.value);
+      if (!confirm(`Passer ${e.pseudo} dans la classe « ${vers.nom} » ? Sa progression est conservée.`)) { choix.value = ''; return; }
+      choix.disabled = true;
+      try {
+        await appeler('gerer-classe', { action: 'changer-eleve', eleve_id: e.id, classe_id: vers.id });
+        sessionStorage.setItem('hop-admin-message', `${e.pseudo} est passé dans la classe « ${vers.nom} ».`);
+        redessiner();
+      } catch (er) { message(fb, false, er.message); choix.disabled = false; choix.value = ''; }
+    });
+    return h('li', { class: 'eleve-classe' },
+      h('span', {}, h('strong', {}, e.pseudo), h('span', { class: 'small' }, ` · famille : ${e.parent.email ?? 'compte supprimé'}`)),
+      autres.length ? choix : null);
+  };
+
+  const familles = new Set(eleves.map((e) => e.parent.id)).size;
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Élèves et familles'),
+    h('p', { class: 'small' }, eleves.length ? `${pluriel(eleves.length, 'élève')}, ${pluriel(familles, 'famille')}.` : 'Aucun élève pour l\'instant.'),
+    eleves.length ? h('ul', { class: 'liste-eleves-classe' }, eleves.map(ligne)) : null,
+    fb);
+}
