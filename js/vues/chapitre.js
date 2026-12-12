@@ -20,6 +20,10 @@ import { ProgressionLocale } from '../progression/locale.js';
 import { etatChapitre, ETOILES_MAX } from '../progression/etoiles.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { icone } from '../util/icones.js';
+import { ecranFin } from '../couloirs/fin.js';
+import { resumeSeance } from '../progression/seance.js';
+import { serieJours } from '../progression/serie.js';
+import { joursActifs } from '../progression/locale.js';
 
 const MONTEURS = {
   cartes: monterCartes,
@@ -130,19 +134,60 @@ export function vueCouloir(contenu, couloirId, base) {
   const numero = d.couloirs.slice(0, index + 1).filter((c) => c.type !== 'bilan').length;
   const ctx = creerContexte(d, contenu.id, co);
 
-  return h('div', { class: classeMatiere(d.matiere) },
-    h('section', { class: `band couloir type-${co.type}` },
-      h('div', { class: 'wrap' },
-        barreCouloir(ctx, co, base, d.titre),
-        h('h2', {}, co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`),
-        h('span', { class: 'meth' }, co.methode ?? METHODES[co.type]),
-        co.consigne ? h('p', {}, riche(co.consigne)) : null,
-        MONTEURS[co.type](co, ctx),
-        h('nav', { class: 'row suite-couloirs', 'aria-label': 'Navigation entre couloirs' },
-          h('a', { class: 'btn', href: base }, 'Tous les couloirs'),
-          suivant ? h('a', { class: 'btn p', href: `${base}/${encodeURIComponent(suivant.id)}` }, `${titreDe(suivant)} →`) : null,
-        ),
+  const section = h('section', { class: `band couloir type-${co.type}` },
+    h('div', { class: 'wrap' },
+      barreCouloir(ctx, co, base, d.titre),
+      h('h2', {}, co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`),
+      h('span', { class: 'meth' }, co.methode ?? METHODES[co.type]),
+      co.consigne ? h('p', {}, riche(co.consigne)) : null,
+      MONTEURS[co.type](co, ctx),
+      h('nav', { class: 'row suite-couloirs', 'aria-label': 'Navigation entre couloirs' },
+        h('a', { class: 'btn', href: base }, 'Tous les couloirs'),
+        suivant ? h('a', { class: 'btn p', href: `${base}/${encodeURIComponent(suivant.id)}` }, `${titreDe(suivant)} →`) : null,
       ),
     ),
   );
+
+  // --- Écran de fin --------------------------------------------------------------
+  // Conseils du bilan par code d'erreur (texte de secours pour « À retenir »).
+  const conseils = Object.fromEntries(d.couloirs.filter((c) => c.type === 'bilan').flatMap((c) => c.conseils ?? [])
+    .filter((k) => k.si_erreur).map((k) => [k.si_erreur, k.texte]));
+  const montrerFin = (boutonSuite) => {
+    ctx.finEnAttente = false;
+    ctx.seance.finVue = true;
+    const couloirEnCours = [...section.childNodes];
+    const ecran = ecranFin({
+      titre: co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`,
+      resume: resumeSeance(co, ctx.seance, conseils),
+      jours: serieJours(joursActifs()),
+      suivant: suivant ? { href: `${base}/${encodeURIComponent(suivant.id)}`, titre: titreDe(suivant) } : null,
+      retourChapitre: base,
+      // Retour au couloir, là où l'élève en était (question suivante).
+      revoir: () => {
+        section.classList.remove('fin');
+        section.replaceChildren(...couloirEnCours);
+        window.scrollTo(0, 0);
+        boutonSuite?.click();
+      },
+    });
+    section.classList.add('fin');
+    section.replaceChildren(ecran);
+    window.scrollTo(0, 0);
+    ecran.titre.focus({ preventScroll: true });
+  };
+  // La séance est finie : l'écran de fin vient au clic sur « Continuer » du panneau,
+  // ou tout de suite s'il n'y a pas de bouton à attendre (cartes, remise en ordre).
+  ctx.surFin = () => setTimeout(() => {
+    if (!ctx.finEnAttente || section.querySelector('.fb-actions .btn:not([hidden])')) return;
+    setTimeout(() => { if (ctx.finEnAttente) montrerFin(null); }, co.type === 'cartes' ? 400 : 1600);
+  }, 0);
+  section.addEventListener('click', (e) => {
+    const bouton = e.target.closest('.fb-actions .btn');
+    if (!ctx.finEnAttente || !bouton) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    montrerFin(bouton);
+  }, true);
+
+  return h('div', { class: classeMatiere(d.matiere) }, section);
 }

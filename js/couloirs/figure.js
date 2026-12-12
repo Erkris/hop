@@ -70,7 +70,7 @@ function chronophotographie(p, ctx) {
       `${ok ? '' : 'Regarde bien. '}Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : `,
       ch.pas.map((s) => `+${s} m`).join(', '),
       `. Elles ${VERBES[ch.type]}, donc le mouvement est `, h('strong', {}, ch.type), '.');
-    ctx.noter(ok);
+    ctx.noter(ok, `Compare les distances entre deux photos : si elles ${VERBES[ch.type]}, le mouvement est **${ch.type}**.`);
     bAutre.hidden = false;
     bAutre.focus();
   }
@@ -179,7 +179,7 @@ function legende(p, ctx) {
     if (!ok) bouton.classList.add('bad');
     surligner(q.cible.numero);
     retour(fb, ok, ok ? 'Bravo ! ' : `Non, c'est le numéro ${q.cible.numero} : ${q.cible.nom}. `, q.explication);
-    ctx.noter(ok);
+    ctx.noter(ok, `Le numéro ${q.cible.numero}, c'est ${q.cible.nom}. ${q.explication ?? ''}`);
     bSuivante.hidden = false;
     bSuivante.focus();
   }

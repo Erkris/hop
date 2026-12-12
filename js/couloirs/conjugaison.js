@@ -90,7 +90,7 @@ function question(q, ctx, surSuivant) {
       ctx.noter(nbIndices === 0 && nbEssais === 1);
       return terminer();
     }
-    if (r.code) ctx.signalerErreur(r.code);
+    if (r.code) ctx.signalerErreur(r.code, r.message);
     secouer(champ);
     if (nbEssais < 2) {
       retour(fb, false, r.message);
@@ -98,7 +98,7 @@ function question(q, ctx, surSuivant) {
     } else {
       retour(fb, false, `${r.message} La réponse était : ${complet}.`);
       montrerEtapes(q.etapes.length);
-      ctx.noter(false);
+      ctx.noter(false, `${q.consigne} → **${complet}**. ${r.message}`);
       terminer();
     }
   }

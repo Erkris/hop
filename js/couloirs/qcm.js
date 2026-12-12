@@ -46,7 +46,7 @@ export function monterQcm(co, ctx) {
       });
       if (!ok) bouton.classList.add('bad');
       retour(fb, ok, `${ok ? juste : faux} `, riche(q.explication ?? ''));
-      ctx.noter(ok);
+      ctx.noter(ok, q.explication);
       bSuivante.hidden = false;
       bSuivante.focus();
     }

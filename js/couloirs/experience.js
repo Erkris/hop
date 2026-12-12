@@ -67,7 +67,7 @@ export function monterExperience(co, ctx) {
     if (!ok) bouton.classList.add('bad');
     bIndice.disabled = true;
     retour(fb, ok, `${ok ? 'Bien raisonné ! ' : 'Pas tout à fait. '}La seule différence avec le témoin : ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}${ok ? '' : ' Pense à toujours comparer avec le témoin.'}`);
-    ctx.noter(ok && nbIndices === 0);
+    ctx.noter(ok && nbIndices === 0, `Compare toujours avec le témoin : la seule différence, ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}`);
     bAutre.hidden = false;
     bAutre.focus();
   }

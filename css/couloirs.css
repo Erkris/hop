@@ -167,3 +167,48 @@
   background: var(--ok); color: light-dark(#fff, #141821); font-weight: 800; font-size: 19px;
   animation: rebond .55s cubic-bezier(.3, 1.6, .5, 1);
 }
+
+/* --- Écran de fin de couloir ------------------------------------------------------
+   Plein écran à la couleur de la matière, confettis, étoiles l'une après l'autre. */
+.couloir.fin {
+  position: relative; overflow: hidden; min-height: 100vh; min-height: 100lvh;
+  background: var(--tar); color: #fff; text-align: center;
+  padding-top: calc(clamp(28px, 4vw, 56px) + var(--safe-top));
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+.ecran-fin { position: relative; max-width: 520px; margin: 0 auto; }
+.ecran-fin > :not(.confettis) { position: relative; z-index: 1; }
+.ecran-fin h2 { font-size: clamp(30px, 8vw, 40px); margin: 0 0 8px; color: #fff; outline: none; }
+.fin-couloir-nom { margin: 0 0 4px; font-weight: 600; }
+.fin-etoiles { display: flex; justify-content: center; gap: 10px; margin: 8px 0 22px; font-size: 58px; line-height: 1; }
+.fin-etoiles span { display: inline-block; }
+.fin-etoiles .gagnee { color: var(--acc); text-shadow: 0 3px 0 #00000033; animation: etoile .5s cubic-bezier(.3, 1.6, .5, 1) calc(.35s + var(--i) * .35s) both; }
+.fin-etoiles .vide { color: #ffffff4d; }
+@keyframes etoile {
+  from { transform: scale(0) rotate(-40deg); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+.fin-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 18px; }
+.fin-chiffres > div { padding: 12px 6px; border-radius: 16px; background: #00000029; }
+.fin-chiffres dt { font-size: 13px; font-weight: 600; }
+.fin-chiffres dd { margin: 4px 0 0; font-size: clamp(20px, 6.4vw, 26px); font-weight: 800; white-space: nowrap; }
+.a-retenir { margin: 0 0 20px; padding: 16px 18px; border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; }
+.a-retenir h3 { margin: 0 0 6px; font-size: 18px; color: var(--ink); }
+.a-retenir p { margin: 0; }
+.a-retenir .small { color: var(--soft); }
+.fin-actions { display: grid; gap: 10px; }
+.fin-actions .btn { width: 100%; }
+
+.confettis { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confettis span {
+  position: absolute; top: -20px; left: var(--x); width: 9px; height: 14px; border-radius: 2px;
+  background: var(--c); opacity: 0; transform: rotate(var(--r));
+  animation: confetti var(--t) ease-in var(--d) 2 both;
+}
+@keyframes confetti {
+  0%   { opacity: 1; transform: translateY(0) rotate(var(--r)); }
+  100% { opacity: 0; transform: translateY(105vh) rotate(calc(var(--r) + 540deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confettis { display: none; }
+}

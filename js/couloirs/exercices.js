@@ -64,7 +64,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
         options.querySelectorAll('button').forEach((b, k) => { b.disabled = true; if (k === ex.bonne) b.classList.add('good'); });
         if (!ok) e.currentTarget.classList.add('bad');
         retour(fb, ok, ok ? 'Bien vu ! ' : `Non, c'est ${ex.choix[ex.bonne].texte}. `, riche(ex.explication));
-        ctx.noter(ok);
+        ctx.noter(ok, ex.explication);
         finir();
       },
     }, c.texte)));
@@ -117,7 +117,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
       return terminer();
     }
     const diag = diagnostiquer(ex, x);
-    if (diag) ctx.signalerErreur(diag.code);
+    if (diag) ctx.signalerErreur(diag.code, diag.message);
     secouer(champ);
     if (nbEssais < essais) {
       retour(fb, false, diag ? diag.message : 'Pas encore. Vérifie la formule et les unités, ou prends un indice.');
@@ -125,7 +125,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     } else {
       retour(fb, false, diag ? `${diag.message} ` : '', `La réponse était ${fmt(ex.reponse)}${unite}.`, avecIndices ? ' Relis bien les étapes.' : '');
       correction();
-      ctx.noter(false);
+      ctx.noter(false, `${diag ? `${diag.message} ` : ''}${ex.enonce} Réponse : **${fmt(ex.reponse)}${unite}**.`);
       terminer();
     }
   }

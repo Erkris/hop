@@ -5,6 +5,7 @@
 import { h, remplacer } from '../util/dom.js';
 import { ProgressionLocale, session, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
+import { compterSerie } from '../progression/seance.js';
 
 /** Méthode d'apprentissage affichée par défaut pour chaque type de couloir. */
 export const METHODES = {
@@ -25,7 +26,16 @@ export const METHODES = {
 export function creerContexte(contenu, contenuId, couloir) {
   const progression = new ProgressionLocale(contenuId);
   const ses = session(contenuId);
-  const stats = (ses.couloirs[couloir.id] ??= { tentatives: 0, reussites: 0, serie: 0 });
+  const stats = (ses.couloirs[couloir.id] ??= {
+    tentatives: 0, reussites: 0, serie: 0, meilleureSerie: 0, erreurs: {}, messages: {}, rappel: null, finVue: false,
+  });
+  // Écran de fin (js/couloirs/fin.js) : une fois par séance, après la 5e réponse,
+  // ou quand la file de cartes du jour est vide. Le bilan n'en a pas.
+  const annoncerFin = () => {
+    if (stats.finVue || ctx.finEnAttente || couloir.type === 'bilan') return;
+    ctx.finEnAttente = true;
+    ctx.surFin?.();
+  };
   const ctx = {
     contenu,
     contenuId,
@@ -36,24 +46,36 @@ export function creerContexte(contenu, contenuId, couloir) {
     seance: stats,
     /** Appelée après chaque réponse (barre du haut du couloir). */
     surReponse: null,
-    /** Enregistre une réponse juste ou fausse. */
-    noter(ok) {
+    /** Appelée quand la séance est finie (écran de fin à montrer). */
+    surFin: null,
+    finEnAttente: false,
+    /**
+     * Enregistre une réponse juste ou fausse.
+     *   rappel : explication à retenir si la réponse est fausse (écran de fin).
+     */
+    noter(ok, rappel) {
       stats.tentatives++;
       if (ok) stats.reussites++;
-      // Série de bonnes réponses d'affilée (compteur « ×4 »).
-      stats.serie = ok ? (stats.serie ?? 0) + 1 : 0;
+      else if (rappel) stats.rappel = rappel;
+      // Série de bonnes réponses d'affilée (compteur « ×4 ») et meilleure série.
+      compterSerie(stats, ok);
       const score = stats.tentatives >= REPONSES_POUR_SCORE ? Math.round((100 * stats.reussites) / stats.tentatives) : undefined;
       progression.noter(couloir.id, { ok, scoreSession: score });
       // Assez de réponses dans cette séance : le couloir compte pour la série du jour.
       if (stats.tentatives >= REPONSES_POUR_TERMINER) marquerJourActif();
       ctx.surReponse?.(stats);
+      // Les cartes finissent avec leur file du jour (terminer), pas à 5 réponses.
+      if (couloir.type !== 'cartes' && stats.tentatives === REPONSES_POUR_TERMINER) annoncerFin();
     },
     /** Fin d'une session (ex. plus de cartes à revoir) : le jour compte pour la série. */
     terminer() {
       marquerJourActif();
+      if (stats.tentatives > 0) annoncerFin();
     },
-    /** Enregistre une erreur fréquente reconnue (ex. operation_inverse). */
-    signalerErreur(code) {
+    /** Enregistre une erreur fréquente reconnue (ex. operation_inverse), avec son message. */
+    signalerErreur(code, message) {
+      stats.erreurs[code] = (stats.erreurs[code] ?? 0) + 1;
+      if (message) stats.messages[code] = message;
       ses.erreurs[code] = (ses.erreurs[code] ?? 0) + 1;
       progression.noter(couloir.id, { erreur: code });
     },
