@@ -33,8 +33,10 @@ export function monterOrdre(co, ctx) {
   /** nouvelle = true : passe à une autre séquence (sans répétition avant d'avoir tout vu). */
   function demarrer(nouvelle) {
     if (nouvelle || !seq) {
-      if (!file.length) file = melanger(sequences);
-      seq = file.shift();
+      seq = ctx.prendre(() => {
+        if (!file.length) file = melanger(sequences);
+        return file.shift();
+      });
     }
     attendu = 0;
     erreurs = 0;
@@ -66,17 +68,18 @@ export function monterOrdre(co, ctx) {
     if (attendu < seq.etapes.length) return;
 
     const ok = erreurs === 0;
-    ctx.noter(ok);
+    ctx.noter(ok, co.explication_erreur, seq);
     retour(fb, ok, ok
       ? `Parfait, sans erreur !${co.remarque_reussite ? ` ${co.remarque_reussite}` : ''}`
       : `Terminé avec ${erreurs} erreur${erreurs > 1 ? 's' : ''}. ${co.explication_erreur ?? ''}`);
-    if (co.suite) remplacer(suite, exercice(preparerExercice(co.suite), ctx, { essais: 1, indices: false }));
+    if (co.suite) remplacer(suite, exercice(preparerExercice(co.suite), ctx, { essais: 1, indices: false, aRevoir: false }));
     if (sequences.length > 1) {
       bAutre.hidden = false;
       bAutre.focus();
     }
   }
 
+  ctx.suivante = () => demarrer(true);
   demarrer(true);
   return h('div', { class: 'card' }, titre, liste, choix, fb, suite, h('div', { class: 'row' }, bRecommencer, bAutre));
 }

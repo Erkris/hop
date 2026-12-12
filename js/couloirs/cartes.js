@@ -42,7 +42,7 @@ export function monterCartes(co, ctx) {
 
   function suivante() {
     afficherCompteurs();
-    if (!file.length) {
+    if (!file.length && !ctx.reprise.length) {
       if (libre) file = melanger(cartes).sort((a, b) => (etats[a.id]?.boite ?? 1) - (etats[b.id]?.boite ?? 1));
       else {
         // File du jour vidée après au moins une réponse : session de cartes terminée.
@@ -50,7 +50,7 @@ export function monterCartes(co, ctx) {
         return finDuJour();
       }
     }
-    cur = file.shift();
+    cur = ctx.prendre(() => file.shift());
     num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? '' : ` · encore ${file.length + 1} à revoir`}`;
     recto.textContent = cur.recto;
     verso.textContent = cur.verso;
@@ -64,12 +64,19 @@ export function monterCartes(co, ctx) {
     const quand = date && date > aujourdhui()
       ? `Prochaine révision le ${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}.`
       : '';
-    const bLibre = h('button', { class: 'btn', type: 'button', onclick: () => { libre = true; montrerBandeauLibre(); remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais)); suivante(); } },
-      'M\'entraîner quand même');
+    const bLibre = h('button', { class: 'btn', type: 'button', onclick: passerEnLibre }, 'M\'entraîner quand même');
     remplacer(zoneCarte,
       h('div', { class: 'q' }, 'Bravo, aucune carte à revoir aujourd\'hui !'),
       h('p', { class: 'small' }, quand, ' C\'est en espaçant les révisions qu\'on retient le mieux.'),
       h('div', { class: 'row centre' }, bLibre));
+  }
+
+  /** Entraînement libre (boîtes figées) : après la file du jour, ou pour revoir les cartes ratées. */
+  function passerEnLibre() {
+    libre = true;
+    montrerBandeauLibre();
+    remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
+    suivante();
   }
 
   function montrerBandeauLibre() {
@@ -104,10 +111,11 @@ export function monterCartes(co, ctx) {
     }
     // La carte revient vite : deux cartes plus loin.
     file.splice(Math.min(2, file.length), 0, cur);
-    ctx.noter(false);
+    ctx.noter(false, `${cur.recto} → ${cur.verso}`, cur);
     suivante();
   });
 
+  ctx.suivante = passerEnLibre;
   suivante();
   return h('div', {}, bandeauLibre, zoneCarte, boites, note);
 }

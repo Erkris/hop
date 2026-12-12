@@ -162,7 +162,16 @@ export function vueCouloir(contenu, couloirId, base) {
   // Conseils du bilan par code d'erreur (texte de secours pour « À retenir »).
   const conseils = Object.fromEntries(d.couloirs.filter((c) => c.type === 'bilan').flatMap((c) => c.conseils ?? [])
     .filter((k) => k.si_erreur).map((k) => [k.si_erreur, k.texte]));
-  const montrerFin = (boutonSuite) => {
+  // Bandeau pendant « Revoir mon erreur » : la question affichée est une reprise.
+  const bandeauReprise = h('p', { class: 'bandeau-reprise', role: 'status', hidden: true });
+  section.querySelector('.meth')?.after(bandeauReprise);
+  ctx.surQuestion = (enReprise, nombre) => {
+    bandeauReprise.hidden = !enReprise;
+    if (enReprise) {
+      bandeauReprise.textContent = `Tu revois une erreur de ta séance${nombre > 1 ? ` (encore ${nombre - 1} après celle-ci)` : ''}. Elle ne change pas ton score.`;
+    }
+  };
+  const montrerFin = () => {
     ctx.finEnAttente = false;
     ctx.seance.finVue = true;
     const couloirEnCours = [...section.childNodes];
@@ -173,11 +182,16 @@ export function vueCouloir(contenu, couloirId, base) {
       suivant: suivant ? { href: `${base}/${encodeURIComponent(suivant.id)}`, titre: titreDe(suivant) } : null,
       retourChapitre: base,
       // Retour au couloir, là où l'élève en était (question suivante).
+      aRevoir: new Set(ctx.seance.ratees).size,
+      // Retour au couloir : les éléments ratés sont reposés d'abord (ctx.prendre),
+      // sinon on continue avec de nouvelles questions.
       revoir: () => {
         section.classList.remove('fin');
         section.replaceChildren(...couloirEnCours);
+        ctx.lancerReprise();
+        ctx.suivante?.();
         window.scrollTo(0, 0);
-        boutonSuite?.click();
+        (bandeauReprise.hidden ? section.querySelector('h2') : bandeauReprise).scrollIntoView({ block: 'start' });
       },
     });
     section.classList.add('fin');
@@ -189,14 +203,14 @@ export function vueCouloir(contenu, couloirId, base) {
   // ou tout de suite s'il n'y a pas de bouton à attendre (cartes, remise en ordre).
   ctx.surFin = () => setTimeout(() => {
     if (!ctx.finEnAttente || section.querySelector('.fb-actions .btn:not([hidden])')) return;
-    setTimeout(() => { if (ctx.finEnAttente) montrerFin(null); }, co.type === 'cartes' ? 400 : 1600);
+    setTimeout(() => { if (ctx.finEnAttente) montrerFin(); }, co.type === 'cartes' ? 400 : 1600);
   }, 0);
   section.addEventListener('click', (e) => {
     const bouton = e.target.closest('.fb-actions .btn');
     if (!ctx.finEnAttente || !bouton) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    montrerFin(bouton);
+    montrerFin();
   }, true);
 
   return h('div', { class: classeMatiere(d.matiere) }, section);

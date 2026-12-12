@@ -28,8 +28,9 @@ function confettis() {
  *   resume : résultat de resumeSeance · jours : série de jours en cours
  *   suivant : { href, titre } du couloir suivant (null : retour au chapitre)
  *   retourChapitre : adresse du chapitre · revoir : fonction (revenir au couloir)
+ *   aRevoir : nombre d'éléments ratés que « Revoir mon erreur » va reposer
  */
-export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir }) {
+export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir, aRevoir = 0 }) {
   const r = resume;
   const titreFin = h('h2', { tabindex: '-1' }, r.sansFaute ? 'Sans faute !' : 'Couloir terminé !');
   const el = h('div', { class: 'ecran-fin' },
@@ -59,7 +60,7 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
         ? h('a', { class: 'btn jaune', href: suivant.href }, 'Couloir suivant', h('span', { class: 'visuellement-cache' }, ` : ${suivant.titre}`))
         : h('a', { class: 'btn jaune', href: retourChapitre }, 'Revenir au chapitre'),
       h('button', { class: 'btn contour', type: 'button', onclick: revoir },
-        r.sansFaute ? 'M\'entraîner encore' : 'Revoir mon erreur')));
+        aRevoir > 1 ? `Revoir mes ${aRevoir} erreurs` : aRevoir ? 'Revoir mon erreur' : 'M\'entraîner encore')));
   el.titre = titreFin;
   return el;
 }

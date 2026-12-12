@@ -25,6 +25,7 @@ Fichiers `.dc.html` : du HTML avec des styles en ligne, à lire comme des maquet
 - [x] Étape 6 bis · Alignement des étapes 3 à 6 sur les maquettes
 - [x] Étape 7 · Écran d'accueil public
 - [x] Étape 8 · Cartes mémoire en entraînement libre
+- [x] Étape 8 bis · « Revoir mon erreur » repose vraiment les questions ratées
 - [ ] Captures finales et pull request vers main
 
 ---
@@ -121,6 +122,10 @@ Refaire l'accueil d'après AccueilPublic.dc.html, en gardant les textes et les l
 ## Étape 8 · Cartes mémoire en entraînement libre (js/couloirs/cartes.js)
 
 En entraînement libre, les réponses ne changent pas les boîtes (c'est voulu), mais l'élève ne le comprend pas. Ajouter au-dessus de la carte un bandeau clair : « Entraînement libre : tes boîtes ne bougent pas. Prochaine révision : <date en clair, ex. demain> (<N> cartes). » Utiliser prochaineDate() de js/progression/leitner.js et afficher « aujourd'hui », « demain » ou le jour de la semaine. Ajouter un test pour la mise en forme de la date.
+
+## Étape 8 bis · « Revoir mon erreur »
+
+Sur l'écran de fin, le bouton repose les éléments ratés de la séance (question, exercice avec les mêmes nombres, verbe, schéma, expérience, suite d'étapes, carte), dans l'ordre, avant de reprendre le tirage normal. Bandeau « Tu revois une erreur de ta séance » ; ces reprises comptent pour l'entraînement mais pas pour le score. Libellé selon le cas : « Revoir mon erreur », « Revoir mes N erreurs », « M'entraîner encore » (sans erreur).
 
 ## Données de progression
 

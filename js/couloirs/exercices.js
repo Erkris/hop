@@ -14,9 +14,11 @@ import { blocRetour, retour, marquerJuste, secouer } from './commun.js';
 
 export function monterExercices(co, ctx) {
   const zone = h('div', { class: 'calc' });
-  const nouveau = () => remplacer(zone, exercice(preparerExercice(auHasardPondere(co.gabarits)), ctx, {
+  // Un exercice raté est reposé tel quel (mêmes nombres) par « Revoir mon erreur ».
+  const nouveau = () => remplacer(zone, exercice(ctx.prendre(() => preparerExercice(auHasardPondere(co.gabarits))), ctx, {
     texteSuivant: 'Exercice suivant', surSuivant: nouveau,
   }));
+  ctx.suivante = nouveau;
   nouveau();
   return h('div', { class: 'card' }, co.exemple ? exemple(co.exemple) : null, zone);
 }
@@ -39,9 +41,11 @@ export function exemple(e) {
 
 /**
  * Un exercice prêt à jouer (réponse numérique ou à choix).
- * options : essais (2 par défaut), indices (true), texteSuivant, surSuivant
+ * options : essais (2 par défaut), indices (true), texteSuivant, surSuivant,
+ *   aRevoir (true) : un exercice raté pourra être reposé (« Revoir mon erreur »)
  */
-export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, surSuivant } = {}) {
+export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, surSuivant, aRevoir = true } = {}) {
+  const element = aRevoir ? ex : undefined;
   const etapes = h('ol', { class: 'steps' });
   const bSuivant = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: () => surSuivant?.() }, texteSuivant ?? 'Suivant');
   const fb = blocRetour(surSuivant ? bSuivant : null);
@@ -64,7 +68,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
         options.querySelectorAll('button').forEach((b, k) => { b.disabled = true; if (k === ex.bonne) b.classList.add('good'); });
         if (!ok) e.currentTarget.classList.add('bad');
         retour(fb, ok, ok ? 'Bien vu ! ' : `Non, c'est ${ex.choix[ex.bonne].texte}. `, riche(ex.explication));
-        ctx.noter(ok, ex.explication);
+        ctx.noter(ok, ex.explication, element);
         finir();
       },
     }, c.texte)));
@@ -113,7 +117,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
       marquerJuste(champ);
       retour(fb, true, `Bravo, ${fmt(ex.reponse)}${unite} !`, conseil);
       correction();
-      ctx.noter(sansAide);
+      ctx.noter(sansAide, undefined, element);
       return terminer();
     }
     const diag = diagnostiquer(ex, x);
@@ -125,7 +129,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     } else {
       retour(fb, false, diag ? `${diag.message} ` : '', `La réponse était ${fmt(ex.reponse)}${unite}.`, avecIndices ? ' Relis bien les étapes.' : '');
       correction();
-      ctx.noter(false, `${diag ? `${diag.message} ` : ''}${ex.enonce} Réponse : **${fmt(ex.reponse)}${unite}**.`);
+      ctx.noter(false, `${diag ? `${diag.message} ` : ''}${ex.enonce} Réponse : **${fmt(ex.reponse)}${unite}**.`, element);
       terminer();
     }
   }

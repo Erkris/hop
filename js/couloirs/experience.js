@@ -35,8 +35,10 @@ export function monterExperience(co, ctx) {
   ];
 
   function nouvelle() {
-    if (!file.length) file = melanger(co.experiences);
-    x = file.shift();
+    x = ctx.prendre(() => {
+      if (!file.length) file = melanger(co.experiences);
+      return file.shift();
+    });
     numero++;
     nbIndices = 0;
     niveau.textContent = `Expérience ${numero} · ${x.titre}`;
@@ -67,11 +69,12 @@ export function monterExperience(co, ctx) {
     if (!ok) bouton.classList.add('bad');
     bIndice.disabled = true;
     retour(fb, ok, `${ok ? 'Bien raisonné ! ' : 'Pas tout à fait. '}La seule différence avec le témoin : ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}${ok ? '' : ' Pense à toujours comparer avec le témoin.'}`);
-    ctx.noter(ok && nbIndices === 0, `Compare toujours avec le témoin : la seule différence, ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}`);
+    ctx.noter(ok && nbIndices === 0, `Compare toujours avec le témoin : la seule différence, ${minuscule(x.difference)} Donc : ${minuscule(x.conclusion)}`, x);
     bAutre.hidden = false;
     bAutre.focus();
   }
 
+  ctx.suivante = nouvelle;
   nouvelle();
   return h('div', { class: 'card' },
     co.exemple ? exemple(co.exemple) : null,

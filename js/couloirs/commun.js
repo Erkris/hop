@@ -28,6 +28,7 @@ export function creerContexte(contenu, contenuId, couloir) {
   const ses = session(contenuId);
   const stats = (ses.couloirs[couloir.id] ??= {
     tentatives: 0, reussites: 0, serie: 0, meilleureSerie: 0, erreurs: {}, messages: {}, rappel: null, finVue: false,
+    ratees: [],
   });
   // Écran de fin (js/couloirs/fin.js) : une fois par séance, après la 5e réponse,
   // ou quand la file de cartes du jour est vide. Le bilan n'en a pas.
@@ -49,11 +50,46 @@ export function creerContexte(contenu, contenuId, couloir) {
     /** Appelée quand la séance est finie (écran de fin à montrer). */
     surFin: null,
     finEnAttente: false,
+
+    // --- « Revoir mon erreur » ----------------------------------------------------
+    // Chaque couloir passe à noter() l'élément raté (question, verbe, exercice…) et
+    // tire sa question suivante avec prendre(). Après l'écran de fin, lancerReprise()
+    // remet les éléments ratés en tête : ils sont reposés tels quels, sans compter
+    // dans le score de la séance ni dans le meilleur score du couloir.
+    /** Éléments ratés à reposer, dans l'ordre. */
+    reprise: [],
+    /** La question affichée est-elle une reprise d'erreur ? */
+    questionReprise: false,
+    /** Appelée à chaque nouvelle question : enReprise (bandeau « Tu revois… »). */
+    surQuestion: null,
+    /** Passe à la question suivante ; chaque couloir la fournit. */
+    suivante: null,
+    /** Prochain élément : un élément raté à revoir d'abord, sinon tirer(). */
+    prendre(tirer) {
+      ctx.questionReprise = ctx.reprise.length > 0;
+      ctx.surQuestion?.(ctx.questionReprise, ctx.reprise.length);
+      return ctx.questionReprise ? ctx.reprise.shift() : tirer();
+    },
+    /** Met les éléments ratés de la séance en tête ; renvoie leur nombre. */
+    lancerReprise() {
+      ctx.reprise = [...new Set(stats.ratees)];
+      stats.ratees = [];
+      return ctx.reprise.length;
+    },
+
     /**
      * Enregistre une réponse juste ou fausse.
      *   rappel : explication à retenir si la réponse est fausse (écran de fin).
+     *   element : ce qui a été raté (question, verbe…), pour « Revoir mon erreur ».
      */
-    noter(ok, rappel) {
+    noter(ok, rappel, element) {
+      if (ctx.questionReprise) {
+        // Reprise d'une erreur : compte pour l'entraînement, pas pour le score.
+        progression.noter(couloir.id, { ok });
+        ctx.surReponse?.(stats);
+        return;
+      }
+      if (!ok && element !== undefined) stats.ratees.push(element);
       stats.tentatives++;
       if (ok) stats.reussites++;
       else if (rappel) stats.rappel = rappel;

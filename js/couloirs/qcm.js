@@ -23,8 +23,10 @@ export function monterQcm(co, ctx) {
   const fb = blocRetour(bSuivante);
 
   function suivante() {
-    if (!file.length) file = melanger(co.questions);
-    const q = file.shift();
+    const q = ctx.prendre(() => {
+      if (!file.length) file = melanger(co.questions);
+      return file.shift();
+    });
     numero++;
     num.textContent = `${nom} ${numero}`;
     question.textContent = q.question;
@@ -46,12 +48,13 @@ export function monterQcm(co, ctx) {
       });
       if (!ok) bouton.classList.add('bad');
       retour(fb, ok, `${ok ? juste : faux} `, riche(q.explication ?? ''));
-      ctx.noter(ok, q.explication);
+      ctx.noter(ok, q.explication, q);
       bSuivante.hidden = false;
       bSuivante.focus();
     }
   }
 
+  ctx.suivante = suivante;
   suivante();
   return h('div', { class: 'card' }, num, question, options, fb);
 }
