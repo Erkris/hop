@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { classeMatiere } from '../js/util/matiere.js';
+import { classeMatiere, sigleMatiere } from '../js/util/matiere.js';
 const MATIERES_COLOREES = ['Français', 'Mathématiques', 'Histoire-géographie', 'Physique-chimie', 'SVT'];
 
 test('noms de matières → classes', () => {
@@ -21,4 +21,14 @@ test('chaque matière colorée a sa règle dans couloirs.css', () => {
     const regle = new RegExp(`\\.${classeMatiere(m)} \\{[^}]*--tar: #[0-9a-f]{6};[^}]*--tar2: light-dark\\(`);
     assert.match(css, regle, m);
   }
+});
+
+test('sigles des matières', () => {
+  assert.equal(sigleMatiere('Mathématiques'), 'Ma');
+  assert.equal(sigleMatiere('Histoire-géographie'), 'HG');
+  assert.equal(sigleMatiere('Physique-chimie'), 'PC');
+  assert.equal(sigleMatiere('Français'), 'Fr');
+  assert.equal(sigleMatiere('SVT'), 'SVT');
+  assert.equal(sigleMatiere('Latin'), 'La');
+  assert.equal(sigleMatiere(''), '?');
 });

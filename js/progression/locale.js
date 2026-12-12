@@ -11,10 +11,13 @@
 //   { cartes:   { [contenuId]: { [carteId]: { boite, prochaine_revision, maj } } },
 //     couloirs: { [contenuId]: { [couloirId]: { tentatives, reussites, meilleur_score,
 //                                               erreurs: { code: n }, dernier_passage, maj } } },
-//     aEnvoyer: { cartes: { "contenuId|carteId": true }, couloirs: { "contenuId|couloirId": true } } }
+//     jours:    { "AAAA-MM-JJ": true },   jours actifs (série de jours, js/progression/serie.js)
+//     aEnvoyer: { cartes: { "contenuId|carteId": true }, couloirs: { "contenuId|couloirId": true },
+//                 jours: { "AAAA-MM-JJ": true } } }
 // =============================================================================
 
 import { profilLocal } from '../auth.js';
+import { aujourdhui } from './leitner.js';
 
 const PREFIXE = 'hop-progression-v1:';
 
@@ -28,10 +31,11 @@ export function lireTout(uid = utilisateurCourant()) {
     return {
       cartes: d.cartes ?? {},
       couloirs: d.couloirs ?? {},
-      aEnvoyer: { cartes: d.aEnvoyer?.cartes ?? {}, couloirs: d.aEnvoyer?.couloirs ?? {} },
+      jours: d.jours ?? {},
+      aEnvoyer: { cartes: d.aEnvoyer?.cartes ?? {}, couloirs: d.aEnvoyer?.couloirs ?? {}, jours: d.aEnvoyer?.jours ?? {} },
     };
   } catch {
-    return { cartes: {}, couloirs: {}, aEnvoyer: { cartes: {}, couloirs: {} } };
+    return { cartes: {}, couloirs: {}, jours: {}, aEnvoyer: { cartes: {}, couloirs: {}, jours: {} } };
   }
 }
 
@@ -48,13 +52,29 @@ export function effacer(uid) {
 /** Nombre de lignes pas encore envoyées à Supabase. */
 export function nombreAEnvoyer(uid = utilisateurCourant()) {
   const { aEnvoyer } = lireTout(uid);
-  return Object.keys(aEnvoyer.cartes).length + Object.keys(aEnvoyer.couloirs).length;
+  return Object.keys(aEnvoyer.cartes).length + Object.keys(aEnvoyer.couloirs).length + Object.keys(aEnvoyer.jours).length;
 }
 
 const maintenant = () => new Date().toISOString();
 
 /** Prévient le reste de l'appli (synchronisation) qu'une réponse a été enregistrée. */
 const signaler = () => window.dispatchEvent(new CustomEvent('hop:progression'));
+
+/** Jours actifs de l'utilisateur courant (dates AAAA-MM-JJ). */
+export const joursActifs = (uid = utilisateurCourant()) => Object.keys(lireTout(uid).jours);
+
+/**
+ * Note aujourd'hui comme jour actif (un couloir ou une session de cartes
+ * vient d'être terminé). Sans effet si le jour est déjà noté.
+ */
+export function marquerJourActif(jour = aujourdhui()) {
+  const d = lireTout();
+  if (d.jours[jour]) return;
+  d.jours[jour] = true;
+  d.aEnvoyer.jours[jour] = true;
+  ecrireTout(d);
+  signaler();
+}
 
 /** Progression de l'utilisateur courant pour un contenu (chapitre). */
 export class ProgressionLocale {

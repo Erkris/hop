@@ -70,7 +70,9 @@ async function envoyer(client, uid) {
     const c = d.couloirs[contenu_id]?.[couloir_id];
     if (c && UUID.test(contenu_id)) lot.couloirs.push({ contenu_id, couloir_id, ...c });
   }
-  if (!lot.cartes.length && !lot.couloirs.length) return;
+  // Jours actifs : la démo (utilisateur « invite ») n'est jamais synchronisée.
+  lot.jours = Object.keys(d.aEnvoyer.jours).filter((j) => d.jours[j]);
+  if (!lot.cartes.length && !lot.couloirs.length && !lot.jours.length) return;
 
   const { error } = await client.rpc('sync_progression', { lot });
   if (error) throw error;
@@ -83,17 +85,20 @@ async function envoyer(client, uid) {
   for (const l of lot.couloirs) {
     if (apres.couloirs[l.contenu_id]?.[l.couloir_id]?.maj === l.maj) delete apres.aEnvoyer.couloirs[`${l.contenu_id}|${l.couloir_id}`];
   }
+  for (const j of lot.jours) delete apres.aEnvoyer.jours[j];
   ecrireTout(apres, uid);
 }
 
 async function recevoir(client, uid) {
-  const [cartes, couloirs] = await Promise.all([
+  const [cartes, couloirs, jours] = await Promise.all([
     client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision, maj').eq('eleve_id', uid),
     client.from('progression_couloirs')
       .select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage, maj').eq('eleve_id', uid),
+    client.from('jours_actifs').select('jour').eq('eleve_id', uid),
   ]);
   if (cartes.error) throw cartes.error;
   if (couloirs.error) throw couloirs.error;
+  if (jours.error) throw jours.error;
 
   const d = lireTout(uid);
   for (const { contenu_id, carte_id, ...l } of cartes.data) {
@@ -106,6 +111,8 @@ async function recevoir(client, uid) {
     const enAttente = d.aEnvoyer.couloirs[`${contenu_id}|${couloir_id}`];
     if (!local || (!enAttente && plusRecent(l.maj, local.maj))) (d.couloirs[contenu_id] ??= {})[couloir_id] = l;
   }
+  // Jours actifs : on ne fait qu'ajouter (un jour actif le reste).
+  for (const { jour } of jours.data) d.jours[jour] = true;
   ecrireTout(d, uid);
 }
 

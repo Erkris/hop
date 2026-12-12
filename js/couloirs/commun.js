@@ -3,7 +3,8 @@
 // =============================================================================
 
 import { h, remplacer } from '../util/dom.js';
-import { ProgressionLocale, session, REPONSES_POUR_SCORE } from '../progression/locale.js';
+import { ProgressionLocale, session, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
+import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 
 /** Méthode d'apprentissage affichée par défaut pour chaque type de couloir. */
 export const METHODES = {
@@ -37,6 +38,12 @@ export function creerContexte(contenu, contenuId, couloir) {
       if (ok) stats.reussites++;
       const score = stats.tentatives >= REPONSES_POUR_SCORE ? Math.round((100 * stats.reussites) / stats.tentatives) : undefined;
       progression.noter(couloir.id, { ok, scoreSession: score });
+      // Assez de réponses dans cette séance : le couloir compte pour la série du jour.
+      if (stats.tentatives >= REPONSES_POUR_TERMINER) marquerJourActif();
+    },
+    /** Fin d'une session (ex. plus de cartes à revoir) : le jour compte pour la série. */
+    terminer() {
+      marquerJourActif();
     },
     /** Enregistre une erreur fréquente reconnue (ex. operation_inverse). */
     signalerErreur(code) {

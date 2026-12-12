@@ -42,7 +42,11 @@ export function monterCartes(co, ctx) {
     afficherCompteurs();
     if (!file.length) {
       if (libre) file = melanger(cartes).sort((a, b) => (etats[a.id]?.boite ?? 1) - (etats[b.id]?.boite ?? 1));
-      else return finDuJour();
+      else {
+        // File du jour vidée après au moins une réponse : session de cartes terminée.
+        if (cur) ctx.terminer();
+        return finDuJour();
+      }
     }
     cur = file.shift();
     num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? ' · entraînement libre' : ` · encore ${file.length + 1} à revoir`}`;

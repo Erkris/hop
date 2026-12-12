@@ -15,6 +15,7 @@
 // =============================================================================
 
 import { h, svg } from './util/dom.js';
+import { icone } from './util/icones.js';
 
 const CLE_PASSAGES = 'hop-passages-accueil';
 const CLE_RAPPEL_FERME = 'hop-rappel-installation-ferme';
@@ -93,7 +94,7 @@ async function installer() {
  */
 export function boutonInstaller({ variante = 'bouton', classe = 'btn' } = {}) {
   const b = variante === 'onglet'
-    ? h('button', { type: 'button', class: 'onglet-installer', onclick: installer }, h('span', { 'aria-hidden': 'true' }, '📲'), 'Installer')
+    ? h('button', { type: 'button', class: 'onglet-installer', onclick: installer }, icone('installer'), 'Installer')
     : h('button', { type: 'button', class: classe, onclick: installer }, 'Installer Hop');
   suivre(b, () => { b.hidden = !modeInstallation(); });
   return b;
