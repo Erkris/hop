@@ -8,6 +8,7 @@
 // =============================================================================
 
 import { h, remplacer } from '../../util/dom.js';
+import { sb } from '../../supabase.js';
 import { appeler } from '../../fonctions.js';
 import { cadre } from '../cadre.js';
 import { entete, dateCourte, dateHeure, message, blocMessage, redessiner, horsLigne } from './commun.js';
@@ -23,10 +24,10 @@ export async function vueAdminUtilisateurs(profil) {
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fb, true, dejaDit); }
 
-  const inviter = async (email, bouton) => {
+  const inviter = async (email, bouton, classeId = null) => {
     bouton.disabled = true;
     try {
-      await appeler('inviter-parent', { email });
+      await appeler('inviter-parent', { email, ...(classeId ? { classe_id: classeId } : {}) });
       sessionStorage.setItem('hop-admin-message', `Invitation envoyée à ${email}. Le lien est valable 1 heure ; tu peux la renvoyer si besoin.`);
       redessiner();
     } catch (e) { message(fb, false, e.message); bouton.disabled = false; }
@@ -45,15 +46,23 @@ export async function vueAdminUtilisateurs(profil) {
 
   // --- Invitation ---
   const champ = h('input', { id: 'email-parent', type: 'email', required: true, autocomplete: 'off', inputmode: 'email', placeholder: 'parent@exemple.fr', maxlength: 254 });
+  // Classe d'arrivée : proposée quand le parent ajoutera son enfant.
+  const { data: classes } = await (await sb()).from('classes').select('id, nom, annee_scolaire, inscriptions_ouvertes')
+    .order('annee_scolaire', { ascending: false }).order('nom');
+  const choixClasse = h('select', { id: 'classe-parent' },
+    h('option', { value: '' }, 'Aucune : le parent saisira le code'),
+    (classes ?? []).map((c) => h('option', { value: c.id }, `${c.nom} (${c.annee_scolaire.replace('-', '–')})${c.inscriptions_ouvertes ? '' : ' · fermée'}`)));
   const bInviter = h('button', { class: 'btn p', type: 'submit' }, 'Envoyer l\'invitation');
   const formulaire = h('form', {
     class: 'card',
-    onsubmit: (e) => { e.preventDefault(); inviter(champ.value.trim().toLowerCase(), bInviter); },
+    onsubmit: (e) => { e.preventDefault(); inviter(champ.value.trim().toLowerCase(), bInviter, choixClasse.value || null); },
   },
   h('h2', {}, 'Inviter un parent'),
   h('label', { for: 'email-parent' }, 'E-mail du parent'), champ,
+  h('label', { for: 'classe-parent' }, 'Classe de son enfant'), choixClasse,
   h('div', { class: 'row' }, bInviter),
-  h('p', { class: 'small' }, 'Le parent reçoit un e-mail de Hop pour choisir son mot de passe (lien valable 1 heure).'));
+  h('p', { class: 'small' }, 'Le parent reçoit un e-mail de Hop pour choisir son mot de passe (lien valable 1 heure). ',
+    'Plus simple encore : donne-lui le lien ou le code de la classe (onglet « Classes »).'));
 
   let d;
   try { d = await appeler('lister-utilisateurs', {}); } catch (e) {

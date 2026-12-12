@@ -32,7 +32,7 @@ export default {
   fetch: pointDAcces(['admin'], async (_corps, ctx) => {
     const [utilisateurs, profils, couloirs, cartes, envois] = await Promise.all([
       tousLesUtilisateurs(ctx.admin),
-      ctx.admin.from('profils').select('id, role, pseudo, classe, parent_id, cree_le'),
+      ctx.admin.from('profils').select('id, role, pseudo, classe_id, parent_id, cree_le, classes(nom)'),
       ctx.admin.from('progression_couloirs').select('eleve_id, dernier_passage'),
       ctx.admin.from('progression_cartes').select('eleve_id, maj'),
       ctx.admin.from('envois').select('eleve_id'),
@@ -47,10 +47,11 @@ export default {
     const nbEnvois = new Map<string, number>();
     for (const l of envois.data!) nbEnvois.set(l.eleve_id, (nbEnvois.get(l.eleve_id) ?? 0) + 1);
 
-    const eleve = (p: { id: string; pseudo: string; classe: string; cree_le: string }) => ({
+    const eleve = (p: { id: string; pseudo: string; classe_id: string; classes: { nom: string } | null; cree_le: string }) => ({
       id: p.id,
       pseudo: p.pseudo,
-      classe: p.classe,
+      classe_id: p.classe_id,
+      classe: p.classes?.nom ?? null,
       cree_le: p.cree_le,
       derniere_connexion: auth.get(p.id)?.last_sign_in_at ?? null,
       derniere_activite: activite.get(p.id) ?? null,

@@ -39,7 +39,7 @@ export default {
 
     const { data: e, error } = await ctx.supabaseAdmin
       .from('envois')
-      .select('id, matiere, chapitre, texte, photos, cree_le, profils(pseudo, classe)')
+      .select('id, matiere, chapitre, texte, photos, cree_le, profils(pseudo, classes(nom))')
       .eq('id', envoiId)
       .maybeSingle();
     if (error) { console.error(error); return Response.json({ erreur: 'Lecture impossible.' }, { status: 500 }); }
@@ -50,14 +50,14 @@ export default {
       return Response.json({ envoye: false });
     }
 
-    const eleve = e.profils as unknown as { pseudo: string; classe: string } | null;
+    const eleve = e.profils as unknown as { pseudo: string; classes: { nom: string } | null } | null;
     const n = e.photos.length;
     const texte = [
       'Un nouveau cours vient d\'être envoyé sur Hop.',
       '',
       `Matière : ${e.matiere}`,
       `Chapitre : ${e.chapitre}`,
-      `Élève : ${eleve?.pseudo ?? '?'} (${eleve?.classe ?? '?'})`,
+      `Élève : ${eleve?.pseudo ?? '?'} (${eleve?.classes?.nom ?? '?'})`,
       `Contenu : ${n} photo${n > 1 ? 's' : ''}${e.texte ? ` et ${e.texte.length} caractères de texte` : ''}`,
       '',
       `Pour le traiter : ${SITE}/#/admin`,

@@ -12,7 +12,7 @@ import { icone } from '../util/icones.js';
 const ONGLETS = {
   eleve: [['#/matieres', 'Mes matières', 'livre'], ['#/bilan', 'Mon bilan', 'drapeau'], ['#/envois', 'Mes cours', 'photo'], ['#/moi', 'Moi', 'personne']],
   parent: [['#/parent', 'Mes enfants', 'personnes'], ['#/moi', 'Moi', 'personne']],
-  admin: [['#/admin', 'Envois', 'reception'], ['#/admin/contenus', 'Contenus', 'livre'], ['#/admin/utilisateurs', 'Comptes', 'personnes'], ['#/moi', 'Moi', 'personne']],
+  admin: [['#/admin', 'Envois', 'reception'], ['#/admin/contenus', 'Contenus', 'livre'], ['#/admin/classes', 'Classes', 'ecole'], ['#/admin/utilisateurs', 'Comptes', 'personnes'], ['#/moi', 'Moi', 'personne']],
 };
 
 /** Texte de l'état de synchronisation (null si tout est à jour). */

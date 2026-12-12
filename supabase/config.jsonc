@@ -462,6 +462,14 @@
     },
     "nettoyer-photos": {
       "verify_jwt": false
+    },
+    // Rejoindre une classe sans compte : la fonction limite elle-même les
+    // tentatives par IP (trouver_classe) et ne crée qu'une invitation.
+    "classe-publique": {
+      "verify_jwt": false
+    },
+    "inscrire-parent": {
+      "verify_jwt": false
     }
   },
 

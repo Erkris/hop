@@ -32,8 +32,8 @@ npx supabase db advisors   # contrôles sécurité et performance
 # Tests des modules JavaScript (formules, gabarits, Leitner, validation)
 node --test tests/
 
-# Tests des fonctions serveur (pile locale démarrée)
-node --test supabase/tests/fonctions/
+# Tests des fonctions serveur (pile locale démarrée, fichiers un par un)
+node --test --test-concurrency=1 supabase/tests/fonctions/
 
 # Appliquer les migrations sur le projet
 npx supabase db push --remote
@@ -50,13 +50,21 @@ En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 
 | Fonction | Appelée par | Rôle |
 | --- | --- | --- |
-| `inviter-parent` | admin | invitation par e-mail, rôle parent |
-| `creer-eleve` | parent | compte de l'enfant (pseudo, classe, code), rattaché à l'appelant |
-| `gerer-eleve` | parent | changer le code ou la classe, supprimer le compte d'un de ses enfants |
+| `inviter-parent` | admin | invitation par e-mail, rôle parent, classe d'arrivée facultative |
+| `classe-publique` | visiteur (sans compte) | nom, niveau et année d'une classe trouvée par son lien ou son code |
+| `inscrire-parent` | visiteur (sans compte) | rejoindre une classe ouverte : invitation par e-mail, classe d'arrivée |
+| `creer-eleve` | parent | compte de l'enfant (pseudo, code), dans la classe du lien ou du code, sinon la classe d'arrivée |
+| `gerer-eleve` | parent | changer le code, changer de classe (avec le code de la nouvelle), supprimer le compte d'un de ses enfants |
+| `gerer-classe` | admin | lister, créer, modifier, ouvrir ou fermer une classe ; code et lien (lisibles par le serveur seulement), renouvellement ; changer un élève de classe |
 | `supprimer-compte` | parent, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
 | `notifier-envoi` | la base (déclencheur) | e-mail à l'admin via Resend à chaque nouvel envoi de cours |
 | `lister-utilisateurs` | admin | parents (e-mail, invitation en attente, dernière connexion), enfants, activité, totaux |
 | `nettoyer-photos` | la base (pg_cron, chaque nuit à 3 h 17 UTC) | supprime les photos des envois publiés depuis plus de 30 jours |
+
+`classe-publique` et `inscrire-parent` sont publiques (`verify_jwt = false` dans `supabase/config.jsonc`) :
+10 tentatives par adresse IP et par minute, 300 toutes adresses confondues (fonction SQL `trouver_classe`).
+L'adresse vient de `cf-connecting-ip` (Cloudflare) ou `x-real-ip`, jamais du premier élément de
+`X-Forwarded-For`, que le client peut écrire lui-même.
 
 `notifier-envoi` et `nettoyer-photos` n'ont pas de jeton utilisateur : la base l'appelle avec un secret partagé,
 rangé dans le coffre (Vault : `hop_url_fonctions`, `hop_secret_notification`) et dans le
@@ -72,7 +80,7 @@ Régénérer les icônes : `node outils/generer-icones.mjs`.
 
 ## Espace admin
 
-Connecté avec un compte admin, l'application ouvre trois onglets :
+Connecté avec un compte admin, l'application ouvre quatre onglets :
 
 - **Envois** (`#/admin`) : liste filtrable par statut et matière ; sur chaque envoi, photos
   par liens signés de 60 s, téléchargement, prise en charge, refus avec un message pour
@@ -81,18 +89,40 @@ Connecté avec un compte admin, l'application ouvre trois onglets :
   l'envoi reste, avec la date de suppression).
 - **Contenus** (`#/admin/contenus`) : import d'un JSON (fichier ou collé), vérification par
   le même validateur que l'application, aperçu comme un élève, enregistrement (nouvelle
-  version si le chapitre existe), publier ou dépublier, téléchargement du JSON.
-- **Comptes** (`#/admin/utilisateurs`) : inviter un parent, chiffres clés, parents et enfants
+  version si le chapitre existe), publier ou dépublier, téléchargement du JSON. À l'import,
+  « Pour qui ? » : une classe (sa version du chapitre, ajoutée à ses cours), commun (toutes
+  les classes) ou sans classe. La liste montre les classes de chaque contenu.
+- **Classes** (`#/admin/classes`) : créer une classe ; pour chacune, code lisible et lien
+  d'invitation (copier, partager, renouveler), inscriptions ouvertes ou fermées, cours à
+  cocher par matière, élèves et familles, changer un élève de classe.
+- **Comptes** (`#/admin/utilisateurs`) : inviter un parent (avec la classe de son enfant), chiffres clés, parents et enfants
   avec leur activité, renvoi d'invitation, suppression (taper SUPPRIMER).
 
 L'outil en ligne de commande reste disponible, notamment pour la pile locale :
 
 ```sh
 # --local : pile locale ; sans --local : projet en ligne (SUPABASE_ACCESS_TOKEN requis)
-node outils/admin.mjs --local contenu contenus/6e/physique-chimie/vitesse.json --publier
-node outils/admin.mjs inviter maman@exemple.fr        # vrai parent : e-mail d'invitation
+node outils/admin.mjs --local classe "6e B" 2026-2027       # affiche le code et le lien
+node outils/admin.mjs --local contenu contenus/6e/physique-chimie/vitesse.json --publier --commun
+node outils/admin.mjs --local contenu contenus/6e/francais/conte.json --publier --classe K7M2QX
+node outils/admin.mjs inviter maman@exemple.fr K7M2QX   # vrai parent : e-mail d'invitation, classe d'arrivée
 node outils/admin.mjs --local parent parent@exemple.fr   # compte de test, sans e-mail
-node outils/admin.mjs --local eleve lea-test "6e B" parent@exemple.fr
+node outils/admin.mjs --local eleve lea-test K7M2QX parent@exemple.fr
 ```
 
 Servi depuis `localhost`, le site utilise automatiquement la pile Supabase locale.
+
+## Classes
+
+Chaque élève appartient à une classe ; il ne voit que les cours publiés de sa classe et les
+cours communs (RLS). Une famille rejoint une classe :
+
+- par le **lien d'invitation** `https://hop.rubs.ovh/#/rejoindre/<jeton>` (64 caractères) ;
+- ou par le **code** de 6 caractères (sans 0, O, 1, I ni L), sur `#/rejoindre`.
+
+Sans compte, le parent donne son e-mail et reçoit l'invitation habituelle ; après avoir
+choisi son mot de passe, il crée le compte de son enfant, déjà rattaché à la classe. Un
+parent connecté peut ajouter un enfant dans une autre classe avec un autre lien ou code.
+L'élève se connecte toujours avec son pseudo et son mot de passe. Un cours envoyé par un
+élève, une fois publié, s'ajoute à sa classe. Le code et le jeton ne sont lisibles que par
+le serveur (droits colonne par colonne) : l'admin les voit par la fonction `gerer-classe`.

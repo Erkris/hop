@@ -69,9 +69,13 @@ before(async () => {
   psql(`delete from vault.secrets where name in ('hop_url_fonctions', 'hop_secret_notification');
         select vault.create_secret('http://supabase_kong_hop:8000/functions/v1', 'hop_url_fonctions');
         select vault.create_secret('${FN_ENV.NOTIFICATION_SECRET}', 'hop_secret_notification');`);
+  // Classe de test (un élève appartient toujours à une classe).
+  const cl = await admin('/rest/v1/classes', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ nom: `Classe photos ${S}`, annee_scolaire: '2000-2001' }) });
+  assert.equal(cl.statut, 201, JSON.stringify(cl.corps));
+  ids.classe = cl.corps[0].id;
   ids.admin = await creer(`admin-${S}@test.local`, 'Admin-test-123', { role: 'admin' });
   ids.parent = await creer(`parent-${S}@test.local`, 'Parent-test-123', { role: 'parent' });
-  ids.eleve = await creer(`photo-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `photo-${S}`, classe: '6e B', parent_id: ids.parent });
+  ids.eleve = await creer(`photo-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `photo-${S}`, classe_id: ids.classe, parent_id: ids.parent });
   jetons.admin = await jeton(`admin-${S}@test.local`, 'Admin-test-123');
   jetons.parent = await jeton(`parent-${S}@test.local`, 'Parent-test-123');
   jetons.eleve = await jeton(`photo-${S}@eleves.hop.local`, '135790');
@@ -83,6 +87,7 @@ before(async () => {
 
 after(async () => {
   for (const id of [ids.eleve, ids.parent, ids.invite, ids.admin]) await admin(`/auth/v1/admin/users/${id}`, { method: 'DELETE' });
+  await admin(`/rest/v1/classes?id=eq.${ids.classe}`, { method: 'DELETE' });
 });
 
 test('lister-utilisateurs : réservé à l\'admin', async () => {
@@ -100,7 +105,8 @@ test('lister-utilisateurs : parents, e-mails, enfants, activité et invitations 
   assert.equal(p.invitation_en_attente, false);
   assert.equal(p.enfants.length, 1);
   assert.equal(p.enfants[0].pseudo, `photo-${S}`);
-  assert.equal(p.enfants[0].classe, '6e B');
+  assert.equal(p.enfants[0].classe, `Classe photos ${S}`, 'nom de la classe');
+  assert.equal(p.enfants[0].classe_id, ids.classe);
   assert.equal(p.enfants[0].envois, 1);
   assert.ok(p.enfants[0].derniere_connexion, 'date de connexion de l\'élève');
   const inv = d.parents.find((x) => x.id === ids.invite);

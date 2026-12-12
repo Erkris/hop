@@ -6,6 +6,9 @@
 //   les contenus avec publier / dépublier et téléchargement du JSON.
 //   Avec ?envoi=… : une fois le contenu publié, l'envoi passe à « Publié »
 //   et lui est relié.
+//   Pour qui : une classe (version de cette classe, ajoutée à ses cours),
+//   « commun » (toutes les classes) ou « sans classe » (à cocher ensuite
+//   dans l'onglet Classes). La liste montre les classes de chaque contenu.
 // - #/admin/apercu[/<couloir>] : le JSON importé, joué comme un élève, sans
 //   rien enregistrer.
 // - #/admin/contenu/<id>[/<couloir>] : un contenu enregistré (publié ou non).
@@ -79,9 +82,13 @@ export async function vueAdminContenus(profil, query) {
   let envoi = null;
   const envoiId = UUID.test(query.get('envoi') ?? '') ? query.get('envoi') : null;
   if (envoiId) {
-    const { data } = await client.from('envois').select('id, matiere, chapitre, profils(pseudo)').eq('id', envoiId).maybeSingle();
+    const { data } = await client.from('envois').select('id, matiere, chapitre, profils(pseudo, classe_id)').eq('id', envoiId).maybeSingle();
     envoi = data;
   }
+  const { data: classes } = await client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom');
+  const nomClasse = new Map((classes ?? []).map((c) => [c.id, c.nom]));
+  // Pour qui : une classe (id), 'commun' ou 'generique'. Envoi : la classe de l'élève.
+  let origine = envoi?.profils?.classe_id ?? '';
 
   // --- Import ---
   const fichier = h('input', { type: 'file', id: 'fichier-json', accept: 'application/json,.json' });
@@ -128,21 +135,43 @@ export async function vueAdminContenus(profil, query) {
         h('ul', { class: 'erreurs-json' }, erreurs.map((x) => h('li', {}, x)))));
       return;
     }
-    const { data: existant } = await client.from('contenus').select('id, version, publie')
-      .eq('niveau', donnees.niveau).eq('matiere', donnees.matiere).eq('chapitre', donnees.chapitre).maybeSingle();
-    remplacer(resultat, resume(donnees, existant));
+    remplacer(resultat, await resume(donnees));
   }
 
-  function resume(d, existant) {
+  /** Version existante du chapitre pour l'origine choisie (une par classe d'origine). */
+  async function versionExistante(d) {
+    const classeId = origine && origine !== 'commun' && origine !== 'generique' ? origine : null;
+    let q = client.from('contenus').select('id, version, publie, commun')
+      .eq('niveau', d.niveau).eq('matiere', d.matiere).eq('chapitre', d.chapitre);
+    q = classeId ? q.eq('classe_origine_id', classeId) : q.is('classe_origine_id', null);
+    return (await q.maybeSingle()).data;
+  }
+
+  async function resume(d) {
+    const existant = origine ? await versionExistante(d) : null;
+    const classeId = origine && origine !== 'commun' && origine !== 'generique' ? origine : null;
     const fb = blocMessage();
+    const choix = h('select', { id: 'origine-contenu', required: true },
+      h('option', { value: '', selected: !origine }, 'Choisir…'),
+      h('optgroup', { label: 'Une classe' }, (classes ?? []).map((c) => h('option', { value: c.id, selected: origine === c.id }, `${c.nom} (${c.annee_scolaire.replace('-', '–')})`))),
+      h('option', { value: 'commun', selected: origine === 'commun' }, 'Commun : toutes les classes'),
+      h('option', { value: 'generique', selected: origine === 'generique' }, 'Sans classe : je cocherai les classes ensuite'));
+    choix.addEventListener('change', async () => { origine = choix.value; remplacer(resultat, await resume(d)); document.getElementById('origine-contenu')?.focus(); });
+
     const enregistrer = async (publier, bouton) => {
+      if (!origine) { message(fb, false, 'Choisis d\'abord pour qui est ce contenu.'); choix.focus(); return; }
       bouton.disabled = true;
-      const ligne = { titre: d.titre, donnees: d, ...(publier ? { publie: true } : {}) };
+      const ligne = { titre: d.titre, donnees: d, commun: origine === 'commun', ...(publier ? { publie: true } : {}) };
       const r = existant
         ? await client.from('contenus').update({ ...ligne, version: existant.version + 1 }).eq('id', existant.id).select('id, titre, version, publie').single()
-        : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, publie: publier }).select('id, titre, version, publie').single();
+        : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, classe_origine_id: classeId, publie: publier }).select('id, titre, version, publie').single();
       if (r.error) { message(fb, false, `Enregistrement impossible : ${r.error.message}`); bouton.disabled = false; return; }
       const c = r.data;
+      // Version d'une classe : elle fait partie de ses cours.
+      if (classeId) {
+        const { error: el } = await client.from('classe_contenus').upsert({ classe_id: classeId, contenu_id: c.id }, { ignoreDuplicates: true });
+        if (el) { message(fb, false, `Enregistré, mais pas ajouté à la classe : ${el.message}`); bouton.disabled = false; return; }
+      }
       let suite = '';
       if (envoi) {
         const { error } = await client.from('envois').update(c.publie
@@ -152,7 +181,8 @@ export async function vueAdminContenus(profil, query) {
       }
       sessionStorage.removeItem(CLE_TEXTE);
       sessionStorage.removeItem(CLE_RETOUR);
-      sessionStorage.setItem('hop-admin-message', `« ${c.titre} » enregistré (version ${c.version}, ${c.publie ? 'publié' : 'non publié'}).${suite}`);
+      const pourQui = classeId ? `, classe « ${nomClasse.get(classeId)} »` : origine === 'commun' ? ', commun à toutes les classes' : ', sans classe : coche-le dans l\'onglet Classes';
+      sessionStorage.setItem('hop-admin-message', `« ${c.titre} » enregistré (version ${c.version}, ${c.publie ? 'publié' : 'non publié'}${pourQui}).${suite}`);
       if (envoi) location.hash = '#/admin/contenus'; else redessiner();
     };
     const bApercu = h('button', {
@@ -172,7 +202,10 @@ export async function vueAdminContenus(profil, query) {
       h('div', { class: 'fb ok' }, 'JSON valide.'),
       h('h3', {}, d.titre),
       h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · chapitre « ${d.chapitre} »`),
-      h('p', {}, existant
+      h('label', { for: 'origine-contenu' }, 'Pour qui ?'), choix,
+      h('p', { class: 'small' }, 'Une classe : sa version du chapitre, ajoutée à ses cours (deux classes peuvent avoir chacune la leur). '
+        + 'Commun : visible par toutes les classes.'),
+      !origine ? null : h('p', {}, existant
         ? `Ce chapitre existe déjà : version ${existant.version} → ${existant.version + 1} (actuellement ${existant.publie ? 'publié' : 'non publié'}). La progression des élèves est gardée tant que les id ne changent pas.`
         : 'Nouveau chapitre.'),
       h('ol', { class: 'couloirs-resume' }, d.couloirs.map((c) => h('li', {},
@@ -189,8 +222,24 @@ export async function vueAdminContenus(profil, query) {
   const fbListe = blocMessage();
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fbListe, true, dejaDit); }
-  const { data: contenus, error } = await client.from('contenus')
-    .select('id, niveau, matiere, chapitre, titre, version, publie, maj').order('matiere').order('chapitre');
+  const [{ data: contenus, error }, { data: liens }] = await Promise.all([
+    client.from('contenus').select('id, niveau, matiere, chapitre, titre, version, publie, maj, commun, classe_origine_id').order('matiere').order('chapitre'),
+    client.from('classe_contenus').select('classe_id, contenu_id'),
+  ]);
+  const classesDe = new Map();
+  for (const l of liens ?? []) {
+    if (!classesDe.has(l.contenu_id)) classesDe.set(l.contenu_id, []);
+    classesDe.get(l.contenu_id).push(nomClasse.get(l.classe_id) ?? '?');
+  }
+  /** « Commun » ou « Classes : 6e B, 6e C » ou « Aucune classe ». */
+  const pourQui = (c) => {
+    if (c.commun) return 'Commun à toutes les classes';
+    const n = (classesDe.get(c.id) ?? []).sort((a, b) => a.localeCompare(b, 'fr'));
+    // Classe d'origine : utile seulement si elle n'est pas la seule classe du contenu.
+    const origine = nomClasse.get(c.classe_origine_id);
+    const origineTxt = c.classe_origine_id && !(n.length === 1 && n[0] === origine) ? ` (version de « ${origine ?? '?'} »)` : '';
+    return (n.length ? `Classe${n.length > 1 ? 's' : ''} : ${n.join(', ')}` : 'Aucune classe : coche-le dans l\'onglet Classes') + origineTxt;
+  };
 
   const basculer = async (c, bouton) => {
     if (c.publie && !confirm(`Dépublier « ${c.titre} » ? Les élèves ne le verront plus (leur progression est gardée).`)) return;
@@ -232,6 +281,7 @@ export async function vueAdminContenus(profil, query) {
           h('span', { class: 'titre' }, c.titre),
           h('span', { class: `statut ${c.publie ? 'publie' : 'recu'}` }, c.publie ? 'Publié' : 'Non publié')),
         h('p', { class: 'small' }, `${c.matiere} · ${c.niveau} · version ${c.version} · modifié le ${dateCourte(c.maj)}`),
+        h('p', { class: 'small classes-contenu' }, pourQui(c)),
         h('div', { class: 'row' },
           h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
           h('button', { type: 'button', class: `btn petit ${c.publie ? 'danger' : 'p'}`, onclick: (e) => basculer(c, e.currentTarget) }, c.publie ? 'Dépublier' : 'Publier'),
