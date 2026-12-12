@@ -7,6 +7,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(18);
 
+-- Classe de test (un élève appartient toujours à une classe).
+insert into public.classes (id, nom, annee_scolaire) values ('c1a55e00-0000-0000-0000-00000000000a', 'Classe de test 02', '2000-2001');
+
 -- Comptes et contenu -----------------------------------------------------------
 insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('dddddddd-0000-0000-0000-000000000001', 'admin@test.local',   'authenticated', 'authenticated', '{"role":"admin"}'),
@@ -14,9 +17,9 @@ insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('22222222-0000-0000-0000-000000000002', 'parent2@test.local', 'authenticated', 'authenticated', '{"role":"parent"}');
 insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'eleve-a@eleves.hop.local', 'authenticated', 'authenticated',
-   '{"role":"eleve","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}'),
+   '{"role":"eleve","classe_id":"c1a55e00-0000-0000-0000-00000000000a","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}'),
   ('bbbbbbbb-0000-0000-0000-00000000000b', 'eleve-b@eleves.hop.local', 'authenticated', 'authenticated',
-   '{"role":"eleve","pseudo":"eleve-b","parent_id":"22222222-0000-0000-0000-000000000002"}');
+   '{"role":"eleve","classe_id":"c1a55e00-0000-0000-0000-00000000000a","pseudo":"eleve-b","parent_id":"22222222-0000-0000-0000-000000000002"}');
 
 insert into public.contenus (id, niveau, matiere, chapitre, titre, donnees, publie) values
   ('c0000000-0000-0000-0000-000000000001', '6e', 'Physique-chimie', 'Vitesse', 'Vitesse', '{"couloirs":[]}', true);

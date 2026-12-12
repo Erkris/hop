@@ -5,12 +5,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
 
+-- Classe de test (un élève appartient toujours à une classe).
+insert into public.classes (id, nom, annee_scolaire) values ('c1a55e00-0000-0000-0000-00000000000a', 'Classe de test 04', '2000-2001');
+
 insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('dddddddd-0000-0000-0000-000000000001', 'admin@test.local',   'authenticated', 'authenticated', '{"role":"admin"}'),
   ('11111111-0000-0000-0000-000000000001', 'parent1@test.local', 'authenticated', 'authenticated', '{"role":"parent"}');
 insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'eleve-a@eleves.hop.local', 'authenticated', 'authenticated',
-   '{"role":"eleve","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}');
+   '{"role":"eleve","classe_id":"c1a55e00-0000-0000-0000-00000000000a","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}');
 
 select is((select public from storage.buckets where id = 'envois'), false, 'Le bucket « envois » est privé');
 

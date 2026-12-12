@@ -9,6 +9,9 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
 
+-- Classe de test (un élève appartient toujours à une classe).
+insert into public.classes (id, nom, annee_scolaire) values ('c1a55e00-0000-0000-0000-00000000000a', 'Classe de test 06', '2000-2001');
+
 select has_trigger('public', 'envois', 'envois_apres_creation', 'déclencheur après création d''un envoi');
 select ok(not has_function_privilege('authenticated', 'prive.notifier_envoi()', 'execute'), 'un connecté ne peut pas appeler la fonction du déclencheur');
 select ok(not has_table_privilege('authenticated', 'vault.decrypted_secrets', 'select'), 'un connecté ne lit pas le coffre');
@@ -17,7 +20,7 @@ insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('11111111-0000-0000-0000-000000000001', 'parent1@test.local', 'authenticated', 'authenticated', '{"role":"parent"}');
 insert into auth.users (id, email, aud, role, raw_app_meta_data) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'eleve-a@eleves.hop.local', 'authenticated', 'authenticated',
-   '{"role":"eleve","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}');
+   '{"role":"eleve","classe_id":"c1a55e00-0000-0000-0000-00000000000a","pseudo":"eleve-a","parent_id":"11111111-0000-0000-0000-000000000001"}');
 
 -- Sans secrets dans le coffre : l'envoi fonctionne, aucune requête n'est créée.
 delete from vault.secrets where name in ('hop_url_fonctions', 'hop_secret_notification');
