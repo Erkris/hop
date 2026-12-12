@@ -371,7 +371,9 @@ revoke all on function prive.compter_tentative(text, integer) from public, authe
 -- -----------------------------------------------------------------------------
 -- Trouver une classe par son jeton ou son code (fonctions classe-publique et
 -- inscrire-parent, clé secret seulement). Compte la tentative avant la
--- recherche : une IP ne peut pas essayer plus de 10 codes par minute.
+-- recherche : une IP ne peut pas essayer plus de 10 codes par minute, et
+-- toutes IP confondues pas plus de 300 (garde-fou si une adresse était
+-- falsifiable : deviner un code parmi 31^6 resterait hors de portée).
 -- Renvoie au plus une ligne : id, nom, niveau, annee_scolaire, inscriptions_ouvertes.
 -- -----------------------------------------------------------------------------
 create or replace function public.trouver_classe(jeton text, code text, ip text)
@@ -384,6 +386,7 @@ declare
   code_net text := upper(regexp_replace(coalesce(trouver_classe.code, ''), '[^A-Za-z0-9]', '', 'g'));
 begin
   perform prive.compter_tentative('ip:' || coalesce(nullif(btrim(trouver_classe.ip), ''), 'inconnue'), 10);
+  perform prive.compter_tentative('toutes', 300);
   return query
     select c.id, c.nom, c.niveau, c.annee_scolaire, c.inscriptions_ouvertes
     from public.classes c

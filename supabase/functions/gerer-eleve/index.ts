@@ -1,9 +1,11 @@
 // =============================================================================
 // Hop · gerer-eleve (parent seulement, sur ses propres enfants)
-// Corps : { action: 'code' | 'classe' | 'supprimer', eleve_id, motDePasse?, classe? }
+// Corps : { action: 'code' | 'classe' | 'supprimer', eleve_id, motDePasse?, code? }
+// Changer de classe : avec le code de la nouvelle classe (classe ouverte),
+// vérifié côté serveur comme à l'inscription.
 // =============================================================================
 
-import { pointDAcces, ErreurHop, texte, identifiant, motDePasseEleve, verifierEnfant, supprimerCompte } from '../_shared/hop.ts';
+import { pointDAcces, ErreurHop, identifiant, motDePasseEleve, verifierEnfant, supprimerCompte, trouverClasse, changerClasseEleve } from '../_shared/hop.ts';
 
 export default {
   fetch: pointDAcces(['parent'], async (corps, ctx) => {
@@ -18,12 +20,9 @@ export default {
         return { ok: true };
       }
       case 'classe': {
-        const classe = texte(corps.classe, 'Classe', 20);
-        const { data: u, error: e1 } = await ctx.admin.auth.admin.getUserById(eleveId);
-        if (e1) throw e1;
-        const { error } = await ctx.admin.auth.admin.updateUserById(eleveId, { app_metadata: { ...u.user.app_metadata, classe } });
-        if (error) throw error;
-        return { ok: true, classe };
+        const classe = await trouverClasse(ctx.admin, { code: corps.code }, ctx.ip);
+        await changerClasseEleve(ctx.admin, eleveId, classe.id);
+        return { ok: true, classe: { id: classe.id, nom: classe.nom } };
       }
       case 'supprimer':
         await supprimerCompte(ctx.admin, eleveId);

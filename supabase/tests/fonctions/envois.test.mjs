@@ -85,9 +85,13 @@ before(async () => {
         select vault.create_secret('http://supabase_kong_hop:8000/functions/v1', 'hop_url_fonctions');
         select vault.create_secret('${FN_ENV.NOTIFICATION_SECRET}', 'hop_secret_notification');`);
 
+  // Classe de test (un élève appartient toujours à une classe).
+  const cl = await admin('/rest/v1/classes', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ nom: `Classe envois ${S}`, annee_scolaire: '2000-2001' }) });
+  assert.equal(cl.statut, 201, JSON.stringify(cl.corps));
+  ids.classe = cl.corps[0].id;
   ids.parent = await creer(`parent-${S}@test.local`, 'Parent-test-123', { role: 'parent' });
-  ids.eleve = await creer(`envoyeur-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `envoyeur-${S}`, classe: '6e A', parent_id: ids.parent });
-  ids.autre = await creer(`autre-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `autre-${S}`, classe: '6e A', parent_id: ids.parent });
+  ids.eleve = await creer(`envoyeur-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `envoyeur-${S}`, classe_id: ids.classe, parent_id: ids.parent });
+  ids.autre = await creer(`autre-${S}@eleves.hop.local`, '135790', { role: 'eleve', pseudo: `autre-${S}`, classe_id: ids.classe, parent_id: ids.parent });
   jetons.eleve = await jeton(`envoyeur-${S}@eleves.hop.local`, '135790');
   jetons.parent = await jeton(`parent-${S}@test.local`, 'Parent-test-123');
 });
@@ -95,6 +99,7 @@ before(async () => {
 after(async () => {
   await admin('/storage/v1/object/envois', { method: 'DELETE', body: JSON.stringify({ prefixes: [1, 2].map((n) => `${ids.eleve}/${ids.envoi}/${n}.jpg`) }) });
   for (const id of [ids.eleve, ids.autre, ids.parent]) await admin(`/auth/v1/admin/users/${id}`, { method: 'DELETE' });
+  await admin(`/rest/v1/classes?id=eq.${ids.classe}`, { method: 'DELETE' });
   serveur.close();
 });
 
@@ -128,6 +133,7 @@ test('envoi créé, puis e-mail à l\'admin en texte brut', async () => {
   assert.deepEqual(m.to, [FN_ENV.ADMIN_EMAIL]);
   assert.equal(m.subject, 'Nouvel envoi Hop : Mathématiques – Les fractions Sujet: piège', 'sujet sur une seule ligne');
   assert.match(m.text, /2 photos et 13 caractères de texte/);
+  assert.ok(m.text.includes(`(Classe envois ${S})`), 'nom de la classe de l\'élève');
   assert.equal(m.html, undefined, 'pas de HTML');
   assert.ok(!JSON.stringify(m).includes(FN_ENV.NOTIFICATION_SECRET), 'le secret n\'apparaît pas');
 });

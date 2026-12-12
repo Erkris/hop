@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v26';
+const VERSION = 'hop-v27';
 
 const COQUILLE = [
   './',

@@ -36,6 +36,43 @@ export interface Contexte {
   role: Role;
   supabase: SupabaseClient; // soumis à la RLS de l'appelant
   admin: SupabaseClient; // clé secret : contourne la RLS
+  ip: string; // adresse de l'appelant (limite de tentatives)
+}
+
+/** Contexte d'un point d'accès public (sans compte). */
+export interface ContextePublic {
+  admin: SupabaseClient;
+  ip: string;
+}
+
+/**
+ * Adresse IP de l'appelant, pour limiter les tentatives. Jamais le premier
+ * élément de X-Forwarded-For : le client l'écrit lui-même. En ligne,
+ * Cloudflare écrase cf-connecting-ip ; en local, la passerelle pose x-real-ip.
+ * Sinon, le dernier élément de X-Forwarded-For (ajouté par le dernier proxy).
+ */
+export function ipDe(req: Request) {
+  const transmis = (req.headers.get('x-forwarded-for') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  return req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-real-ip')?.trim() || transmis.at(-1) || 'inconnue';
+}
+
+/** Lit le corps JSON (objet) d'une requête, sinon erreur 400. */
+async function lireCorps(req: Request) {
+  let corps: Record<string, unknown>;
+  try {
+    corps = await req.json();
+  } catch {
+    throw new ErreurHop(400, 'Requête illisible.');
+  }
+  if (!corps || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurHop(400, 'Requête illisible.');
+  return corps;
+}
+
+/** Réponse JSON d'erreur (message en français), ou 500 si inattendue. */
+function repondreErreur(e: unknown) {
+  if (e instanceof ErreurHop) return Response.json({ erreur: e.message }, { status: e.statut });
+  console.error(e);
+  return Response.json({ erreur: 'Erreur inattendue, réessayez plus tard.' }, { status: 500 });
 }
 
 /**
@@ -49,19 +86,29 @@ export function pointDAcces(roles: Role[], traitement: (corps: Record<string, un
       const appelant = ctx.jwtClaims?.sub;
       const role = (ctx.jwtClaims?.app_metadata as { role?: Role } | undefined)?.role;
       if (!appelant || !role || !roles.includes(role)) throw new ErreurHop(403, 'Accès refusé.');
-      let corps: Record<string, unknown>;
-      try {
-        corps = await req.json();
-      } catch {
-        throw new ErreurHop(400, 'Requête illisible.');
-      }
-      if (!corps || typeof corps !== 'object' || Array.isArray(corps)) throw new ErreurHop(400, 'Requête illisible.');
-      const resultat = await traitement(corps, { appelant, role, supabase: ctx.supabase, admin: ctx.supabaseAdmin });
+      const corps = await lireCorps(req);
+      const resultat = await traitement(corps, { appelant, role, supabase: ctx.supabase, admin: ctx.supabaseAdmin, ip: ipDe(req) });
       return Response.json(resultat ?? { ok: true });
     } catch (e) {
-      if (e instanceof ErreurHop) return Response.json({ erreur: e.message }, { status: e.statut });
-      console.error(e);
-      return Response.json({ erreur: 'Erreur inattendue, réessayez plus tard.' }, { status: 500 });
+      return repondreErreur(e);
+    }
+  });
+}
+
+/**
+ * Point d'accès PUBLIC (sans compte : rejoindre une classe). verify_jwt est
+ * désactivé pour ces fonctions dans supabase/config.jsonc ; chacune limite
+ * elle-même les tentatives par IP (trouverClasse).
+ */
+export function pointPublic(traitement: (corps: Record<string, unknown>, ctx: ContextePublic) => Promise<unknown>) {
+  return withSupabase({ auth: 'none', cors: { headers: CORS } }, async (req, ctx) => {
+    try {
+      if (req.method !== 'POST') throw new ErreurHop(405, 'Méthode non autorisée.');
+      const corps = await lireCorps(req);
+      const resultat = await traitement(corps, { admin: ctx.supabaseAdmin, ip: ipDe(req) });
+      return Response.json(resultat ?? { ok: true });
+    } catch (e) {
+      return repondreErreur(e);
     }
   });
 }
@@ -98,6 +145,72 @@ export function identifiant(v: unknown): string {
   return id;
 }
 
+// --- Classes -------------------------------------------------------------------
+
+export interface ClasseTrouvee {
+  id: string;
+  nom: string;
+  niveau: string;
+  annee_scolaire: string;
+  inscriptions_ouvertes: boolean;
+}
+
+/** Jeton d'invitation : 64 caractères hexadécimaux. */
+export const JETON = /^[0-9a-f]{64}$/;
+
+/**
+ * Retrouve une classe par son jeton (lien) ou son code (saisi), côté serveur,
+ * avec la limite de 10 tentatives par IP et par minute (fonction SQL
+ * trouver_classe). Erreurs : 400 (rien de fourni), 429 (trop de tentatives),
+ * 404 (classe introuvable), 403 si ouverte exigée et inscriptions fermées.
+ */
+export async function trouverClasse(admin: SupabaseClient, corps: Record<string, unknown>, ip: string, { ouverte = true } = {}) {
+  const jeton = typeof corps.jeton === 'string' && corps.jeton ? corps.jeton.trim().toLowerCase() : null;
+  const code = typeof corps.code === 'string' && corps.code.trim() ? corps.code.trim().slice(0, 20) : null;
+  if (!jeton && !code) throw new ErreurHop(400, 'Indiquez le code de la classe.');
+  if (jeton && !JETON.test(jeton)) throw new ErreurHop(404, 'Ce lien d\'invitation ne marche pas. Demandez-en un nouveau.');
+  const { data, error } = await admin.rpc('trouver_classe', { jeton, code: jeton ? null : code, ip });
+  if (error) {
+    if (error.hint === 'trop_de_tentatives') throw new ErreurHop(429, 'Trop de tentatives : réessayez dans une minute.');
+    throw error;
+  }
+  const classe = (data as ClasseTrouvee[] | null)?.[0];
+  if (!classe) {
+    throw new ErreurHop(404, jeton ? 'Ce lien d\'invitation ne marche pas. Demandez-en un nouveau.' : 'Aucune classe avec ce code. Vérifiez-le.');
+  }
+  if (ouverte && !classe.inscriptions_ouvertes) {
+    throw new ErreurHop(403, `Les inscriptions de la classe « ${classe.nom} » sont fermées. Demandez à l'administrateur de Hop.`);
+  }
+  return classe;
+}
+
+/** Ce qu'on montre d'une classe à une famille (jamais son code ni son jeton). */
+export const classePublique = (c: ClasseTrouvee) => ({
+  nom: c.nom, niveau: c.niveau, annee_scolaire: c.annee_scolaire, inscriptions_ouvertes: c.inscriptions_ouvertes,
+});
+
+const ALPHABET_CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans 0, O, 1, I, L
+
+/** Nouveau code de classe (6 caractères, mêmes règles que la base). */
+export function nouveauCode() {
+  const octets = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(octets, (o) => ALPHABET_CODE[o % ALPHABET_CODE.length]).join('');
+}
+
+/** Nouveau jeton de lien d'invitation (256 bits). */
+export function nouveauJeton() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+/** Change la classe d'un élève : app_metadata (source de vérité), recopié dans profils. */
+export async function changerClasseEleve(admin: SupabaseClient, eleveId: string, classeId: string) {
+  const { data: u, error: e1 } = await admin.auth.admin.getUserById(eleveId);
+  if (e1) throw e1;
+  if (u.user.app_metadata?.role !== 'eleve') throw new ErreurHop(404, 'Élève introuvable.');
+  const { error } = await admin.auth.admin.updateUserById(eleveId, { app_metadata: { ...u.user.app_metadata, classe_id: classeId } });
+  if (error) throw error;
+}
+
 // --- Opérations partagées ------------------------------------------------------
 
 /**
@@ -106,7 +219,7 @@ export function identifiant(v: unknown): string {
  */
 export async function verifierEnfant(ctx: Contexte, eleveId: string) {
   const { data, error } = await ctx.supabase
-    .from('profils').select('id, pseudo, classe, role, parent_id').eq('id', eleveId).maybeSingle();
+    .from('profils').select('id, pseudo, classe_id, role, parent_id').eq('id', eleveId).maybeSingle();
   if (error) throw error;
   if (!data || data.role !== 'eleve' || data.parent_id !== ctx.appelant) throw new ErreurHop(404, 'Enfant introuvable.');
   return data;

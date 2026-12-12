@@ -47,13 +47,15 @@ function messageErreur(error) {
 /** Lit le profil en base et le garde sur l'appareil. */
 export async function chargerProfil(user) {
   const client = await sb();
-  const { data } = await client.from('profils').select('id, role, pseudo, classe').eq('id', user.id).maybeSingle();
+  const { data } = await client.from('profils').select('id, role, pseudo, classe_id, classes(nom)').eq('id', user.id).maybeSingle();
   const role = data?.role ?? user.app_metadata?.role ?? null;
   const p = {
     id: user.id,
     role,
     pseudo: data?.pseudo ?? null,
-    classe: data?.classe ?? null,
+    // Classe de l'élève (nom affiché dans « Moi ») ; null pour les autres rôles.
+    classe_id: data?.classe_id ?? null,
+    classe: data?.classes?.nom ?? null,
     // L'e-mail technique d'un élève n'a aucun intérêt à l'écran.
     email: role === 'eleve' ? null : user.email,
   };
