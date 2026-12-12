@@ -14,6 +14,7 @@ export const $ = (sel, racine = document) => racine.querySelector(sel);
  *   h('button', { class: 'btn p', onclick: f }, 'Valider')
  * Les enfants de type chaîne deviennent des nœuds texte (pas d'HTML).
  * Les attributs commençant par « on » deviennent des écouteurs d'événements.
+ * « style » est appliqué propriété par propriété (compatible avec la CSP).
  */
 export function h(tag, attrs = {}, ...enfants) {
   const el = document.createElement(tag);
@@ -23,6 +24,13 @@ export function h(tag, attrs = {}, ...enfants) {
       el.addEventListener(cle.slice(2), val);
     } else if (cle === 'dataset') {
       Object.assign(el.dataset, val);
+    } else if (cle === 'style') {
+      // La CSP (style-src 'self') bloque l'attribut style écrit tel quel :
+      // on passe par le CSSOM, qu'elle autorise. « --p: 40%; color: red ».
+      for (const decl of String(val).split(';')) {
+        const i = decl.indexOf(':');
+        if (i > 0) el.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim());
+      }
     } else if (val === true) {
       el.setAttribute(cle, '');
     } else {
