@@ -30,8 +30,8 @@ function chronophotographie(p, ctx) {
   const num = h('div', { class: 'small' });
   const dessin = svg('svg', { role: 'img', 'aria-label': 'Chronophotographie d\'un coureur' });
   const options = h('div', { class: 'row' });
-  const fb = blocRetour();
   const bAutre = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: nouvelle }, 'Autre chronophotographie');
+  const fb = blocRetour(bAutre);
 
   function nouvelle() {
     numero++;
@@ -59,14 +59,15 @@ function chronophotographie(p, ctx) {
     dessiner();
   }
 
-  function repondre(m) {
+  function repondre(m, bouton) {
     const ok = m === ch.type;
     options.querySelectorAll('button').forEach((b) => {
       b.disabled = true;
-      if (b.dataset.m === ch.type) b.classList.add('p');
+      if (b.dataset.m === ch.type) b.classList.add('good');
     });
+    if (!ok) bouton.classList.add('bad');
     retour(fb, ok,
-      `${ok ? 'Exact !' : 'Regarde bien.'} Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : `,
+      `${ok ? '' : 'Regarde bien. '}Entre 2 photos il s'écoule ${ch.dt} s. Distances parcourues : `,
       ch.pas.map((s) => `+${s} m`).join(', '),
       `. Elles ${VERBES[ch.type]}, donc le mouvement est `, h('strong', {}, ch.type), '.');
     ctx.noter(ok);
@@ -101,7 +102,7 @@ function chronophotographie(p, ctx) {
 
   new ResizeObserver(dessiner).observe(dessin);
   nouvelle();
-  return h('div', { class: 'card' }, num, h('div', { class: 'fig' }, dessin), options, fb, h('div', { class: 'row' }, bAutre));
+  return h('div', { class: 'card' }, num, h('div', { class: 'fig' }, dessin), options, fb);
 }
 
 // --- Légender un schéma -------------------------------------------------------
@@ -128,8 +129,8 @@ function legende(p, ctx) {
   const num = h('div', { class: 'small' });
   const question = h('div', { class: 'qq' });
   const options = h('div', { class: 'opts' });
-  const fb = blocRetour();
   const bSuivante = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: suivante }, 'Question suivante');
+  const fb = blocRetour(bSuivante);
   let numero = 0;
 
   const surligner = (n) => zone.querySelectorAll('.n[data-n]').forEach((g) => g.classList.toggle('hl', Number(g.dataset.n) === n));
@@ -184,5 +185,5 @@ function legende(p, ctx) {
   }
 
   suivante();
-  return h('div', { class: 'card' }, zone, num, question, options, fb, h('div', { class: 'row' }, bSuivante));
+  return h('div', { class: 'card' }, zone, num, question, options, fb);
 }

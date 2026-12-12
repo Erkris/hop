@@ -23,8 +23,10 @@
 /* Questions à choix */
 .opts { display: grid; gap: 10px; margin-top: 14px; }
 .opts .btn { text-align: left; justify-content: flex-start; }
-.opts .btn.good { background: var(--okb); border-color: var(--ok); color: var(--ok); opacity: 1; }
-.opts .btn.bad { background: var(--kob); border-color: var(--ko); color: var(--ko); opacity: 1; }
+.btn.good { background: var(--okb); border-color: var(--ok); color: var(--ok); opacity: 1; }
+.btn.bad { background: var(--kob); border-color: var(--ko); color: var(--ko); opacity: 1; animation: shake .3s; }
+/* Bonne réponse : une coche qui rebondit dans le choix. */
+.btn.good::after { content: "✓"; margin-left: auto; padding-left: 10px; font-weight: 800; animation: rebond .55s cubic-bezier(.3, 1.6, .5, 1); }
 .qq { font-size: 20px; font-weight: 600; }
 
 /* Figures (chronophotographies) */
@@ -106,3 +108,62 @@
 .xp div { border: 2px solid var(--line); border-radius: 12px; padding: 10px; }
 .xp b { display: block; color: var(--tar); font-size: 14px; }
 .xp b:not(:first-child) { margin-top: 6px; }
+
+/* --- Dans un couloir : barre du haut, panneau de retour ------------------------ */
+/* Leçon en plein écran : la croix remplace la barre d'onglets. */
+.avec-onglets:has(.couloir) > .onglets { display: none; }
+
+.barre-couloir { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.barre-couloir .quitter {
+  flex: none; width: 44px; height: 44px; margin-left: -10px; display: grid; place-items: center;
+  border-radius: 12px; color: var(--soft);
+}
+.barre-couloir .quitter:hover { background: var(--tar2); color: var(--ink); }
+.segments { flex: 1; display: flex; gap: 5px; }
+.segments span { flex: 1; height: 10px; border-radius: 999px; background: var(--line); transition: background-color .3s; }
+.segments span.fait { background: var(--ok); }
+.segments span.en-cours { background: var(--acc); }
+.serie-couloir {
+  flex: none; min-width: 44px; padding: 4px 10px; border-radius: 999px; text-align: center;
+  background: var(--acc); color: #1b2333; font-weight: 800; font-size: 16px;
+}
+.serie-couloir.rebond { animation: rebond .5s cubic-bezier(.3, 1.6, .5, 1); }
+
+@keyframes rebond {
+  0% { transform: scale(.3); }
+  60% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+@keyframes glisser {
+  from { transform: translateY(48px); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+/* Panneau de retour : glisse du bas, sous la question. Il n'est pas collé en
+   bas de l'écran : il cacherait le champ, « Vérifier » et « Un indice » quand
+   l'élève doit réessayer. L'écran défile juste assez pour le montrer (commun.js). */
+.couloir .fb.ok, .couloir .fb.ko {
+  scroll-margin-bottom: calc(12px + var(--safe-bottom));
+  padding: 14px 16px; border: 2px solid; border-radius: 18px;
+  box-shadow: 0 6px 24px #0000002e; animation: glisser .35s cubic-bezier(.2, .8, .3, 1);
+}
+.couloir .fb.ok { border-color: var(--ok); }
+.couloir .fb.ko { border-color: var(--ko); }
+.fb-titre { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 21px; font-weight: 800; }
+.fb .coche, .fb .croix {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  color: light-dark(#fff, #141821); font-weight: 800; font-size: 17px; flex: none;
+}
+.fb .coche { background: var(--ok); animation: rebond .55s cubic-bezier(.3, 1.6, .5, 1) .1s both; }
+.fb .croix { background: var(--ko); }
+.fb-erreur { display: flex; align-items: flex-start; gap: 10px; }
+.fb-actions:has(> .btn:not([hidden])) { margin-top: 12px; }
+.fb-actions .btn { width: 100%; }
+
+/* Champ de réponse juste : vert, coche qui rebondit à côté. */
+.couloir input.juste, .couloir input.juste:disabled { border-color: var(--ok); background: var(--okb); color: var(--ok); opacity: 1; }
+.coche-champ {
+  flex: none; align-self: center; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: var(--ok); color: light-dark(#fff, #141821); font-weight: 800; font-size: 19px;
+  animation: rebond .55s cubic-bezier(.3, 1.6, .5, 1);
+}

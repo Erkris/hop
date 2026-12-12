@@ -10,7 +10,7 @@
 
 import { h, remplacer, riche } from '../util/dom.js';
 import { preparerExercice, auHasardPondere, lireNombre, egaux, diagnostiquer, fmt } from '../gabarits.js';
-import { blocRetour, retour } from './commun.js';
+import { blocRetour, retour, marquerJuste, secouer } from './commun.js';
 
 export function monterExercices(co, ctx) {
   const zone = h('div', { class: 'calc' });
@@ -42,9 +42,9 @@ export function exemple(e) {
  * options : essais (2 par défaut), indices (true), texteSuivant, surSuivant
  */
 export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, surSuivant } = {}) {
-  const fb = blocRetour();
   const etapes = h('ol', { class: 'steps' });
   const bSuivant = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: () => surSuivant?.() }, texteSuivant ?? 'Suivant');
+  const fb = blocRetour(surSuivant ? bSuivant : null);
   const tete = [
     ex.niveau ? h('div', { class: 'lvl' }, ex.niveau) : null,
     h('div', { class: 'qq' }, ex.enonce),
@@ -68,7 +68,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
         finir();
       },
     }, c.texte)));
-    return h('div', {}, tete, options, fb, h('div', { class: 'row' }, bSuivant));
+    return h('div', {}, tete, options, fb);
   }
 
   // --- Exercice à réponse numérique -----------------------------------------
@@ -110,6 +110,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     if (egaux(x, ex.reponse)) {
       const sansAide = nbIndices === 0 && nbEssais === 1;
       const conseil = sansAide ? '' : nbIndices > 0 ? ' Refais le suivant sans indice.' : ' Essaie de réussir le suivant du premier coup.';
+      marquerJuste(champ);
       retour(fb, true, `Bravo, ${fmt(ex.reponse)}${unite} !`, conseil);
       correction();
       ctx.noter(sansAide);
@@ -117,6 +118,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     }
     const diag = diagnostiquer(ex, x);
     if (diag) ctx.signalerErreur(diag.code);
+    secouer(champ);
     if (nbEssais < essais) {
       retour(fb, false, diag ? diag.message : 'Pas encore. Vérifie la formule et les unités, ou prends un indice.');
       champ.select();
@@ -133,5 +135,5 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
 
   return h('div', {}, tete,
     h('div', { class: 'row' }, champ, ex.unite ? h('span', { class: 'unit' }, ex.unite) : null, bVerifier, bIndice),
-    etapes, fb, h('div', { class: 'row' }, bSuivant));
+    etapes, fb);
 }

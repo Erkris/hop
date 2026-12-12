@@ -18,6 +18,8 @@ import { monterConjugaison } from '../couloirs/conjugaison.js';
 import { monterExperience } from '../couloirs/experience.js';
 import { ProgressionLocale } from '../progression/locale.js';
 import { etatChapitre, ETOILES_MAX } from '../progression/etoiles.js';
+import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
+import { icone } from '../util/icones.js';
 
 const MONTEURS = {
   cartes: monterCartes,
@@ -88,6 +90,36 @@ export function vueChapitre(contenu, base) {
   );
 }
 
+/**
+ * Barre du haut d'un couloir : croix pour quitter, segments de la séance
+ * (vert : réponse donnée, jaune : la suivante, gris : à venir ; le couloir
+ * est terminé après 5 réponses) et compteur « ×N » dès 2 bonnes réponses d'affilée.
+ */
+function barreCouloir(ctx, co, retourVers, titreChapitre) {
+  const quitter = h('a', { class: 'quitter', href: retourVers, 'aria-label': `Quitter le couloir (retour à « ${titreChapitre} »)` }, icone('croix'));
+  if (co.type === 'bilan') return h('div', { class: 'barre-couloir' }, quitter);
+  const cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
+  const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement du couloir',
+    'aria-valuemin': 0, 'aria-valuemax': REPONSES_POUR_TERMINER }, cases);
+  const serie = h('span', { class: 'serie-couloir', hidden: true });
+  const maj = (s) => {
+    const n = Math.min(s.tentatives, REPONSES_POUR_TERMINER);
+    cases.forEach((c, i) => { c.className = i < n ? 'fait' : i === n ? 'en-cours' : ''; });
+    segments.setAttribute('aria-valuenow', String(n));
+    segments.setAttribute('aria-valuetext', n >= REPONSES_POUR_TERMINER ? 'Couloir terminé' : `${n} réponse${n > 1 ? 's' : ''} sur ${REPONSES_POUR_TERMINER}`);
+    serie.hidden = (s.serie ?? 0) < 2;
+    serie.textContent = `×${s.serie}`;
+    serie.setAttribute('aria-label', `${s.serie} bonnes réponses d'affilée`);
+    // Le compteur rebondit à chaque nouvelle bonne réponse.
+    serie.classList.remove('rebond');
+    void serie.offsetWidth;
+    serie.classList.add('rebond');
+  };
+  maj(ctx.seance);
+  ctx.surReponse = maj;
+  return h('div', { class: 'barre-couloir' }, quitter, segments, serie);
+}
+
 /** Vue Couloir. */
 export function vueCouloir(contenu, couloirId, base) {
   const d = contenu.donnees;
@@ -101,7 +133,7 @@ export function vueCouloir(contenu, couloirId, base) {
   return h('div', { class: classeMatiere(d.matiere) },
     h('section', { class: `band couloir type-${co.type}` },
       h('div', { class: 'wrap' },
-        h('p', { class: 'fil small' }, h('a', { href: base }, `← ${d.titre}`)),
+        barreCouloir(ctx, co, base, d.titre),
         h('h2', {}, co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`),
         h('span', { class: 'meth' }, co.methode ?? METHODES[co.type]),
         co.consigne ? h('p', {}, riche(co.consigne)) : null,

@@ -19,8 +19,8 @@ export function monterQcm(co, ctx) {
   const num = h('div', { class: 'small' });
   const question = h('div', { class: 'qq' });
   const options = h('div', { class: 'opts' });
-  const fb = blocRetour();
   const bSuivante = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: suivante }, `${nom} suivante`);
+  const fb = blocRetour(bSuivante);
 
   function suivante() {
     if (!file.length) file = melanger(co.questions);
@@ -53,5 +53,5 @@ export function monterQcm(co, ctx) {
   }
 
   suivante();
-  return h('div', { class: 'card' }, num, question, options, fb, h('div', { class: 'row' }, bSuivante));
+  return h('div', { class: 'card' }, num, question, options, fb);
 }

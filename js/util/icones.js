@@ -23,6 +23,8 @@ const TRACES = {
     ['path', { d: 'M15.5 4.6a3.5 3.5 0 0 1 0 6.8' }], ['path', { d: 'M18 14.6c2.4.7 4 2.9 4 5.9' }]],
   // Boîte de réception : envois reçus (admin)
   reception: [['path', { d: 'M3 13.5L6 5h12l3 8.5V20H3z' }], ['path', { d: 'M3 13.5h5l1.2 2.8h5.6l1.2-2.8h5' }]],
+  // Croix : quitter un couloir
+  croix: [['path', { d: 'M6 6l12 12' }], ['path', { d: 'M18 6L6 18' }]],
   // Téléphone avec flèche : installer l'appli
   installer: [['rect', { x: 6, y: 2.5, width: 12, height: 19, rx: 2.5 }], ['path', { d: 'M12 7v7' }], ['path', { d: 'M9 11.5l3 3 3-3' }],
     ['path', { d: 'M10.5 18.5h3' }]],

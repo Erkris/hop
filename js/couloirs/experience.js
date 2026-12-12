@@ -21,8 +21,8 @@ export function monterExperience(co, ctx) {
   const options = h('div', { class: 'opts' });
   const bIndice = h('button', { class: 'btn', type: 'button' }, 'Un indice');
   const etapes = h('ol', { class: 'steps' });
-  const fb = blocRetour();
   const bAutre = h('button', { class: 'btn p', type: 'button', hidden: true, onclick: nouvelle }, 'Autre expérience');
+  const fb = blocRetour(bAutre);
   let file = [];
   let x = null;
   let numero = 0;
@@ -76,5 +76,5 @@ export function monterExperience(co, ctx) {
   return h('div', { class: 'card' },
     co.exemple ? exemple(co.exemple) : null,
     niveau, cote, h('div', { class: 'qq' }, 'Que peut-on conclure ?'),
-    options, h('div', { class: 'row' }, bIndice), etapes, fb, h('div', { class: 'row' }, bAutre));
+    options, h('div', { class: 'row' }, bIndice), etapes, fb);
 }
