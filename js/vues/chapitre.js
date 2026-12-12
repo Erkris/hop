@@ -188,8 +188,9 @@ export function vueChapitre(contenu, base) {
 
 /**
  * Barre du haut d'un couloir : croix pour quitter, segments de la séance
- * (vert : réponse donnée, jaune : la suivante, gris : à venir ; le couloir
- * est terminé après 5 réponses) et compteur « ×N » dès 2 bonnes réponses d'affilée.
+ * (vert : juste du premier coup sans indice, rouge : sinon, jaune : la suivante,
+ * gris : à venir ; la séance compte 5 réponses) et compteur « ×N » dès 2 bonnes
+ * réponses d'affilée.
  */
 function barreCouloir(ctx, co, retourVers, titreChapitre) {
   const quitter = h('a', { class: 'quitter', href: retourVers, 'aria-label': `Quitter le couloir (retour à « ${titreChapitre} »)` }, icone('croix'));
@@ -200,9 +201,11 @@ function barreCouloir(ctx, co, retourVers, titreChapitre) {
   const serie = h('span', { class: 'serie-couloir', hidden: true });
   const maj = (s) => {
     const n = Math.min(s.tentatives, REPONSES_POUR_TERMINER);
-    cases.forEach((c, i) => { c.className = i < n ? 'fait' : i === n ? 'en-cours' : ''; });
+    const reponses = s.reponses ?? [];
+    cases.forEach((c, i) => { c.className = i < n ? (reponses[i] === false ? 'faux' : 'juste') : i === n ? 'en-cours' : ''; });
+    const justes = reponses.slice(0, n).filter(Boolean).length;
     segments.setAttribute('aria-valuenow', String(n));
-    segments.setAttribute('aria-valuetext', n >= REPONSES_POUR_TERMINER ? 'Couloir terminé' : `${n} réponse${n > 1 ? 's' : ''} sur ${REPONSES_POUR_TERMINER}`);
+    segments.setAttribute('aria-valuetext', `${n >= REPONSES_POUR_TERMINER ? 'Séance terminée' : `${n} réponse${n > 1 ? 's' : ''} sur ${REPONSES_POUR_TERMINER}`}${n ? `, ${justes} juste${justes > 1 ? 's' : ''}` : ''}`);
     serie.hidden = (s.serie ?? 0) < 2;
     serie.replaceChildren(eclair(), `×${s.serie}`);
     // Sous « Exact ! » : la série en cours (le panneau peut s'afficher juste après).
@@ -232,11 +235,22 @@ export function vueCouloir(contenu, couloirId, base) {
   const suivant = d.couloirs[index + 1];
   const numero = d.couloirs.slice(0, index + 1).filter((c) => c.type !== 'bilan').length;
   const ctx = creerContexte(d, contenu.id, co);
+  // Couloir déjà terminé : on le rejoue de zéro pour battre son record.
+  const ligneRecord = h('p', { class: 'ligne-record' });
+  const majRecord = () => {
+    const r = ctx.seance.record;
+    ligneRecord.hidden = !r?.termine;
+    if (!r?.termine) return;
+    ligneRecord.replaceChildren('Ton record : ', rangeeEtoiles(r.etoiles),
+      r.score >= 100 ? ' · 100 %, sans faute !' : ' · Vise 100 % !');
+  };
+  majRecord();
 
   const section = h('section', { class: `band couloir type-${co.type}` },
     h('div', { class: 'wrap' },
       barreCouloir(ctx, co, base, d.titre),
       h('h2', {}, co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`),
+      ligneRecord,
       h('span', { class: 'meth' }, co.methode ?? METHODES[co.type]),
       co.consigne ? h('p', {}, riche(co.consigne)) : null,
       MONTEURS[co.type](co, ctx),
@@ -277,7 +291,12 @@ export function vueCouloir(contenu, couloirId, base) {
       revoir: () => {
         section.classList.remove('fin');
         section.replaceChildren(...couloirEnCours);
-        ctx.lancerReprise();
+        // Des erreurs : elles sont reposées d'abord. Aucune : « M'entraîner
+        // encore » lance une séance neuve, comme en rouvrant le couloir.
+        if (!ctx.lancerReprise()) {
+          ctx.nouvelleSeance();
+          majRecord();
+        }
         ctx.suivante?.();
         window.scrollTo(0, 0);
         (bandeauReprise.hidden ? section.querySelector('h2') : bandeauReprise).scrollIntoView({ block: 'start' });

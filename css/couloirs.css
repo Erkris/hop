@@ -143,7 +143,8 @@
 .barre-couloir .quitter:hover { background: var(--tar2); color: var(--ink); }
 .segments { flex: 1; display: flex; gap: 5px; }
 .segments span { flex: 1; height: 10px; border-radius: 999px; background: var(--line); transition: background-color .3s; }
-.segments span.fait { background: var(--ok); }
+.segments span.juste { background: var(--ok); }
+.segments span.faux { background: var(--ko); }
 .segments span.en-cours { background: var(--acc); }
 .serie-couloir {
   flex: none; min-width: 44px; padding: 4px 10px; border-radius: 999px; text-align: center;
@@ -264,4 +265,21 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .confettis { display: none; }
+}
+
+/* --- Rejouer un couloir : record à battre, nouveau record ------------------------ */
+.ligne-record { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -4px 0 8px; font-weight: 600; color: var(--soft); }
+.ligne-record .etoiles .etoile { width: 18px; height: 18px; color: light-dark(#d99a00, var(--acc)); }
+.fin-score { margin: 4px 0 0; font-size: 18px; font-weight: 800; }
+.nouveau-record {
+  display: inline-block; justify-self: center; align-self: center; width: fit-content; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px;
+  background: var(--acc); color: #1b2333; font-weight: 800;
+  animation: etoile .6s cubic-bezier(.2, .9, .3, 1.4) .9s both;
+}
+/* L'étoile gagnée : elle arrive après les autres, tourne et brille. */
+.fin-etoiles .etoile.gagnee { animation: etoile-gagnee 1.1s cubic-bezier(.2, .9, .3, 1.3) calc(.6s + var(--i) * .25s) both; }
+@keyframes etoile-gagnee {
+  0%   { transform: scale(0) rotate(-180deg); opacity: 0; filter: drop-shadow(0 0 0 #ffc93c00); }
+  60%  { transform: scale(1.35) rotate(15deg); opacity: 1; filter: drop-shadow(0 0 14px #ffc93c); }
+  100% { transform: scale(1) rotate(0); filter: drop-shadow(0 0 6px #ffc93c99); }
 }

@@ -30,6 +30,7 @@ Fichiers `.dc.html` : du HTML avec des styles en ligne, à lire comme des maquet
 - [x] Étape 8 bis · Les boîtes des cartes mémoire (barre empilée, pastilles, résumé)
 - [x] Étape 8 ter · « Revoir mon erreur » repose vraiment les questions ratées
 - [x] Étape 4 bis · La piste d'un chapitre, v2
+- [x] Rejouer un couloir terminé = repartir de zéro (séance neuve, record à battre)
 - [ ] Captures finales et pull request vers main
 
 ---
@@ -108,6 +109,10 @@ Fait :
 - Contraste : la piste est assombrie de 25 % par rapport à l'en-tête, et un couloir pas commencé estompe son numéro et son icône à 72 % mais son texte à 80 % seulement : le texte blanc garde au moins 4,5 de contraste sur toutes les matières (vert SVT compris).
 - Un couloir commencé plus loin dans l'ordre (pas le couloir courant) est rempli mais pas estompé.
 - L'introduction du chapitre (« Six couloirs, environ 20 minutes… ») n'est plus affichée : les pastilles donnent ces informations.
+
+## Rejouer un couloir terminé
+
+Ouvrir un couloir déjà terminé (depuis la piste, ou « M'entraîner encore » en fin de séance sans erreur) démarre une séance neuve : segments vides (vert : juste du premier coup sans indice, rouge sinon), score et série à 0, et remise à zéro dans la progression de tentatives, réussites et erreurs (maj à maintenant, pour la synchronisation). Le meilleur score est gardé, donc les étoiles ne baissent jamais : un couloir est « terminé » dès qu'il a 5 réponses ou un meilleur score. Sous le titre : « Ton record : ★★☆ · Vise 100 % ! ». En fin de séance : le score de la séance, et « Nouveau record ! » avec l'étoile gagnée qui s'anime. Un couloir terminé avec un meilleur score de 0 n'est pas remis à zéro (il perdrait son étoile). Tests : tests/rejouer.test.mjs et supabase/tests/database/09_remise_a_zero.test.sql.
 
 ## Étape 5 · Dans un couloir
 

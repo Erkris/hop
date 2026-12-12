@@ -273,8 +273,11 @@ export async function vueBilanEnfant(profil, eleveId) {
       h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
       h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},
         `${s.couloir.titre} : `,
-        h('strong', {}, `${s.stats.reussites} bonnes réponses sur ${s.stats.tentatives}`),
-        s.stats.meilleur_score ? ` (meilleure séance ${s.stats.meilleur_score} %)` : '',
+        s.stats.tentatives
+          ? [h('strong', {}, `${s.stats.reussites} bonnes réponses sur ${s.stats.tentatives}`),
+            s.stats.meilleur_score ? ` (meilleure séance ${s.stats.meilleur_score} %)` : '']
+          // Couloir rejoué, remis à zéro : il reste le record.
+          : [h('strong', {}, `meilleure séance ${s.stats.meilleur_score} %`), ' (rejoué depuis)'],
         s.stats.dernier_passage ? ` · le ${dateCourte(s.stats.dernier_passage)}` : ''))),
     ));
   }

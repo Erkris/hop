@@ -5,7 +5,8 @@
 import { h, remplacer } from '../util/dom.js';
 import { ProgressionLocale, session, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
-import { compterSerie } from '../progression/seance.js';
+import { compterSerie, seanceNeuve, recordCouloir } from '../progression/seance.js';
+import { couloirTermine } from '../progression/serie.js';
 
 /** Méthode d'apprentissage affichée par défaut pour chaque type de couloir. */
 export const METHODES = {
@@ -22,14 +23,23 @@ export const METHODES = {
 /**
  * Contexte remis à chaque couloir : de quoi enregistrer les réponses
  * (sur l'appareil, et dans la session pour le bilan).
+ * Rejouer un couloir déjà terminé = repartir de zéro : séance neuve (segments,
+ * score et série à 0) et remise à zéro de sa progression, meilleur score gardé.
  */
 export function creerContexte(contenu, contenuId, couloir) {
   const progression = new ProgressionLocale(contenuId);
   const ses = session(contenuId);
-  const stats = (ses.couloirs[couloir.id] ??= {
-    tentatives: 0, reussites: 0, serie: 0, meilleureSerie: 0, erreurs: {}, messages: {}, rappel: null, finVue: false,
-    ratees: [],
-  });
+  /** Démarre une séance neuve ; si le couloir est terminé, remet sa progression à zéro. */
+  const demarrer = () => {
+    const avant = progression.couloir(couloir.id);
+    const record = recordCouloir(couloir, avant);
+    if (couloirTermine(couloir, avant)) progression.repartirDeZero(couloir.id);
+    return seanceNeuve(record);
+  };
+  if (!ses.couloirs[couloir.id] || couloirTermine(couloir, progression.couloir(couloir.id))) {
+    ses.couloirs[couloir.id] = demarrer();
+  }
+  const stats = ses.couloirs[couloir.id];
   // Écran de fin (js/couloirs/fin.js) : une fois par séance, après la 5e réponse,
   // ou quand la file de cartes du jour est vide. Le bilan n'en a pas.
   const annoncerFin = () => {
@@ -70,6 +80,13 @@ export function creerContexte(contenu, contenuId, couloir) {
       ctx.surQuestion?.(ctx.questionReprise, ctx.reprise.length);
       return ctx.questionReprise ? ctx.reprise.shift() : tirer();
     },
+    /** « M'entraîner encore » : nouvelle séance dans ce couloir, comme en le rouvrant. */
+    nouvelleSeance() {
+      Object.assign(stats, demarrer());
+      ctx.finEnAttente = false;
+      ctx.reprise = [];
+      ctx.surReponse?.(stats);
+    },
     /** Met les éléments ratés de la séance en tête ; renvoie leur nombre. */
     lancerReprise() {
       ctx.reprise = [...new Set(stats.ratees)];
@@ -91,6 +108,7 @@ export function creerContexte(contenu, contenuId, couloir) {
       }
       if (!ok && element !== undefined) stats.ratees.push(element);
       stats.tentatives++;
+      stats.reponses.push(Boolean(ok));
       if (ok) stats.reussites++;
       else if (rappel) stats.rappel = rappel;
       // Série de bonnes réponses d'affilée (compteur « ×4 ») et meilleure série.

@@ -4,7 +4,8 @@
 // Plein écran à la couleur de la matière : confettis, 1 à 3 étoiles qui
 // apparaissent l'une après l'autre, trois chiffres (bonnes réponses, meilleure
 // série, jours de suite), carte « À retenir » avec l'erreur la plus fréquente,
-// boutons « Couloir suivant » et « Revoir mon erreur ».
+// boutons « Couloir suivant » et « Revoir mon erreur ». Couloir rejoué : score
+// de la séance, et « Nouveau record ! » avec l'étoile gagnée qui s'anime.
 // Animations en CSS (couloirs.css), coupées avec prefers-reduced-motion.
 // =============================================================================
 
@@ -39,10 +40,17 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
       Array.from({ length: ETOILES_MAX }, (_, i) => {
         const e = etoile({ pleine: i < r.etoiles, taille: i === 1 ? 76 : 56 });
         e.style.setProperty('--i', i);
+        if (r.etoilesGagnees?.includes(i)) e.classList.add('gagnee');
         return e;
       })),
     titreFin,
     h('p', { class: 'fin-couloir-nom' }, titre),
+    h('p', { class: 'fin-score' }, `Score de la séance : ${r.score} %`),
+    r.nouveauRecord
+      ? h('p', { class: 'nouveau-record', role: 'status' }, 'Nouveau record !',
+        r.etoilesGagnees.length ? h('span', { class: 'visuellement-cache' },
+          ` Tu gagnes ${r.etoilesGagnees.length} étoile${r.etoilesGagnees.length > 1 ? 's' : ''}.`) : null)
+      : r.record?.termine ? h('p', { class: 'fin-couloir-nom' }, `Ton record : ${r.record.score} %`) : null,
     // Chiffre au-dessus de son libellé (ordre visuel inversé en CSS ; dt reste avant dd).
     h('dl', { class: 'fin-chiffres' },
       h('div', {}, h('dt', {}, 'bonnes réponses'), h('dd', {}, `${r.bonnes}/${r.total}`)),

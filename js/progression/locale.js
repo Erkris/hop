@@ -102,6 +102,28 @@ export class ProgressionLocale {
   }
 
   /**
+   * Rejouer un couloir terminé : remet à zéro tentatives, réussites et erreurs,
+   * garde le meilleur score (donc les étoiles) et date la ligne de maintenant pour
+   * que la synchronisation l'envoie (sync_progression garde la ligne la plus récente).
+   * Ne fait rien si le meilleur score est 0 : le couloir n'est terminé que par ses
+   * tentatives, les remettre à zéro lui ferait perdre son étoile. Renvoie true si
+   * la remise à zéro a eu lieu.
+   */
+  repartirDeZero(couloirId) {
+    const d = lireTout();
+    const c = d.couloirs[this.contenuId]?.[couloirId];
+    if (!c || !(c.meilleur_score > 0)) return false;
+    c.tentatives = 0;
+    c.reussites = 0;
+    c.erreurs = {};
+    c.maj = maintenant();
+    d.aEnvoyer.couloirs[`${this.contenuId}|${couloirId}`] = true;
+    ecrireTout(d);
+    signaler();
+    return true;
+  }
+
+  /**
    * Enregistre une réponse dans un couloir.
    *   ok : bonne réponse ? · erreur : code d'erreur fréquente (facultatif)
    *   scoreSession : score en % de la séance en cours (pour le meilleur score)

@@ -34,8 +34,11 @@ export async function vueMonBilan(profil) {
       h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
       h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},
         `${s.couloir.titre} : `,
-        h('strong', {}, `${s.stats.reussites} / ${s.stats.tentatives}`),
-        s.stats.meilleur_score ? ` (meilleure séance ${s.stats.meilleur_score} %)` : ''))),
+        s.stats.tentatives
+          ? [h('strong', {}, `${s.stats.reussites} / ${s.stats.tentatives}`),
+            s.stats.meilleur_score ? ` (meilleure séance ${s.stats.meilleur_score} %)` : '']
+          // Couloir rejoué, remis à zéro : il reste le record.
+          : [h('strong', {}, `record ${s.stats.meilleur_score} %`), ' (rejoué, séance en cours)']))),
     ));
   }
 
