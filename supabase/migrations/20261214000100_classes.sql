@@ -376,6 +376,10 @@ $$;
 
 revoke all on function prive.compter_tentative(text, integer) from public, authenticated, anon;
 
+-- Ménage nocturne : même sans nouvelle tentative, aucune adresse IP n'est
+-- gardée plus d'une journée (3 h 23 UTC ; cron.schedule remplace une tâche du même nom).
+select cron.schedule('hop-nettoyer-tentatives', '23 3 * * *', 'delete from prive.tentatives where minute < now() - interval ''1 hour''');
+
 -- -----------------------------------------------------------------------------
 -- Trouver une classe par son jeton ou son code (fonctions classe-publique et
 -- inscrire-parent, clé secret seulement). Compte la tentative avant la

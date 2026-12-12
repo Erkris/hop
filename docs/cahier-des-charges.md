@@ -29,19 +29,21 @@ Trois rôles, et chaque enfant a un seul parent, qui crée son compte, pour resp
 | --- | --- | --- |
 | Parent | Adulte qui inscrit son enfant | Créer le compte de l'enfant, voir sa progression, supprimer le compte |
 | Élève | Enfant inscrit par un parent | Réviser, voir sa progression, envoyer des cours |
-| Admin | Pierre | Tout voir, traiter les envois, publier les contenus |
+| Admin | Pierre | Tout voir, traiter les envois, publier les contenus, créer les classes et choisir leurs cours |
 
 **Connexion**
 
 - Parent : e-mail et mot de passe, avec confirmation par e-mail.
 - Élève : pseudo et mot de passe ou code à 6 chiffres définis par le parent, sans e-mail. Techniquement, un e-mail interne non distribuable est généré (ex. `pseudo@eleves.hop.local`).
 - Session gardée sur le téléphone : l'élève ne se reconnecte pas à chaque fois.
-- Inscription sur invitation uniquement : Pierre invite chaque parent par e-mail depuis l'espace admin, l'inscription libre est désactivée côté Supabase. Les comptes élèves passent par une fonction serveur appelée par le parent.
+- Inscription sur invitation uniquement, l'inscription libre restant désactivée côté Supabase : Pierre invite un parent par e-mail depuis l'espace admin, ou le parent rejoint une classe par son lien d'invitation ou son code, puis reçoit le même e-mail d'invitation. Les comptes élèves passent par une fonction serveur appelée par le parent.
+- Chaque élève appartient à une seule classe ; un parent peut avoir des enfants dans des classes différentes.
 - Le rôle (`parent`, `eleve`, `admin`) est stocké dans `app_metadata`, que l'utilisateur ne peut pas modifier.
 
 **Données personnelles**
 
 - Élève : pseudo et classe seulement. Aucun nom, aucune photo de profil.
+- Code et lien d'invitation d'une classe lisibles par le serveur seulement ; tentatives limitées par adresse IP et par minute.
 - Hébergement Supabase en région Europe (Paris).
 - Page de confidentialité et bouton « Supprimer le compte » (supprime progression et envois).
 - Photos de cours supprimées après publication du contenu.
@@ -54,16 +56,18 @@ L'application reste une seule page web, pensée d'abord pour iPhone, avec le sty
 | --- | --- | --- |
 | Public | Accueil | Présentation, bouton « Se connecter », lien parent « Créer un compte » (sur invitation) |
 | Public | Connexion | Pseudo ou e-mail, mot de passe |
-| Élève | Mes matières | Matières, puis chapitres publiés, avec un indicateur de progression par chapitre |
+| Public | Rejoindre une classe | Par le lien d'invitation (`#/rejoindre/<jeton>`) ou le code (`#/rejoindre`) : la classe, puis l'e-mail du parent |
+| Élève | Mes matières | Matières, puis chapitres publiés de sa classe et communs, avec un indicateur de progression par chapitre |
 | Élève | Chapitre | Les couloirs d'exercices, chacun avec sa méthode d'apprentissage indiquée |
 | Élève | Couloir | Exercice en cours, indices pas à pas, correction expliquée |
 | Élève | Mon bilan | Scores par chapitre, cartes à revoir aujourd'hui, conseils de révision |
 | Élève | Envoyer un cours | Matière, titre du chapitre, photos ou texte, consigne de masquer son nom |
 | Élève | Mes envois | Liste des envois avec statut (reçu, en cours, publié, refusé) |
-| Parent | Mes enfants | Ajouter un enfant, voir son bilan, réinitialiser son mot de passe, supprimer le compte |
+| Parent | Mes enfants | Ajouter un enfant (classe du lien, du code ou d'arrivée), voir sa classe et son bilan, changer de classe par code, réinitialiser son mot de passe, supprimer le compte |
 | Admin | Envois reçus | Liste filtrable par statut et matière, aperçu des photos, téléchargement |
-| Admin | Contenus | Import d'un JSON, aperçu comme un élève, publier ou dépublier |
-| Admin | Utilisateurs | Inviter un parent, nombre de comptes, activité, suppression |
+| Admin | Contenus | Import d'un JSON (pour une classe, commun ou sans classe), aperçu comme un élève, publier ou dépublier, classes de chaque contenu |
+| Admin | Classes | Créer une classe, code et lien (copier, partager, renouveler), ouvrir ou fermer les inscriptions, cours à cocher par matière, élèves et familles, changer un élève de classe |
+| Admin | Utilisateurs | Inviter un parent (avec une classe), nombre de comptes, activité, suppression |
 
 ## Progression par élève
 
@@ -111,12 +115,14 @@ Les élèves envoient leurs cours depuis l'application, Pierre les traite dans l
 
 ## Modèle de données Supabase
 
-Cinq tables et un espace de stockage privé, toutes protégées par la sécurité au niveau des lignes (RLS).
+Sept tables et un espace de stockage privé, toutes protégées par la sécurité au niveau des lignes (RLS).
 
 | Table | Colonnes principales | Rôle |
 | --- | --- | --- |
-| `profils` | `id` (= utilisateur), `role`, `pseudo`, `classe`, `parent_id`, `cree_le` | Un profil par compte, l'élève pointe vers son parent |
-| `contenus` | `id`, `niveau`, `matiere`, `chapitre`, `titre`, `version`, `donnees` (jsonb), `publie`, `maj` | Un chapitre de cours au format JSON |
+| `classes` | `id`, `nom`, `niveau`, `annee_scolaire`, `code` (6 caractères, sans 0/O/1/I/L), `jeton` (64 caractères), `inscriptions_ouvertes`, `cree_le` | Une classe ; nom unique par année |
+| `classe_contenus` | `classe_id`, `contenu_id`, `ajoute_le` | Les cours de chaque classe |
+| `profils` | `id` (= utilisateur), `role`, `pseudo`, `classe_id`, `parent_id`, `cree_le` | Un profil par compte, l'élève pointe vers son parent et sa classe (obligatoire pour un élève, vide sinon) |
+| `contenus` | `id`, `niveau`, `matiere`, `chapitre`, `titre`, `version`, `donnees` (jsonb), `publie`, `commun`, `classe_origine_id`, `maj` | Un chapitre de cours au format JSON ; une version par classe d'origine (vide : commune ou générique) |
 | `progression_cartes` | `eleve_id`, `contenu_id`, `carte_id`, `boite`, `prochaine_revision`, `maj` | Une ligne par carte mémoire et par élève |
 | `progression_couloirs` | `eleve_id`, `contenu_id`, `couloir_id`, `tentatives`, `reussites`, `meilleur_score`, `erreurs` (jsonb), `dernier_passage` | Une ligne par couloir et par élève |
 | `envois` | `id`, `eleve_id`, `matiere`, `chapitre`, `texte`, `photos` (liste des chemins), `statut`, `contenu_id`, `message_admin`, `cree_le`, `publie_le`, `photos_supprimees_le` | Un cours envoyé par un élève |
@@ -128,7 +134,9 @@ Stockage `envois` : privé, chemin `{eleve_id}/{envoi_id}/{n}.jpg`, jamais de li
 | Donnée | Élève | Parent | Admin |
 | --- | --- | --- | --- |
 | `profils` | Lire le sien | Lire le sien et celui de son enfant | Tout |
-| `contenus` | Lire les contenus publiés | Lire les contenus publiés | Tout, publier |
+| `classes` | Lire la sienne (sans code ni jeton) | Lire celles de ses enfants et sa classe d'arrivée (sans code ni jeton) | Lire ; code, jeton et modifications par la fonction `gerer-classe` |
+| `classe_contenus` | Lire ceux de sa classe | Lire ceux des classes de ses enfants | Tout |
+| `contenus` | Lire les publiés de sa classe et les communs | Lire les publiés des classes de ses enfants et les communs | Tout, publier |
 | `progression_*` | Lire et écrire la sienne | Lire celle de son enfant | Lire |
 | `envois` | Créer et lire les siens | Lire ceux de son enfant | Tout, changer le statut |
 | Photos | Déposer dans son dossier | Aucun accès | Lire, supprimer |
@@ -138,6 +146,8 @@ Stockage `envois` : privé, chemin `{eleve_id}/{envoi_id}/{n}.jpg`, jamais de li
 - Le rôle admin est lu dans `app_metadata` (jamais `user_metadata`, modifiable par l'utilisateur).
 - Les règles de mise à jour vérifient le propriétaire avant ET après (`using` + `with check`), pour qu'un élève ne puisse pas attribuer une ligne à un autre.
 - Un élève ne peut pas modifier le `statut` de ses envois : seul l'admin le peut.
+- La classe d'un élève vient de `app_metadata.classe_id`, posée par le serveur (lien ou code vérifié, ou admin) : ni l'élève ni le parent ne la choisissent directement.
+- Un envoi publié ajoute son contenu à la classe de l'élève (déclencheur).
 - La clé `secret` de Supabase reste uniquement dans les fonctions serveur, jamais dans la page.
 
 ## Format JSON d'un contenu

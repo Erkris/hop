@@ -8,7 +8,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(37);
 
 -- Classes, comptes, contenus ------------------------------------------------------
 insert into public.classes (id, nom, annee_scolaire, code, jeton) values
@@ -153,6 +153,10 @@ select lives_ok($$ select public.trouver_classe(null, 'ZZZZ99', '10.0.0.1') from
   'Jusqu''à 10 tentatives par minute');
 select throws_ok($$ select * from public.trouver_classe(null, 'ZZZZ99', '10.0.0.1') $$, 'P0001', null,
   'La 11e tentative de la minute est refusée');
+
+reset role;
+select ok(exists (select 1 from cron.job where jobname = 'hop-nettoyer-tentatives' and schedule = '23 3 * * *'),
+  'Les tentatives (adresses IP) sont effacées chaque nuit');
 
 -- Changer de classe ne touche pas la progression ------------------------------------------------
 reset role;
