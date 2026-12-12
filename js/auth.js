@@ -56,6 +56,9 @@ export async function chargerProfil(user) {
     // Classe de l'élève (nom affiché dans « Moi ») ; null pour les autres rôles.
     classe_id: data?.classe_id ?? null,
     classe: data?.classes?.nom ?? null,
+    // Parent : classe d'arrivée (lien ou code de son inscription), proposée
+    // quand il ajoute un enfant.
+    arrivee: role === 'parent' ? user.app_metadata?.classe_id ?? null : null,
     // L'e-mail technique d'un élève n'a aucun intérêt à l'écran.
     email: role === 'eleve' ? null : user.email,
   };

@@ -65,6 +65,7 @@ const COQUILLE = [
   './js/vues/cadre.js',
   './js/vues/chapitre.js',
   './js/vues/confidentialite.js',
+  './js/vues/rejoindre.js',
   './js/vues/connexion.js',
   './js/vues/envois.js',
   './js/vues/lien.js',

@@ -25,6 +25,7 @@ import { cadre } from './vues/cadre.js';
 import { vueParent, vueBilanEnfant } from './vues/parent.js';
 import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
 import { vueConfidentialite } from './vues/confidentialite.js';
+import { vueRejoindreLien, vueRejoindreCode } from './vues/rejoindre.js';
 import { vueEnvoyer, vueMesEnvois } from './vues/envois.js';
 import { vueAdminEnvois, vueAdminEnvoi } from './vues/admin/envois.js';
 import { vueAdminContenus, vueApercu, vueContenuAdmin } from './vues/admin/contenus.js';
@@ -51,6 +52,9 @@ const ROUTES = [
   ['/parent', (_, profil) => vueParent(profil), PARENT],
   ['/parent/enfant/:id', ({ id }, profil) => vueBilanEnfant(profil, id), PARENT],
   ['/confidentialite', () => vueConfidentialite()],
+  // Rejoindre une classe : par le lien d'invitation, ou par le code.
+  ['/rejoindre', (_, profil) => vueRejoindreCode(profil)],
+  ['/rejoindre/:jeton', ({ jeton }, profil) => vueRejoindreLien(profil, jeton)],
   ['/mot-de-passe-oublie', () => vueMotDePasseOublie()],
   // Liens reçus par e-mail : accessibles même déjà connecté (autre compte sur l'appareil).
   ['/bienvenue', (_, __, query) => vueLien(query, 'invite')],

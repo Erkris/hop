@@ -1,7 +1,9 @@
 // =============================================================================
 // Hop · espace parent
-// - Mes enfants : ajouter un enfant (pseudo, classe, code), changer son code
-//   ou sa classe, supprimer son compte.
+// - Mes enfants : ajouter un enfant (pseudo, code, et sa classe : celle du
+//   lien ou du code choisi, sinon la classe d'arrivée du parent, sinon un code
+//   à saisir), changer son code ou sa classe (avec le code de la nouvelle
+//   classe), supprimer son compte.
 // - Bilan d'un enfant : sa progression, lue en base (lecture seule).
 // Les lectures passent par la RLS (un parent ne voit que ses enfants) ; les
 // modifications passent par les fonctions serveur creer-eleve et gerer-eleve.
@@ -15,6 +17,7 @@ import { resumeChapitre } from './matieres.js';
 import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
 import { carteEnvoi } from './envois.js';
+import { classeChoisie, oublierClasseChoisie, champCodeClasse, codeNet } from './rejoindre.js';
 
 const PSEUDO = /^[a-z0-9][a-z0-9._-]{2,19}$/;
 
@@ -69,7 +72,7 @@ export async function vueParent(profil) {
     }
     const client = await sb();
     const [enfants, activite] = await Promise.all([
-      client.from('profils').select('id, pseudo, classe, cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
+      client.from('profils').select('id, pseudo, classe_id, classes(nom), cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
       client.from('progression_couloirs').select('eleve_id, dernier_passage').order('dernier_passage', { ascending: false }).limit(500),
     ]);
     if (enfants.error) {
@@ -84,6 +87,7 @@ export async function vueParent(profil) {
   }
 
   await rafraichir();
+  const ajout = await formulaireAjout(profil, rafraichir);
 
   return cadre(profil, '#/parent',
     h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
@@ -91,7 +95,7 @@ export async function vueParent(profil) {
       h('p', {}, 'Créez le compte de votre enfant, suivez ses révisions, changez son code s\'il l\'oublie.'))),
     h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
       zone,
-      formulaireAjout(rafraichir),
+      ajout,
       h('p', { class: 'small' },
         'Hop ne garde de votre enfant que son pseudo et sa classe. ',
         h('a', { href: '#/confidentialite' }, 'En savoir plus'), '.'))),
@@ -129,19 +133,25 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
 
   // Changer la classe
   const formClasse = () => {
-    const input = h('input', { id: `classe-${enfant.id}`, value: enfant.classe ?? '', maxlength: 20, required: true });
-    const bouton = h('button', { class: 'btn p petit', type: 'submit' }, 'Enregistrer');
+    const input = champCodeClasse(`classe-${enfant.id}`);
+    const bouton = h('button', { class: 'btn p petit', type: 'submit' }, 'Changer de classe');
     return h('form', {
       onsubmit: async (e) => {
         e.preventDefault();
+        const code = codeNet(input.value);
+        if (code.length !== 6) return retour(fb, false, 'Le code de la classe a 6 caractères (lettres et chiffres).');
         bouton.disabled = true;
         try {
-          await appeler('gerer-eleve', { action: 'classe', eleve_id: enfant.id, classe: input.value });
+          const r = await appeler('gerer-eleve', { action: 'classe', eleve_id: enfant.id, code });
           await rafraichir();
+          // La carte est redessinée : le message va sur la nouvelle.
+          const nouvelle = document.querySelector(`[data-enfant="${enfant.id}"] .fb`);
+          if (nouvelle) retour(nouvelle, true, `${enfant.pseudo} est maintenant dans la classe « ${r.classe.nom} ». Sa progression est conservée.`);
         } catch (er) { retour(fb, false, er.message); bouton.disabled = false; }
       },
     },
-    h('label', { for: `classe-${enfant.id}` }, 'Classe'), input,
+    h('label', { for: `classe-${enfant.id}` }, 'Code de la nouvelle classe'), input,
+    h('p', { class: 'small' }, 'Donné par l\'enseignant de la nouvelle classe. Les révisions déjà faites sont conservées.'),
     h('div', { class: 'row' }, bouton, h('button', { class: 'btn petit', type: 'button', onclick: fermer }, 'Annuler')));
   };
 
@@ -154,10 +164,10 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
     } catch (er) { retour(fb, false, er.message); e.target.disabled = false; }
   };
 
-  return h('article', { class: 'card enfant' },
+  return h('article', { class: 'card enfant', 'data-enfant': enfant.id },
     h('h2', {}, enfant.pseudo),
     h('p', { class: 'small' }, [
-      enfant.classe,
+      enfant.classes?.nom ? `classe « ${enfant.classes.nom} »` : null,
       dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
     ].filter(Boolean).join(' · ')),
     h('div', { class: 'row actions-enfant' },
@@ -172,13 +182,50 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
   );
 }
 
+/**
+ * Classe proposée pour un nouvel enfant : celle choisie par lien ou code
+ * (#/rejoindre), sinon la classe d'arrivée du parent, sinon aucune.
+ * Renvoie { cle: { jeton } | { code } | {}, nom } ou null.
+ */
+async function classeProposee(profil) {
+  const choisie = classeChoisie();
+  if (choisie?.jeton || choisie?.code) {
+    return { cle: choisie.jeton ? { jeton: choisie.jeton } : { code: choisie.code }, nom: choisie.nom };
+  }
+  if (profil.arrivee && navigator.onLine) {
+    const client = await sb();
+    const { data } = await client.from('classes').select('nom').eq('id', profil.arrivee).maybeSingle();
+    if (data) return { cle: {}, nom: data.nom };
+  }
+  return null;
+}
+
 /** Formulaire « Ajouter un enfant ». */
-function formulaireAjout(rafraichir) {
+async function formulaireAjout(profil, rafraichir) {
   const pseudo = h('input', {
     id: 'pseudo', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false',
     maxlength: 20, placeholder: 'ex. eclair-du-36', required: true,
   });
-  const classe = h('input', { id: 'classe', value: '6e', maxlength: 20, required: true });
+  // Classe : proposée (lien, code ou classe d'arrivée), ou code à saisir.
+  let proposee = await classeProposee(profil);
+  const zoneClasse = h('div', { class: 'choix-classe' });
+  let codeClasse = null;
+  const dessinerClasse = () => {
+    if (proposee) {
+      codeClasse = null;
+      remplacer(zoneClasse,
+        h('p', { class: 'label' }, 'Classe'),
+        h('p', { class: 'classe-retenue' }, h('strong', {}, proposee.nom),
+          h('button', { class: 'btn petit', type: 'button', onclick: () => { proposee = null; dessinerClasse(); codeClasse.focus(); } }, 'Autre classe')));
+    } else {
+      codeClasse = champCodeClasse('code-classe');
+      remplacer(zoneClasse,
+        h('label', { for: 'code-classe' }, 'Code de la classe'),
+        codeClasse,
+        h('p', { class: 'small' }, 'Donné par l\'enseignant : 6 lettres et chiffres, par exemple K7M2QX.'));
+    }
+  };
+  dessinerClasse();
   const { input: code, el: elCode } = champCode('code');
   const accord = h('input', { id: 'accord', type: 'checkbox', required: true });
   const fb = h('div', { class: 'fb', role: 'alert' });
@@ -192,12 +239,22 @@ function formulaireAjout(rafraichir) {
       if (!PSEUDO.test(p)) return retour(fb, false, 'Pseudo : 3 à 20 caractères, lettres minuscules sans accent, chiffres, point ou tiret, sans espace.');
       const err = verifierCode(code.value);
       if (err) return retour(fb, false, err);
+      let cle = proposee?.cle ?? null;
+      if (!cle) {
+        const c = codeNet(codeClasse.value);
+        if (c.length !== 6) return retour(fb, false, 'Le code de la classe a 6 caractères (lettres et chiffres).');
+        cle = { code: c };
+      }
       if (!accord.checked) return retour(fb, false, 'Cochez la case d\'accord parental pour continuer.');
       bouton.disabled = true;
       try {
-        const r = await appeler('creer-eleve', { pseudo: p, classe: classe.value, motDePasse: code.value, consentement: true });
+        const r = await appeler('creer-eleve', { pseudo: p, ...cle, motDePasse: code.value, consentement: true });
+        // Classe du lien ou du code : servie une fois. La classe d'arrivée reste proposée.
+        if (cle.jeton || cle.code) { oublierClasseChoisie(); proposee = null; }
+        proposee ??= await classeProposee(profil);
+        dessinerClasse();
         retour(fb, true, [
-          `Compte créé ! Votre enfant peut se connecter sur hop.rubs.ovh avec :`,
+          `Compte créé dans la classe « ${r.classe.nom} » ! Votre enfant peut se connecter sur hop.rubs.ovh avec :`,
           identifiants(r.pseudo, code.value),
           'Notez-les : le code ne sera plus affiché (vous pourrez toujours le changer).',
         ]);
@@ -216,8 +273,7 @@ function formulaireAjout(rafraichir) {
   h('label', { for: 'pseudo' }, 'Pseudo'),
   pseudo,
   h('p', { class: 'small' }, 'Pas de nom ni de prénom : un surnom que votre enfant retiendra.'),
-  h('label', { for: 'classe' }, 'Classe'),
-  classe,
+  zoneClasse,
   h('label', { for: 'code' }, 'Code de connexion (6 chiffres) ou mot de passe'),
   elCode,
   h('label', { class: 'case', for: 'accord' }, accord,
@@ -243,7 +299,7 @@ export async function vueBilanEnfant(profil, eleveId) {
   if (!navigator.onLine) throw new Error('Pas de connexion internet : le bilan de votre enfant a besoin du réseau.');
   const client = await sb();
   const [enfant, cartes, couloirs, liste, envois] = await Promise.all([
-    client.from('profils').select('id, pseudo, classe').eq('id', eleveId).eq('parent_id', profil.id).maybeSingle(),
+    client.from('profils').select('id, pseudo, classes(nom)').eq('id', eleveId).eq('parent_id', profil.id).maybeSingle(),
     client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision').eq('eleve_id', eleveId),
     client.from('progression_couloirs').select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage').eq('eleve_id', eleveId),
     listerContenus(),
@@ -287,6 +343,7 @@ export async function vueBilanEnfant(profil, eleveId) {
     h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
       h('p', { class: 'fil' }, h('a', { href: '#/parent' }, '← Mes enfants')),
       h('h1', {}, `Bilan de ${e.pseudo}`),
+      e.classes?.nom ? h('p', { class: 'surtitre' }, `Classe « ${e.classes.nom} »`) : null,
       h('p', {}, blocs.length
         ? `${totalARevoir} carte${totalARevoir > 1 ? 's' : ''} à revoir aujourd'hui.`
         : 'Pas encore de révision enregistrée.'))),

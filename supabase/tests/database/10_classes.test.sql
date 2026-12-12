@@ -8,7 +8,7 @@
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(36);
 
 -- Classes, comptes, contenus ------------------------------------------------------
 insert into public.classes (id, nom, annee_scolaire, code, jeton) values
@@ -98,6 +98,18 @@ select results_eq($$ select id from public.contenus where matiere = 'Test 10' or
   $$ values ('c0000000-0000-0000-0000-0000000000a1'::uuid), ('c0000000-0000-0000-0000-0000000000c1'::uuid) $$,
   'Le parent voit les contenus de la classe de son enfant et les communs');
 select throws_ok($$ select code, jeton from public.classes $$, '42501', null, 'Le parent ne lit ni le code ni le jeton');
+
+-- Parent 2 : sa classe d'arrivée (dans son jeton), en plus de celle de son enfant.
+select set_config('request.jwt.claims',
+  '{"sub":"22222222-0000-0000-0000-000000000002","role":"authenticated","app_metadata":{"role":"parent","classe_id":"c1a55e00-0000-0000-0000-0000000000c1"}}', true);
+select results_eq($$ select nom from public.classes order by nom $$,
+  $$ values ('Classe B test 10'), ('Classe fermée test 10') $$,
+  'Le parent voit aussi sa classe d''arrivée');
+-- Un élève ne peut pas se donner une classe par son jeton (seul le rôle parent compte).
+select set_config('request.jwt.claims',
+  '{"sub":"aaaaaaaa-0000-0000-0000-00000000000a","role":"authenticated","app_metadata":{"role":"eleve","classe_id":"c1a55e00-0000-0000-0000-0000000000b1"}}', true);
+select results_eq($$ select nom from public.classes $$, $$ values ('Classe A test 10') $$,
+  'Pour un élève, seule la classe de son profil compte');
 
 -- Admin --------------------------------------------------------------------------------
 select set_config('request.jwt.claims',

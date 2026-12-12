@@ -1,8 +1,8 @@
 // =============================================================================
 // Hop · creer-eleve (parent seulement)
-// Corps : { pseudo, motDePasse, consentement: true, code? }
+// Corps : { pseudo, motDePasse, consentement: true, code? | jeton? }
 // Crée le compte de l'enfant, sans e-mail réel : pseudo@eleves.hop.local.
-// Classe : celle du code saisi (classe ouverte), sinon la classe d'arrivée du
+// Classe : celle du code saisi ou du lien d'invitation (classe ouverte), sinon la classe d'arrivée du
 // parent (lien ou code de son inscription, ou choisie par l'admin à
 // l'invitation). Un parent peut ainsi inscrire un autre enfant dans une autre
 // classe avec un autre code.
@@ -18,10 +18,11 @@ export default {
     const p = pseudo(corps.pseudo);
     const motDePasse = motDePasseEleve(corps.motDePasse);
 
-    // Classe : par le code saisi, sinon la classe d'arrivée du parent.
+    // Classe : par le code saisi ou le lien, sinon la classe d'arrivée du parent.
     let classe: { id: string; nom: string };
-    if (typeof corps.code === 'string' && corps.code.trim()) {
-      classe = await trouverClasse(ctx.admin, { code: corps.code }, ctx.ip);
+    const jeton = typeof corps.jeton === 'string' && corps.jeton ? corps.jeton : null;
+    if (jeton || (typeof corps.code === 'string' && corps.code.trim())) {
+      classe = await trouverClasse(ctx.admin, jeton ? { jeton } : { code: corps.code }, ctx.ip);
     } else {
       const { data: u, error: e0 } = await ctx.admin.auth.admin.getUserById(ctx.appelant);
       if (e0) throw e0;

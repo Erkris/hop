@@ -28,7 +28,7 @@ const FILTRES_STATUT = [
 ];
 const LIBELLES = { recu: 'Reçu', en_cours: 'En cours', publie: 'Publié', refuse: 'Refusé' };
 
-const auteur = (e) => (e.profils ? `${e.profils.pseudo} (${e.profils.classe ?? '?'})` : 'compte supprimé');
+const auteur = (e) => (e.profils ? `${e.profils.pseudo} (${e.profils.classes?.nom ?? '?'})` : 'compte supprimé');
 
 // --- Liste ------------------------------------------------------------------------
 
@@ -53,7 +53,7 @@ export async function vueAdminEnvois(profil, query) {
   else {
     const client = await sb();
     let req = client.from('envois')
-      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, profils(pseudo, classe)')
+      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, profils(pseudo, classes(nom))')
       .order('cree_le', { ascending: false }).limit(200);
     if (statut === 'a-traiter') req = req.in('statut', ['recu', 'en_cours']);
     else if (statut !== 'tous') req = req.eq('statut', statut);
@@ -96,7 +96,7 @@ export async function vueAdminEnvoi(profil, id) {
 
   const client = await sb();
   const [{ data: e, error }, { data: contenus }] = await Promise.all([
-    client.from('envois').select('*, profils(pseudo, classe)').eq('id', id).maybeSingle(),
+    client.from('envois').select('*, profils(pseudo, classes(nom))').eq('id', id).maybeSingle(),
     client.from('contenus').select('id, matiere, chapitre, titre, publie').order('matiere').order('chapitre'),
   ]);
   if (error || !e) { remplacer(corps, h('p', { class: 'card erreur' }, 'Envoi introuvable.')); return vue; }

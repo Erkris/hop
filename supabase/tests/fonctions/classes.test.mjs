@@ -178,6 +178,12 @@ test('le parent inscrit ajoute un enfant dans sa classe d\'arrivée, puis un aut
   assert.equal((await profil(r2.corps.id)).classe_id, classes.b.id, 'autre classe, avec son code');
   assert.ok(await connexion(`cadet-${S}@eleves.hop.local`, '445566'), 'l\'élève se connecte toujours par pseudo et mot de passe');
 
+  // Avec le lien d'invitation d'une classe (parent déjà connecté qui ouvre un lien).
+  const r3 = await fonction('creer-eleve', jetons.parent, { pseudo: `lien-${S}`, motDePasse: '778899', consentement: true, jeton: classes.a.jeton });
+  assert.equal(r3.statut, 200, JSON.stringify(r3.corps));
+  assert.equal((await profil(r3.corps.id)).classe_id, classes.a.id, 'classe du lien');
+  assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `lien2-${S}`, motDePasse: '778899', consentement: true, jeton: 'f'.repeat(64) })).statut, 404, 'lien inconnu');
+
   // Parent sans classe d'arrivée : le code est demandé.
   assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `seul-${S}`, motDePasse: '112233', consentement: true })).statut, 400);
 });
@@ -204,7 +210,7 @@ test('gerer-classe : créer, lister, modifier, fermer', async () => {
   const l = await fonction('gerer-classe', jetons.admin, { action: 'lister' });
   const a = l.corps.classes.find((x) => x.id === classes.a.id);
   assert.equal(a.code, classes.a.code, 'l\'admin lit le code');
-  assert.equal(a.eleves, 1, 'nombre d\'élèves');
+  assert.equal(a.eleves, 2, 'nombre d\'élèves');
 
   const m = await fonction('gerer-classe', jetons.admin, { action: 'modifier', classe_id: c.id, nom: `Renommée ${S}`, inscriptions_ouvertes: false });
   assert.equal(m.statut, 200);
@@ -226,8 +232,8 @@ test('gerer-classe : renouveler le code et le lien, les anciens ne marchent plus
 test('gerer-classe : élèves et familles d\'une classe, changer un élève de classe', async () => {
   const d = await fonction('gerer-classe', jetons.admin, { action: 'detail', classe_id: classes.a.id });
   assert.equal(d.statut, 200);
-  assert.equal(d.corps.eleves.length, 1);
-  const e = d.corps.eleves[0];
+  assert.equal(d.corps.eleves.length, 2);
+  const e = d.corps.eleves.find((x) => x.pseudo === `aine-${S}`);
   assert.deepEqual([e.pseudo, e.parent.email], [`aine-${S}`, emailInscrit]);
 
   assert.equal((await fonction('gerer-classe', jetons.admin, { action: 'changer-eleve', eleve_id: e.id, classe_id: classes.b.id })).statut, 200);

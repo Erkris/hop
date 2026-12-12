@@ -295,6 +295,16 @@ body:has(.avec-onglets) { padding-bottom: 0; }
 .champ-code { display: flex; gap: 8px; }
 .champ-code input { flex: 1; }
 
+/* --- Classes : code, classe retenue, carte de la classe ---------------------- */
+/* Code de classe : capitales espacées, lisible à recopier. */
+.code-classe { font: 600 22px ui-monospace, Menlo, monospace; letter-spacing: 4px; text-transform: uppercase; }
+.code-classe::placeholder { letter-spacing: 2px; font-weight: 400; text-transform: none; }
+.choix-classe .label { font-weight: 600; margin: 14px 0 6px; }
+.classe-retenue { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--okb); }
+.carte-classe h2 { margin: 4px 0; }
+.carte-classe .small { margin: 0; }
+
 /* --- Page de confidentialité --------------------------------------------- */
 .texte-long { max-width: 720px; }
 .texte-long h2 { font-size: 20px; margin-top: 26px; }

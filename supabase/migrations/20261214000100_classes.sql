@@ -200,7 +200,8 @@ alter table public.profils add constraint profils_classe_eleve
 
 -- -----------------------------------------------------------------------------
 -- Classes de l'utilisateur courant : la sienne (élève), celles de ses enfants
--- (parent). security definer : évite de réévaluer la RLS de profils.
+-- (parent), et la classe d'arrivée d'un parent. security definer : évite de
+-- réévaluer la RLS de profils.
 -- -----------------------------------------------------------------------------
 create or replace function prive.mes_classes()
 returns setof uuid
@@ -212,7 +213,14 @@ as $$
   select p.classe_id
   from public.profils p
   where p.classe_id is not null
-    and (p.id = (select auth.uid()) or p.parent_id = (select auth.uid()));
+    and (p.id = (select auth.uid()) or p.parent_id = (select auth.uid()))
+  union
+  -- Classe d'arrivée d'un parent (lien ou code de son inscription, ou choisie
+  -- par l'admin) : posée par le serveur dans app_metadata, donc dans le jeton.
+  select (j ->> 'classe_id')::uuid
+  from (select (select auth.jwt()) -> 'app_metadata' as j) m
+  where j ->> 'role' = 'parent'
+    and j ->> 'classe_id' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 $$;
 
 revoke all on function prive.mes_classes() from public;
