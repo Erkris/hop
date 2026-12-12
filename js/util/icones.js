@@ -44,3 +44,20 @@ export function flamme() {
     svg('path', { fill: '#e8590c', d: 'M12 2c1 3.5 5.5 6 5.5 11.5A5.5 5.5 0 0 1 12 19a5.5 5.5 0 0 1-5.5-5.5C6.5 10 9 9 9 6c2 1.2 2.6 3 2.6 3S13 6.5 12 2z' }),
     svg('path', { fill: '#ffd43b', d: 'M12 11c.8 1.6 2.5 2.6 2.5 4.6A2.5 2.5 0 0 1 12 18a2.5 2.5 0 0 1-2.5-2.4c0-1.6 1.2-2.2 1.6-3.4.5.6.9 1.3.9 1.3S12.6 12.4 12 11z' }));
 }
+
+/** Étoile (couloir terminé, fin de couloir) : pleine (jaune) ou vide (contour). Décorative. */
+export function etoile({ pleine = true, taille = 16, classe = 'etoile' } = {}) {
+  return svg('svg', {
+    class: `${classe} ${pleine ? 'pleine' : 'vide'}`, width: taille, height: taille, viewBox: '0 0 24 24',
+    fill: pleine ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linejoin': 'round',
+    'aria-hidden': 'true', focusable: 'false',
+  }, [svg('path', { d: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' })]);
+}
+
+/** Éclair (compteur de série dans un couloir). Décoratif. */
+export function eclair({ taille = 16 } = {}) {
+  return svg('svg', {
+    class: 'eclair', width: taille, height: taille, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false',
+  }, [svg('path', { d: 'M13 2L4 14h7l-1 8 9-12h-7z' })]);
+}

@@ -10,6 +10,7 @@
 
 import { h, riche } from '../util/dom.js';
 import { ETOILES_MAX } from '../progression/etoiles.js';
+import { etoile } from '../util/icones.js';
 
 const COULEURS_CONFETTIS = ['#ffc93c', '#ffffff', '#ff8a80', '#5fd08f', '#8ec5ff'];
 
@@ -33,16 +34,20 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
   const titreFin = h('h2', { tabindex: '-1' }, r.sansFaute ? 'Sans faute !' : 'Couloir terminé !');
   const el = h('div', { class: 'ecran-fin' },
     confettis(),
-    h('p', { class: 'fin-couloir-nom' }, titre),
-    titreFin,
     h('div', { class: 'fin-etoiles', role: 'img', 'aria-label': `${r.etoiles} étoile${r.etoiles > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
-      Array.from({ length: ETOILES_MAX }, (_, i) => h('span', {
-        class: i < r.etoiles ? 'gagnee' : 'vide', style: `--i: ${i}`, 'aria-hidden': 'true',
-      }, '★'))),
+      Array.from({ length: ETOILES_MAX }, (_, i) => {
+        const e = etoile({ pleine: i < r.etoiles, taille: i === 1 ? 76 : 56 });
+        e.style.setProperty('--i', i);
+        return e;
+      })),
+    titreFin,
+    h('p', { class: 'fin-couloir-nom' }, titre),
+    // Chiffre au-dessus de son libellé (ordre visuel inversé en CSS ; dt reste avant dd).
     h('dl', { class: 'fin-chiffres' },
-      h('div', {}, h('dt', {}, 'Bonnes réponses'), h('dd', {}, `${r.bonnes} / ${r.total}`)),
-      h('div', {}, h('dt', {}, 'Meilleure série'), h('dd', {}, `×${r.meilleureSerie}`)),
-      h('div', {}, h('dt', {}, 'Jours de suite'), h('dd', {}, String(jours)))),
+      h('div', {}, h('dt', {}, 'bonnes réponses'), h('dd', {}, `${r.bonnes}/${r.total}`)),
+      h('div', {}, h('dt', {}, 'meilleure série'), h('dd', {}, `×${r.meilleureSerie}`)),
+      h('div', { class: 'jours' }, h('dt', {}, 'de suite'), h('dd', {}, h('span', { 'aria-hidden': 'true' }, `${jours} j`),
+        h('span', { class: 'visuellement-cache' }, `${jours} jour${jours > 1 ? 's' : ''}`)))),
     h('section', { class: 'a-retenir', 'aria-labelledby': 'titre-a-retenir' },
       h('h3', { id: 'titre-a-retenir' }, 'À retenir'),
       r.aRetenir?.texte
@@ -51,9 +56,9 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
           : 'Relis la correction de chaque question ratée avant de passer à la suite.')),
     h('div', { class: 'fin-actions' },
       suivant
-        ? h('a', { class: 'btn jaune', href: suivant.href }, `Couloir suivant : ${suivant.titre}`)
+        ? h('a', { class: 'btn jaune', href: suivant.href }, 'Couloir suivant', h('span', { class: 'visuellement-cache' }, ` : ${suivant.titre}`))
         : h('a', { class: 'btn jaune', href: retourChapitre }, 'Revenir au chapitre'),
-      h('button', { class: 'btn clair', type: 'button', onclick: revoir },
+      h('button', { class: 'btn contour', type: 'button', onclick: revoir },
         r.sansFaute ? 'M\'entraîner encore' : 'Revoir mon erreur')));
   el.titre = titreFin;
   return el;

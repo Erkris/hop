@@ -19,7 +19,7 @@ import { monterExperience } from '../couloirs/experience.js';
 import { ProgressionLocale } from '../progression/locale.js';
 import { etatChapitre, ETOILES_MAX } from '../progression/etoiles.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
-import { icone } from '../util/icones.js';
+import { icone, etoile, eclair } from '../util/icones.js';
 import { ecranFin } from '../couloirs/fin.js';
 import { resumeSeance } from '../progression/seance.js';
 import { serieJours } from '../progression/serie.js';
@@ -46,17 +46,18 @@ const titreDe = (c) => c.titre ?? (c.type === 'bilan' ? 'Bilan de l\'entraîneme
  */
 /** Étoiles d'un couloir terminé : pleines et vides, lues « 2 étoiles sur 3 ». */
 const rangeeEtoiles = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-label': `${n} étoile${n > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
-  Array.from({ length: ETOILES_MAX }, (_, i) => h('span', { class: i < n ? 'pleine' : 'vide', 'aria-hidden': 'true' }, '★')));
+  Array.from({ length: ETOILES_MAX }, (_, i) => etoile({ pleine: i < n })));
 
 /** Haut de la piste : barre « 2 / 6 », étoiles gagnées et minutes restantes. */
 function avancement(e) {
   return h('div', { class: 'avancement' },
-    h('div', { class: 'avancement-barre', role: 'progressbar', 'aria-label': 'Couloirs terminés',
-      'aria-valuemin': 0, 'aria-valuemax': e.total, 'aria-valuenow': e.faits, 'aria-valuetext': `${e.faits} couloirs terminés sur ${e.total}` },
-    h('span', { style: `--p: ${e.total ? (100 * e.faits) / e.total : 0}%` })),
+    h('div', { class: 'avancement-ligne' },
+      h('div', { class: 'avancement-barre', role: 'progressbar', 'aria-label': 'Couloirs terminés',
+        'aria-valuemin': 0, 'aria-valuemax': e.total, 'aria-valuenow': e.faits, 'aria-valuetext': `${e.faits} couloirs terminés sur ${e.total}` },
+      h('span', { style: `--p: ${e.total ? (100 * e.faits) / e.total : 0}%` })),
+      h('strong', { class: 'compteur', 'aria-hidden': 'true' }, `${e.faits} / ${e.total}`)),
     h('p', { class: 'avancement-infos' },
-      h('strong', { class: 'compteur' }, `${e.faits} / ${e.total}`),
-      h('span', { class: 'pastille' }, h('span', { 'aria-hidden': 'true' }, '★ '), `${e.etoiles} étoile${e.etoiles > 1 ? 's' : ''} sur ${e.etoilesMax}`),
+      h('span', { class: 'pastille' }, `${e.etoiles} étoile${e.etoiles > 1 ? 's' : ''} sur ${e.etoilesMax}`),
       h('span', { class: 'pastille' }, e.minutes ? `≈ ${e.minutes} min restantes` : 'Chapitre terminé !')));
 }
 
@@ -85,9 +86,11 @@ export function vueChapitre(contenu, base) {
           },
             h('b', {}, bilan ? '★' : String(++n)),
             h('span', {}, titreDe(c),
-              h('small', {}, c.sous_titre ?? c.methode ?? METHODES[c.type], meilleur ? ` · meilleur score ${meilleur} %` : ''),
+              h('small', {}, e.etat === 'en-cours' && e.remplissage > 0 && e.remplissage < 1 && c.type !== 'cartes'
+                ? `En cours · ${Math.round(e.remplissage * REPONSES_POUR_TERMINER)} / ${REPONSES_POUR_TERMINER}`
+                : [c.sous_titre ?? c.methode ?? METHODES[c.type], meilleur ? ` · meilleur score ${meilleur} %` : '']),
               h('span', { class: 'visuellement-cache' }, ` (${LIBELLES[e.etat]})`)),
-            e.etat === 'termine' ? rangeeEtoiles(e.etoiles) : h('i', { 'aria-hidden': 'true' }));
+            e.etat === 'termine' ? rangeeEtoiles(e.etoiles) : e.etat === 'en-cours' ? h('i', { 'aria-hidden': 'true' }) : null);
         }),
       ),
     ),
@@ -112,7 +115,14 @@ function barreCouloir(ctx, co, retourVers, titreChapitre) {
     segments.setAttribute('aria-valuenow', String(n));
     segments.setAttribute('aria-valuetext', n >= REPONSES_POUR_TERMINER ? 'Couloir terminé' : `${n} réponse${n > 1 ? 's' : ''} sur ${REPONSES_POUR_TERMINER}`);
     serie.hidden = (s.serie ?? 0) < 2;
-    serie.textContent = `×${s.serie}`;
+    serie.replaceChildren(eclair(), `×${s.serie}`);
+    // Sous « Exact ! » : la série en cours (le panneau peut s'afficher juste après).
+    requestAnimationFrame(() => {
+      const titre = document.querySelector('.couloir .fb.ok .fb-titre');
+      if (!titre || (s.serie ?? 0) < 2) return;
+      (titre.nextElementSibling?.classList.contains('fb-serie') ? titre.nextElementSibling : titre.insertAdjacentElement('afterend', h('span', { class: 'fb-serie' })))
+        .textContent = `Série de ${s.serie} bonnes réponses`;
+    });
     serie.setAttribute('aria-label', `${s.serie} bonnes réponses d'affilée`);
     // Le compteur rebondit à chaque nouvelle bonne réponse.
     serie.classList.remove('rebond');
