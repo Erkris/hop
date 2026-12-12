@@ -15,6 +15,11 @@
 .flash { text-align: center; min-height: 210px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .flash .q { font-size: clamp(20px, 3.5vw, 26px); font-weight: 600; text-wrap: balance; }
 .flash .a { margin-top: 16px; font-size: 19px; color: var(--tar); font-weight: 600; text-wrap: balance; }
+/* Entraînement libre (cartes) : bandeau clair au-dessus de la carte. */
+.bandeau-libre {
+  margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.45;
+  background: light-dark(#eef3fb, #1f2a3c); color: var(--ink); border-left: 5px solid var(--acc);
+}
 .boxes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
 .boxes div { border: 2px dashed var(--line); border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 13px; line-height: 1.25; }
 .boxes small { display: block; color: var(--soft); font-size: 11px; }

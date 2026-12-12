@@ -8,7 +8,7 @@
 
 import { h, remplacer } from '../util/dom.js';
 import { melanger } from '../gabarits.js';
-import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui } from '../progression/leitner.js';
+import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe } from '../progression/leitner.js';
 
 const NOMS_BOITES = ['à apprendre', 'presque', 'en route', 'sue', 'acquise'];
 
@@ -28,6 +28,8 @@ export function monterCartes(co, ctx) {
   const bSavais = h('button', { class: 'btn p', type: 'button', hidden: true }, 'Je savais');
   const zoneCarte = h('div', { class: 'card flash', 'aria-live': 'polite' },
     num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
+  // Entraînement libre : rappelle que les boîtes ne bougent pas, et quand revenir.
+  const bandeauLibre = h('p', { class: 'bandeau-libre', role: 'status', hidden: true });
   const compteurs = NOMS_BOITES.map(() => h('strong', {}, '0'));
   const boites = h('div', { class: 'boxes' },
     NOMS_BOITES.map((nom, i) => h('div', {}, `Boîte ${i + 1}`, h('small', {}, nom), compteurs[i])));
@@ -49,7 +51,7 @@ export function monterCartes(co, ctx) {
       }
     }
     cur = file.shift();
-    num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? ' · entraînement libre' : ` · encore ${file.length + 1} à revoir`}`;
+    num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? '' : ` · encore ${file.length + 1} à revoir`}`;
     recto.textContent = cur.recto;
     verso.textContent = cur.verso;
     verso.hidden = true;
@@ -62,12 +64,21 @@ export function monterCartes(co, ctx) {
     const quand = date && date > aujourdhui()
       ? `Prochaine révision le ${new Date(date + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}.`
       : '';
-    const bLibre = h('button', { class: 'btn', type: 'button', onclick: () => { libre = true; remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais)); suivante(); } },
+    const bLibre = h('button', { class: 'btn', type: 'button', onclick: () => { libre = true; montrerBandeauLibre(); remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais)); suivante(); } },
       'M\'entraîner quand même');
     remplacer(zoneCarte,
       h('div', { class: 'q' }, 'Bravo, aucune carte à revoir aujourd\'hui !'),
       h('p', { class: 'small' }, quand, ' C\'est en espaçant les révisions qu\'on retient le mieux.'),
       h('div', { class: 'row centre' }, bLibre));
+  }
+
+  function montrerBandeauLibre() {
+    const date = prochaineDate(cartes, etats);
+    const n = date ? nombreARevoirLe(cartes, etats, date) : 0;
+    remplacer(bandeauLibre,
+      h('strong', {}, 'Entraînement libre :'), ' tes boîtes ne bougent pas.',
+      date ? [' Prochaine révision : ', h('strong', {}, dateEnClair(date)), n ? ` (${n} carte${n > 1 ? 's' : ''}).` : '.'] : '');
+    bandeauLibre.hidden = false;
   }
 
   bRetourner.addEventListener('click', () => {
@@ -98,5 +109,5 @@ export function monterCartes(co, ctx) {
   });
 
   suivante();
-  return h('div', {}, zoneCarte, boites, note);
+  return h('div', {}, bandeauLibre, zoneCarte, boites, note);
 }

@@ -24,7 +24,7 @@ Fichiers `.dc.html` : du HTML avec des styles en ligne, à lire comme des maquet
 - [x] Étape 6 · Fin de couloir
 - [x] Étape 6 bis · Alignement des étapes 3 à 6 sur les maquettes
 - [x] Étape 7 · Écran d'accueil public
-- [ ] Étape 8 · Cartes mémoire en entraînement libre
+- [x] Étape 8 · Cartes mémoire en entraînement libre
 - [ ] Captures finales et pull request vers main
 
 ---
