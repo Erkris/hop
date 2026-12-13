@@ -135,17 +135,49 @@
 /* Leçon en plein écran : la croix remplace la barre d'onglets. */
 .avec-onglets:has(.couloir) > .onglets { display: none; }
 
-.barre-couloir { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
-.barre-couloir .quitter {
-  flex: none; width: 44px; height: 44px; margin-left: -10px; display: grid; place-items: center;
-  border-radius: 12px; color: var(--soft);
+/* Barre collée en haut pendant tout le couloir. Dans l'appli installée (barre
+   d'état « black-translucent »), elle descend sous l'heure et la batterie grâce à
+   la marge sûre ; fond opaque à la couleur de la page, prolongé sur toute la
+   largeur (ombre + découpe), pour que la leçon ne passe pas dessous en transparence.
+   Sous un bandeau collé (synchronisation, aperçu admin), c'est le bandeau qui porte
+   la marge sûre : la barre se range juste dessous (--haut-bandeaux, cadre.js). */
+.couloir:not(.fin) { padding-top: 0; }
+.barre-couloir {
+  position: sticky; top: 0; z-index: 8;
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 0 14px; padding: calc(8px + var(--safe-top)) 0 8px;
+  background: var(--bg);
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax);
 }
-.barre-couloir .quitter:hover { background: var(--tar2); color: var(--ink); }
+.avec-onglets:has(> .bandeau-sync:not([hidden]), > .bandeau-apercu) .barre-couloir {
+  top: var(--haut-bandeaux, 0px); padding-top: 8px;
+}
+/* Les questions amenées à l'écran (scrollIntoView) s'arrêtent sous la barre
+   (8 + 48 + 8 px, plus 8 px d'air). */
+html:has(.barre-couloir) { scroll-padding-top: calc(72px + var(--safe-top)); }
+html:has(.avec-onglets > :is(.bandeau-sync:not([hidden]), .bandeau-apercu)):has(.barre-couloir) {
+  scroll-padding-top: calc(72px + var(--haut-bandeaux, 0px));
+}
+/* Croix : vrai bouton, zone tactile de 48 px. */
+.barre-couloir .quitter {
+  flex: none; width: 48px; height: 48px; margin-left: -12px; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 12px;
+  background: transparent; color: var(--ink); cursor: pointer; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.barre-couloir .quitter .icone { width: 28px; height: 28px; }
+.barre-couloir .quitter:hover { background: var(--tar2); }
+.barre-couloir .quitter:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+/* Segments : 12 px de haut ; « à venir » en gris contrasté (3:1 au moins sur le
+   fond), case en cours en jaune cerclé de brun sur fond clair. */
 .segments { flex: 1; display: flex; gap: 5px; }
-.segments span { flex: 1; height: 10px; border-radius: 999px; background: var(--line); transition: background-color .3s; }
+.segments span {
+  flex: 1; height: 12px; border-radius: 999px; transition: background-color .3s;
+  background: light-dark(#858d9b, #6b7486);
+}
 .segments span.juste { background: var(--ok); }
 .segments span.faux { background: var(--ko); }
-.segments span.en-cours { background: var(--acc); }
+.segments span.en-cours { background: var(--acc); box-shadow: inset 0 0 0 2px light-dark(#a06a00, transparent); }
 .serie-couloir {
   flex: none; min-width: 44px; padding: 4px 10px; border-radius: 999px; text-align: center;
   background: var(--acc); color: #1b2333; font-weight: 800; font-size: 16px;

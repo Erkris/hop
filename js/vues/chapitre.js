@@ -193,7 +193,10 @@ export function vueChapitre(contenu, base) {
  * réponses d'affilée.
  */
 function barreCouloir(ctx, co, retourVers, titreChapitre) {
-  const quitter = h('a', { class: 'quitter', href: retourVers, 'aria-label': `Quitter le couloir (retour à « ${titreChapitre} »)` }, icone('croix'));
+  const quitter = h('button', {
+    type: 'button', class: 'quitter', 'aria-label': 'Quitter le couloir', title: `Retour à « ${titreChapitre} »`,
+    onclick: () => { location.hash = retourVers; },
+  }, icone('croix'));
   if (co.type === 'bilan') return h('div', { class: 'barre-couloir' }, quitter);
   const cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
   const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement du couloir',
