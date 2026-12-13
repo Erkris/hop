@@ -92,7 +92,7 @@ function ligneChapitre({ ch, a }) {
     h('span', { class: 'sigle', 'aria-hidden': 'true' }, sigleMatiere(ch.matiere)),
     h('span', { class: 'titre' }, ch.titre),
     h('span', { class: 'visuellement-cache' }, ` · ${ch.matiere}${a ? ` · ${a.faits} couloir${a.faits > 1 ? 's' : ''} terminé${a.faits > 1 ? 's' : ''} sur ${a.total}` : ''}`),
-    a ? h('span', { class: 'pourcent' }, fini ? 'Fini !' : `${a.pourcent} %`)
+    a ? h('span', { class: 'pourcent' }, fini ? 'Fini !' : `${a.pourcent}\u00a0%`)
       : h('span', { class: 'small hors-ligne' }, 'Au retour du réseau'),
     a ? h('span', { class: 'barre', 'aria-hidden': 'true', style: `--p: ${a.pourcent}%` }, h('span', {})) : null));
 }

@@ -108,7 +108,7 @@ test('texte d\'un couloir : pas de meilleure séance tant qu\'il n\'est pas term
   const q = { type: 'qcm' };
   assert.equal(texteCouloir(q, null), null);
   assert.equal(texteCouloir(q, { tentatives: 1, reussites: 0, meilleur_score: 0 }), 'en cours : 1 réponse sur 5');
-  assert.equal(texteCouloir(q, { tentatives: 6, reussites: 5, meilleur_score: 80 }), '5 bonnes réponses sur 6 · meilleure séance 80 %');
+  assert.equal(texteCouloir(q, { tentatives: 6, reussites: 5, meilleur_score: 80 }), '5 bonnes réponses sur 6 · meilleure séance 80\u00a0%');
   // Rejoué après une séance à 100 % : le record, pas « 0 / 1 ».
-  assert.equal(texteCouloir(q, { tentatives: 1, reussites: 0, meilleur_score: 100 }), 'meilleure séance 100 % · rejoué, séance en cours');
+  assert.equal(texteCouloir(q, { tentatives: 1, reussites: 0, meilleur_score: 100 }), 'meilleure séance 100\u00a0% · rejoué, séance en cours');
 });

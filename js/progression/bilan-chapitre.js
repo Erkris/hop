@@ -24,7 +24,7 @@ export function niveauScore(score) {
 
 /**
  * Vignette d'un couloir :
- *   { id, titre, type, ligne, detail, etoiles, score, niveau }
+ *   { id, titre, type, ligne, unite?, detail, etoiles, score, niveau }
  * - cartes mémoire : « X / Y cartes sues » (boîte 3 ou plus) ;
  * - autre couloir répondu dans la séance : « bonnes / réponses », et son meilleur
  *   score seulement si la séance est complète (5 réponses) ;
@@ -40,7 +40,7 @@ export function vignetteCouloir(c, seance, prog) {
     const cartes = c.cartes ?? [];
     const sues = cartes.filter((k) => (etats[k.id]?.boite ?? 1) >= BOITE_SUE).length;
     const score = cartes.length ? Math.round((100 * sues) / cartes.length) : null;
-    return { ...base, ligne: `${sues} / ${cartes.length} cartes sues`, detail: null, score, niveau: niveauScore(score) };
+    return { ...base, ligne: `${sues} / ${cartes.length}`, unite: 'cartes sues', detail: null, score, niveau: niveauScore(score) };
   }
   const s = seance.couloirs?.[c.id];
   if (!s?.tentatives) return { ...base, ligne: 'pas encore fait cette fois', detail: record };

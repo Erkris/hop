@@ -52,7 +52,7 @@ export const TROPHEES = [
   { id: 'sept-jours', nom: '7 jours de suite', icone: 'flamme', test: (s) => s.recordJours >= 7 },
   { id: 'serie-dix', nom: 'Série de 10 réponses', icone: 'eclair', test: (s) => s.meilleureSerie >= 10 },
   { id: 'premier-cours', nom: 'Premier cours envoyé', icone: 'photo', test: (s) => s.envois >= 1 },
-  { id: 'bilan-parfait', nom: '100 % au bilan', icone: 'cible', test: (s) => s.bilan100 },
+  { id: 'bilan-parfait', nom: '100\u00a0% au bilan', icone: 'cible', test: (s) => s.bilan100 },
 ];
 
 /**

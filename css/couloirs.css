@@ -85,6 +85,28 @@
 .score small { display: block; color: var(--soft); font-size: 13px; }
 .score .total { background: var(--tar); border-color: var(--tar); color: #fff; }
 .score .total strong, .score .total small { color: #fff; }
+/* Bilan : couleur selon la réussite (vert à 100 %, jaune de 70 à 99 %, orange en dessous ; jamais rouge).
+   Le score est toujours écrit : la couleur n'est qu'un repère en plus. */
+.score {
+  --parfait: light-dark(#1d7a46, #5fd08f); --parfait-fond: light-dark(#e2f5e9, #16301f);
+  --bien: light-dark(#8a5d00, #ffd166);    --bien-fond: light-dark(#fff4d1, #33290f);
+  --a-travailler: light-dark(#b34700, #ffab70); --a-travailler-fond: light-dark(#ffe8d9, #3a2414);
+}
+.score .vignette-bilan { display: flex; flex-direction: column; gap: 2px; border-left-width: 5px; }
+.score .vignette-bilan .titre-vignette { font-weight: 600; }
+.score .vignette-bilan .unite { display: block; font-size: 15px; font-weight: 600; }
+.score .vignette-bilan .etoiles .etoile { width: 18px; height: 18px; color: light-dark(#d99a00, var(--acc)); }
+.score .vignette-bilan.niveau-parfait { border-left-color: var(--parfait); background: var(--parfait-fond); }
+.score .vignette-bilan.niveau-parfait strong { color: var(--parfait); }
+.score .vignette-bilan.niveau-bien { border-left-color: var(--bien); background: var(--bien-fond); }
+.score .vignette-bilan.niveau-bien strong { color: var(--bien); }
+.score .vignette-bilan.niveau-a-travailler { border-left-color: var(--a-travailler); background: var(--a-travailler-fond); }
+.score .vignette-bilan.niveau-a-travailler strong { color: var(--a-travailler); }
+.score .vignette-bilan.niveau-neutre strong { color: var(--soft); font-size: 16px; font-weight: 600; }
+.score .total.niveau-parfait { background: #1d7a46; border-color: #1d7a46; }
+.score .total.niveau-bien { background: #f2c230; border-color: #f2c230; }
+.score .total.niveau-bien, .score .total.niveau-bien strong, .score .total.niveau-bien small { color: #1b2333; }
+.score .total.niveau-a-travailler { background: #b34700; border-color: #b34700; }
 .tips li { margin: 6px 0; }
 .type-bilan { border-top: 6px solid var(--tar); }
 

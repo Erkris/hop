@@ -245,7 +245,7 @@ export function vueCouloir(contenu, couloirId, base) {
     ligneRecord.hidden = !r?.termine;
     if (!r?.termine) return;
     ligneRecord.replaceChildren('Ton record : ', rangeeEtoiles(r.etoiles),
-      r.score >= 100 ? ' · 100 %, sans faute !' : ' · Vise 100 % !');
+      r.score >= 100 ? ' · 100\u00a0%, sans faute !' : ' · Vise 100\u00a0% !');
   };
   majRecord();
 

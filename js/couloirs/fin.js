@@ -45,12 +45,12 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
       })),
     titreFin,
     h('p', { class: 'fin-couloir-nom' }, titre),
-    h('p', { class: 'fin-score' }, `Score de la séance : ${r.score} %`),
+    h('p', { class: 'fin-score' }, `Score de la séance : ${r.score}\u00a0%`),
     r.nouveauRecord
       ? h('p', { class: 'nouveau-record', role: 'status' }, 'Nouveau record !',
         r.etoilesGagnees.length ? h('span', { class: 'visuellement-cache' },
           ` Tu gagnes ${r.etoilesGagnees.length} étoile${r.etoilesGagnees.length > 1 ? 's' : ''}.`) : null)
-      : r.record?.termine ? h('p', { class: 'fin-couloir-nom' }, `Ton record : ${r.record.score} %`) : null,
+      : r.record?.termine ? h('p', { class: 'fin-couloir-nom' }, `Ton record : ${r.record.score}\u00a0%`) : null,
     // Chiffre au-dessus de son libellé (ordre visuel inversé en CSS ; dt reste avant dd).
     h('dl', { class: 'fin-chiffres' },
       h('div', {}, h('dt', {}, 'bonnes réponses'), h('dd', {}, `${r.bonnes}/${r.total}`)),

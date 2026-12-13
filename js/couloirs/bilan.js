@@ -12,6 +12,12 @@ import { h, riche } from '../util/dom.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { bilanChapitre, pourcent } from '../progression/bilan-chapitre.js';
+import { ETOILES_MAX } from '../progression/etoiles.js';
+import { etoile } from '../util/icones.js';
+
+/** Étoiles gagnées par un couloir (ne baissent jamais). */
+const rangeeEtoiles = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-label': `${n} étoile${n > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
+  Array.from({ length: ETOILES_MAX }, (_, i) => etoile({ pleine: i < n })));
 
 export function monterBilan(co, ctx) {
   const { contenu, session, progression } = ctx;
@@ -25,13 +31,16 @@ export function monterBilan(co, ctx) {
   const aRevoir = contenu.couloirs.filter((c) => c.type === 'cartes')
     .reduce((n, c) => n + fileDuJour(c.cartes, etats).length, 0);
 
-  const tuiles = b.vignettes.map((v) => h('div', { class: `vignette-bilan niveau-${v.niveau}` }, v.titre,
-    h('strong', {}, v.ligne),
+  // Couleur selon la réussite : vert à 100 %, jaune de 70 à 99 %, orange en dessous (jamais rouge).
+  const tuiles = b.vignettes.map((v) => h('div', { class: `vignette-bilan niveau-${v.niveau}` },
+    h('span', { class: 'titre-vignette' }, v.titre),
+    rangeeEtoiles(v.etoiles),
+    h('strong', {}, v.ligne, v.unite ? h('span', { class: 'unite' }, ` ${v.unite}`) : null),
     v.detail ? h('small', {}, v.detail) : null));
 
   return h('div', {},
     h('div', { class: 'score' },
-      h('div', { class: 'total' }, 'Séance', h('strong', {}, b.score === null ? '–' : pourcent(b.score)), h('small', {}, `${b.justes} / ${b.total} réponses justes`)),
+      h('div', { class: `total niveau-${b.niveau}` }, 'Séance', h('strong', {}, b.score === null ? '–' : pourcent(b.score)), h('small', {}, `${b.justes} / ${b.total} réponses justes`)),
       h('div', {}, 'Cartes à revoir aujourd\'hui', h('strong', {}, String(aRevoir))),
       tuiles),
     b.total === 0 ? h('p', { class: 'small' }, 'Fais quelques couloirs : ton score s\'affichera ici.') : null,

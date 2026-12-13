@@ -72,7 +72,7 @@ test('séance complète dans chaque type de couloir : tous comptent leurs répon
     assert.equal(v[id].niveau, 'parfait', id);
     assert.equal(p.couloir(id).tentatives, 5, `${id} : réponses enregistrées`);
   }
-  assert.equal(v.cartes.ligne, '2 / 4 cartes sues');
+  assert.equal(`${v.cartes.ligne} ${v.cartes.unite}`, '2 / 4 cartes sues');
   assert.equal(p.couloir('cartes').tentatives, 3, 'les cartes comptent aussi leurs réponses');
   assert.equal(b.total, 30, 'le score de la séance ne mélange pas les cartes');
   assert.equal(b.score, 100);
