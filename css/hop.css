@@ -842,3 +842,22 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .pied-moi { margin-top: 24px; text-align: center; }
 .btn.deconnexion { width: 100%; justify-content: center; }
 .pied-moi .small { margin-top: 10px; }
+
+/* --- Réglages IA (#/admin/ia) ------------------------------------------------------- */
+.depense-ia { margin: 0 0 8px; font-size: 15px; }
+.depense-ia strong { font-size: 24px; font-weight: 800; }
+.jauge-ia { height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); }
+.jauge-ia span { display: block; height: 100%; border-radius: 6px; background: var(--ok); }
+.jauge-ia.presque span { background: var(--ko); }
+.ligne-prix { padding: 12px 0; border-top: 1px solid var(--line); }
+.ligne-prix:first-of-type { border-top: 0; }
+.nom-modele { margin: 0 0 6px; overflow-wrap: anywhere; }
+.champs-prix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; margin-bottom: 8px; }
+@media (min-width: 640px) { .champs-prix { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.champs-prix label { margin: 0; }
+.champs-prix input { margin-top: 2px; }
+.defile-tableau { overflow-x: auto; margin: 0 -4px; }
+.tableau-ia { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tableau-ia th, .tableau-ia td { padding: 8px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tableau-ia th { font-weight: 700; color: var(--soft); }
+.wrap.large-ia { max-width: 860px; }

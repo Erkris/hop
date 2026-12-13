@@ -73,7 +73,8 @@ function erreurLecture(brut, e, corriger) {
 export async function vueAdminContenus(profil, query) {
   const corps = h('div', { class: 'wrap etroit pile-admin' });
   const vue = cadre(profil, '#/admin/contenus',
-    entete('Contenus', 'Importe le JSON produit par Claude, vérifie l\'aperçu, puis publie.'),
+    entete('Contenus', 'Importe le JSON produit par Claude, vérifie l\'aperçu, puis publie.',
+      h('div', { class: 'row' }, h('a', { class: 'btn clair', href: '#/admin/ia' }, 'Réglages IA'))),
     h('div', { class: 'band' }, corps));
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
   const client = await sb();

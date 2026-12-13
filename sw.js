@@ -43,6 +43,7 @@ const COQUILLE = [
   './js/vues/admin/commun.js',
   './js/vues/admin/contenus.js',
   './js/vues/admin/envois.js',
+  './js/vues/admin/ia.js',
   './js/vues/admin/utilisateurs.js',
   './js/envois/etapes.js',
   './js/envois/photos.js',
