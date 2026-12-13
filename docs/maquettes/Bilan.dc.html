@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Hop · mon bilan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+@keyframes anneau{from{stroke-dasharray:0 200}}
+@keyframes monter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.anneau{animation:anneau 1.2s cubic-bezier(.2,.8,.2,1) both}
+.monte{animation:monter .5s ease-out both}
+</style>
+</helmet>
+<div style="width: 390px; box-sizing: border-box; font-family: Lexend, system-ui, sans-serif; background: #14171f; color: #eef1f7; padding-bottom: 96px; position: relative">
+<header style="background: {{tartan}}; color: #fff; padding: 52px 20px 24px">
+<h1 style="margin: 0 0 4px; font-size: 32px; font-weight: 800">Mon bilan</h1>
+<p style="margin: 0 0 16px; font-size: 15px; opacity: .92">Aucune carte à revoir aujourd'hui. Bravo !</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: rgba(0,0,0,.2); border-radius: 16px; padding: 12px 8px; text-align: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffc93c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1.5 2 2 3 2-1-2.5-1-5 0-7z"/></svg>
+<div style="font-size: 24px; font-weight: 800">5 j</div><div style="font-size: 12px; opacity: .9">de suite</div></div>
+<div style="background: rgba(0,0,0,.2); border-radius: 16px; padding: 12px 8px; text-align: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="#ffc93c" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+<div style="font-size: 24px; font-weight: 800">23</div><div style="font-size: 12px; opacity: .9">étoiles</div></div>
+<div style="background: #ffc93c; color: #1b2333; border-radius: 16px; padding: 12px 8px; text-align: center">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2333" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h11v13H4zM8 7V4h12v13h-5"/></svg>
+<div style="font-size: 24px; font-weight: 800">37</div><div style="font-size: 12px">cartes sues</div></div>
+</div>
+</header>
+
+<section style="padding: 20px 16px 0">
+<div class="monte" style="background: #2a2130; border: 2px solid #ff8a65; border-radius: 18px; padding: 16px">
+<div style="font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #ff8a65">TON POINT FAIBLE</div>
+<div style="font-size: 17px; font-weight: 800; margin: 4px 0 2px">Déduire les activités d'un paysage</div>
+<div style="font-size: 14px; color: #c9cfdc">Habiter une métropole · meilleure séance 60 %</div>
+<a href="Couloir.dc.html" style="margin-top: 12px; display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: #ff8a65; color: #1b2333; font-weight: 800; text-decoration: none">M'entraîner maintenant</a>
+</div>
+</section>
+
+<section style="padding: 22px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 800">Mes chapitres</h2>
+<sc-for list="{{chapitres}}" as="c" hint-placeholder-count="4">
+<a class="monte" href="PisteV2.dc.html" style="text-decoration: none; color: #eef1f7; background: #1f2431; border: 1px solid #2c3343; border-radius: 18px; overflow: hidden; display: block">
+<div style="{{c.bande}}"></div>
+<div style="padding: 14px 16px; display: flex; gap: 14px; align-items: center">
+<svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="{{c.aria}}" style="flex: none">
+<circle cx="32" cy="32" r="26" fill="none" stroke="#2c3343" stroke-width="8"/>
+<circle class="anneau" cx="32" cy="32" r="26" fill="none" stroke="{{c.couleur}}" stroke-width="8" stroke-linecap="round" stroke-dasharray="{{c.dash}}" transform="rotate(-90 32 32)"/>
+<text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="#eef1f7" font-family="Lexend, sans-serif">{{c.fraction}}</text>
+</svg>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 12px; font-weight: 600; color: {{c.clair}}">{{c.matiere}}</div>
+<div style="font-size: 17px; font-weight: 800; line-height: 1.2">{{c.titre}}</div>
+<div style="display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap">
+<sc-for list="{{c.couloirs}}" as="k" hint-placeholder-count="6">
+<span style="{{k.style}}"></span>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #9aa3b5; margin-top: 6px">{{c.detail}}</div>
+</div>
+</div>
+</a>
+</sc-for>
+</section>
+
+<section style="padding: 22px 16px 0">
+<h2 style="margin: 0 0 10px; font-size: 20px; font-weight: 800">Mes conseils</h2>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="background: #1f2431; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45"><b style="color: #ffc93c">Chiffre ou nombre ?</b> Tu les as confondus 3 fois : le chiffre des centièmes est <b>un seul chiffre</b>.</div>
+<div style="background: #1f2431; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45"><b style="color: #ffc93c">Un peu chaque jour</b> vaut mieux que beaucoup la veille du contrôle.</div>
+</div>
+</section>
+
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; background: #1b1f29; border-top: 1px solid #2c3343; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 4px 22px">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; text-decoration: none; color: #9aa3b5; padding: 6px 0; min-height: 44px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg>Matières</a>
+<a href="Bilan.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; text-decoration: none; color: #ff8a65; background: #3a2420; border-radius: 12px; padding: 6px 0; min-height: 44px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg>Mon bilan</a>
+<a href="MesCours.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; text-decoration: none; color: #9aa3b5; padding: 6px 0; min-height: 44px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Mes cours</a>
+<a href="Moi.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; text-decoration: none; color: #9aa3b5; padding: 6px 0; min-height: 44px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Moi</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tartan":{"editor":"color","default":"#c8442a","options":["#c8442a","#2f6fb5","#6b4fbb"]},"$preview":{"width":390,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tartan = this.props.tartan ?? '#c8442a';
+    const ch = [
+      { titre: 'Les nombres décimaux', matiere: 'Mathématiques', couleur: '#6b4fbb', clair: '#b9a7f0', fait: 6, total: 16, et: [3,2,3,3,1,3,0,0,0,0,0,0,0,0,0,0], cartes: '28 / 30 cartes sues' },
+      { titre: 'Habiter une métropole', matiere: 'Histoire-géographie', couleur: '#d98a2b', clair: '#f0b56d', fait: 7, total: 7, et: [3,2,2,3,2,3,1], cartes: '9 / 28 cartes sues' },
+      { titre: 'La vitesse', matiere: 'Physique-chimie', couleur: '#e2593b', clair: '#ff9b84', fait: 3, total: 6, et: [0,3,0,2,1,0], cartes: '0 / 19 cartes sues' },
+      { titre: 'Le conte', matiere: 'Français', couleur: '#4a8ad4', clair: '#9cc3ff', fait: 0, total: 5, et: [0,0,0,0,0], cartes: '0 / 28 cartes sues' }
+    ];
+    const C = 2 * Math.PI * 26;
+    const chapitres = ch.map(c => ({
+      ...c,
+      fraction: c.fait + '/' + c.total,
+      aria: c.fait + ' couloirs terminés sur ' + c.total,
+      dash: (C * c.fait / c.total).toFixed(1) + ' ' + C.toFixed(1),
+      bande: 'height:6px;background:' + c.couleur,
+      detail: c.cartes + ' · ' + c.et.reduce((a, b) => a + b, 0) + ' ★',
+      couloirs: c.et.map(e => ({ style: 'width:16px;height:6px;border-radius:3px;background:' + (e === 3 ? '#ffc93c' : e === 2 ? '#c9a23a' : e === 1 ? '#7d6a3a' : '#2c3343') }))
+    }));
+    return { tartan, chapitres };
+  }
+}
+</script>
+</body>
+</html>
