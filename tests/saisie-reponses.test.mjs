@@ -1,4 +1,4 @@
-// Rejoue tous les contenus (contenus/ et les JSON de docs/cours/) : 200 exercices
+// Rejoue tous les contenus (contenus/ et les JSON de docs/cours/) : 300 exercices
 // par gabarit. Aucune réponse attendue ne doit devenir impossible à saisir :
 // la valeur affichée en correction, tapée telle quelle, est acceptée, et les
 // nombres des énoncés s'affichent exactement (sans arrondi trompeur).
@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { preparerExercice, diagnostiquer, egaux, fmt, lireNombre, estDecimal, arrondir } from '../js/gabarits.js';
 
-const TIRAGES = 200;
+const TIRAGES = 300;
 
 function jsonDe(dossier) {
   if (!existsSync(dossier)) return [];

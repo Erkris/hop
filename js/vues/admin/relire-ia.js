@@ -16,7 +16,7 @@ import { valider } from '../../contenu/valider.js';
 import { cadre } from '../cadre.js';
 import { message, blocMessage, horsLigne } from './commun.js';
 import { blocVerification } from './verification-ia.js';
-import { champPhotos } from './creation-ia.js';
+import { champPhotos, exercicesSurs } from './creation-ia.js';
 
 export async function vueRelireContenu(profil, id) {
   const corps = h('div', { class: 'wrap large-ia pile-admin' });
@@ -50,6 +50,7 @@ export async function vueRelireContenu(profil, id) {
   const publier = h('button', {
     type: 'button', class: 'btn p',
     onclick: async (e) => {
+      if (!exercicesSurs(courant, fb)) return;
       e.currentTarget.disabled = true;
       const { data, error } = await client.from('contenus').update({ donnees: courant, titre: courant.titre, version: c.version + 1 })
         .eq('id', c.id).eq('version', c.version).select('version');

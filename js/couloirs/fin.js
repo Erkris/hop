@@ -11,7 +11,7 @@
 
 import { h, riche } from '../util/dom.js';
 import { ETOILES_MAX } from '../progression/etoiles.js';
-import { etoile } from '../util/icones.js';
+import { etoile, icone } from '../util/icones.js';
 
 const COULEURS_CONFETTIS = ['#ffc93c', '#ffffff', '#ff8a80', '#5fd08f', '#8ec5ff'];
 
@@ -30,12 +30,14 @@ function confettis() {
  *   suivant : { href, titre } du couloir suivant (null : retour au chapitre)
  *   retourChapitre : adresse du chapitre · revoir : fonction (revenir au couloir)
  *   aRevoir : nombre d'éléments ratés que « Revoir mon erreur » va reposer
+ *   fermer : croix en haut à gauche (retour à la piste du chapitre)
  */
-export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir, aRevoir = 0 }) {
+export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir, fermer, aRevoir = 0 }) {
   const r = resume;
   const titreFin = h('h2', { tabindex: '-1' }, r.sansFaute ? 'Sans faute !' : 'Couloir terminé !');
   const el = h('div', { class: 'ecran-fin' },
     confettis(),
+    fermer ? h('button', { type: 'button', class: 'fermer-fin', 'aria-label': 'Fermer et revenir à la piste', onclick: fermer }, icone('croix')) : null,
     h('div', { class: 'fin-etoiles', role: 'img', 'aria-label': `${r.etoiles} étoile${r.etoiles > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
       Array.from({ length: ETOILES_MAX }, (_, i) => {
         const e = etoile({ pleine: i < r.etoiles, taille: i === 1 ? 76 : 56 });
@@ -45,12 +47,12 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
       })),
     titreFin,
     h('p', { class: 'fin-couloir-nom' }, titre),
-    h('p', { class: 'fin-score' }, `Score de la séance : ${r.score} %`),
+    h('p', { class: 'fin-score' }, `Score de la séance : ${r.score}\u00a0%`),
     r.nouveauRecord
       ? h('p', { class: 'nouveau-record', role: 'status' }, 'Nouveau record !',
         r.etoilesGagnees.length ? h('span', { class: 'visuellement-cache' },
           ` Tu gagnes ${r.etoilesGagnees.length} étoile${r.etoilesGagnees.length > 1 ? 's' : ''}.`) : null)
-      : r.record?.termine ? h('p', { class: 'fin-couloir-nom' }, `Ton record : ${r.record.score} %`) : null,
+      : r.record?.termine ? h('p', { class: 'fin-couloir-nom' }, `Ton record : ${r.record.score}\u00a0%`) : null,
     // Chiffre au-dessus de son libellé (ordre visuel inversé en CSS ; dt reste avant dd).
     h('dl', { class: 'fin-chiffres' },
       h('div', {}, h('dt', {}, 'bonnes réponses'), h('dd', {}, `${r.bonnes}/${r.total}`)),

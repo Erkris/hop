@@ -3,7 +3,7 @@
 // =============================================================================
 
 import { h, remplacer } from '../util/dom.js';
-import { ProgressionLocale, session, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
+import { ProgressionLocale, session, garderSession, REPONSES_POUR_SCORE, marquerJourActif } from '../progression/locale.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { compterSerie, seanceNeuve, recordCouloir } from '../progression/seance.js';
 import { couloirTermine } from '../progression/serie.js';
@@ -25,21 +25,33 @@ export const METHODES = {
  * (sur l'appareil, et dans la session pour le bilan).
  * Rejouer un couloir déjà terminé = repartir de zéro : séance neuve (segments,
  * score et série à 0) et remise à zéro de sa progression, meilleur score gardé.
+ * La remise à zéro n'a lieu qu'à la première réponse de la nouvelle séance :
+ * ouvrir un couloir terminé puis le quitter sans répondre ne change rien
+ * (ni ses compteurs, ni le bilan du chapitre).
  */
 export function creerContexte(contenu, contenuId, couloir) {
   const progression = new ProgressionLocale(contenuId);
   const ses = session(contenuId);
-  /** Démarre une séance neuve ; si le couloir est terminé, remet sa progression à zéro. */
+  /** Démarre une séance neuve ; un couloir terminé sera remis à zéro à la première réponse. */
   const demarrer = () => {
     const avant = progression.couloir(couloir.id);
-    const record = recordCouloir(couloir, avant);
-    if (couloirTermine(couloir, avant)) progression.repartirDeZero(couloir.id);
-    return seanceNeuve(record);
+    return { ...seanceNeuve(recordCouloir(couloir, avant)), aRemettreAZero: couloirTermine(couloir, avant) };
   };
-  if (!ses.couloirs[couloir.id] || couloirTermine(couloir, progression.couloir(couloir.id))) {
-    ses.couloirs[couloir.id] = demarrer();
+  if (!ses.enCours[couloir.id] || couloirTermine(couloir, progression.couloir(couloir.id))) {
+    ses.enCours[couloir.id] = demarrer();
   }
-  const stats = ses.couloirs[couloir.id];
+  const stats = ses.enCours[couloir.id];
+  /** Première réponse de la séance : c'est maintenant que le couloir terminé repart de zéro. */
+  const avantReponse = () => {
+    if (!stats.aRemettreAZero) return;
+    stats.aRemettreAZero = false;
+    progression.repartirDeZero(couloir.id);
+  };
+  /** Bilan du chapitre : cette séance remplace la précédente dès sa première réponse. */
+  const garder = () => {
+    ses.couloirs[couloir.id] = { tentatives: stats.tentatives, reussites: stats.reussites };
+    garderSession(contenuId);
+  };
   // Écran de fin (js/couloirs/fin.js) : une fois par séance, après la 5e réponse,
   // ou quand la file de cartes du jour est vide. Le bilan n'en a pas.
   const annoncerFin = () => {
@@ -100,6 +112,7 @@ export function creerContexte(contenu, contenuId, couloir) {
      *   element : ce qui a été raté (question, verbe…), pour « Revoir mon erreur ».
      */
     noter(ok, rappel, element) {
+      avantReponse();
       if (ctx.questionReprise) {
         // Reprise d'une erreur : compte pour l'entraînement, pas pour le score.
         progression.noter(couloir.id, { ok });
@@ -115,6 +128,7 @@ export function creerContexte(contenu, contenuId, couloir) {
       compterSerie(stats, ok);
       const score = stats.tentatives >= REPONSES_POUR_SCORE ? Math.round((100 * stats.reussites) / stats.tentatives) : undefined;
       progression.noter(couloir.id, { ok, scoreSession: score, serie: stats.meilleureSerie });
+      garder();
       // Assez de réponses dans cette séance : le couloir compte pour la série du jour.
       if (stats.tentatives >= REPONSES_POUR_TERMINER) marquerJourActif();
       ctx.surReponse?.(stats);
@@ -128,9 +142,11 @@ export function creerContexte(contenu, contenuId, couloir) {
     },
     /** Enregistre une erreur fréquente reconnue (ex. operation_inverse), avec son message. */
     signalerErreur(code, message) {
+      avantReponse();
       stats.erreurs[code] = (stats.erreurs[code] ?? 0) + 1;
       if (message) stats.messages[code] = message;
       ses.erreurs[code] = (ses.erreurs[code] ?? 0) + 1;
+      garderSession(contenuId);
       progression.noter(couloir.id, { erreur: code });
     },
   };

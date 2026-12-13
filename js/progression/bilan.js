@@ -134,7 +134,7 @@ export function texteCouloir(couloir, stats) {
   const t = stats.tentatives ?? 0;
   const s = (n) => (n > 1 ? 's' : '');
   if (!couloirTermine(couloir, stats)) return `en cours : ${t} réponse${s(t)} sur ${REPONSES_POUR_TERMINER}`;
-  const record = stats.meilleur_score ? `meilleure séance ${stats.meilleur_score} %` : null;
+  const record = stats.meilleur_score ? `meilleure séance ${stats.meilleur_score}\u00a0%` : null;
   if (t < REPONSES_POUR_TERMINER) return `${record} · rejoué, séance en cours`;
   return [`${stats.reussites ?? 0} bonne${s(stats.reussites ?? 0)} réponse${s(stats.reussites ?? 0)} sur ${t}`, record].filter(Boolean).join(' · ');
 }

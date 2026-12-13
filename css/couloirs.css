@@ -85,6 +85,28 @@
 .score small { display: block; color: var(--soft); font-size: 13px; }
 .score .total { background: var(--tar); border-color: var(--tar); color: #fff; }
 .score .total strong, .score .total small { color: #fff; }
+/* Bilan : couleur selon la réussite (vert à 100 %, jaune de 70 à 99 %, orange en dessous ; jamais rouge).
+   Le score est toujours écrit : la couleur n'est qu'un repère en plus. */
+.score {
+  --parfait: light-dark(#1d7a46, #5fd08f); --parfait-fond: light-dark(#e2f5e9, #16301f);
+  --bien: light-dark(#8a5d00, #ffd166);    --bien-fond: light-dark(#fff4d1, #33290f);
+  --a-travailler: light-dark(#b34700, #ffab70); --a-travailler-fond: light-dark(#ffe8d9, #3a2414);
+}
+.score .vignette-bilan { display: flex; flex-direction: column; gap: 2px; border-left-width: 5px; }
+.score .vignette-bilan .titre-vignette { font-weight: 600; }
+.score .vignette-bilan .unite { display: block; font-size: 15px; font-weight: 600; }
+.score .vignette-bilan .etoiles .etoile { width: 18px; height: 18px; color: light-dark(#d99a00, var(--acc)); }
+.score .vignette-bilan.niveau-parfait { border-left-color: var(--parfait); background: var(--parfait-fond); }
+.score .vignette-bilan.niveau-parfait strong { color: var(--parfait); }
+.score .vignette-bilan.niveau-bien { border-left-color: var(--bien); background: var(--bien-fond); }
+.score .vignette-bilan.niveau-bien strong { color: var(--bien); }
+.score .vignette-bilan.niveau-a-travailler { border-left-color: var(--a-travailler); background: var(--a-travailler-fond); }
+.score .vignette-bilan.niveau-a-travailler strong { color: var(--a-travailler); }
+.score .vignette-bilan.niveau-neutre strong { color: var(--soft); font-size: 16px; font-weight: 600; }
+.score .total.niveau-parfait { background: #1d7a46; border-color: #1d7a46; }
+.score .total.niveau-bien { background: #f2c230; border-color: #f2c230; }
+.score .total.niveau-bien, .score .total.niveau-bien strong, .score .total.niveau-bien small { color: #1b2333; }
+.score .total.niveau-a-travailler { background: #b34700; border-color: #b34700; }
 .tips li { margin: 6px 0; }
 .type-bilan { border-top: 6px solid var(--tar); }
 
@@ -259,6 +281,16 @@ html:has(.avec-onglets > :is(.bandeau-sync:not([hidden]), .bandeau-apercu)):has(
 .couloir.fin > .wrap, .couloir.fin .ecran-fin { flex: 1; display: flex; flex-direction: column; width: 100%; }
 .ecran-fin { position: relative; max-width: 520px; margin: 0 auto; }
 .ecran-fin > :not(.confettis) { position: relative; z-index: 1; }
+/* Croix de l'écran de fin : vrai bouton de 48 px, sous la zone réservée de l'iPhone. */
+.ecran-fin > .fermer-fin {
+  position: fixed; z-index: 2; top: calc(8px + var(--safe-top)); left: calc(8px + env(safe-area-inset-left, 0px));
+  width: 48px; height: 48px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: transparent; color: #fff; cursor: pointer; font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.fermer-fin .icone { width: 28px; height: 28px; }
+.fermer-fin:hover { background: #ffffff26; }
+.fermer-fin:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 .fin-etoiles { display: flex; justify-content: center; align-items: flex-end; gap: 6px; }
 .fin-etoiles .etoile { color: var(--acc); stroke: #fff; stroke-width: 1.2; }
 .fin-etoiles .etoile.vide { color: #ffffff59; fill: #ffffff1f; }
@@ -284,6 +316,13 @@ html:has(.avec-onglets > :is(.bandeau-sync:not([hidden]), .bandeau-apercu)):has(
 .fin-actions .btn { width: 100%; }
 .fin-actions .btn.jaune { min-height: 54px; font-size: 17px; font-weight: 800; box-shadow: 0 4px 0 #c99a1f; }
 .btn.contour { background: transparent; border: 2px solid #fff; color: #fff; }
+/* Grand écran : bloc centré dans la hauteur, boutons juste sous « À retenir ».
+   Téléphone : les boutons restent en bas de l'écran (margin-top: auto). */
+@media (min-width: 700px) {
+  .couloir.fin { justify-content: center; }
+  .couloir.fin .ecran-fin { flex: none; }
+  .fin-actions { margin-top: 0; }
+}
 
 .confettis { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .confettis span {
