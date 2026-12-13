@@ -37,7 +37,7 @@ export function cadre(profil, actif, ...contenu) {
   window.addEventListener('hop:sync', majBandeau);
   window.addEventListener('offline', () => majBandeau({ detail: { etat: 'hors-ligne' } }), { once: true });
 
-  return h('div', { class: 'avec-onglets' },
+  const racine = h('div', { class: 'avec-onglets' },
     bandeau,
     contenu,
     h('nav', { class: 'onglets', 'aria-label': 'Menu principal' },
@@ -46,4 +46,23 @@ export function cadre(profil, actif, ...contenu) {
       }, icone(nomIcone), texte)),
       boutonInstaller({ variante: 'onglet' })),
   );
+  empilerBandeaux(racine);
+  return racine;
+}
+
+/**
+ * Bandeaux collés en haut (synchronisation, aperçu admin) : empilés l'un sous
+ * l'autre ; leur hauteur totale (--haut-bandeaux, sur <html> pour scroll-padding)
+ * place la barre d'un couloir dessous.
+ */
+function empilerBandeaux(racine) {
+  const bandeaux = [...racine.querySelectorAll(':scope > .bandeau-sync, :scope > .bandeau-apercu')];
+  const obs = new ResizeObserver(() => {
+    // Écran quitté : l'écran suivant a son propre cadre.
+    if (!racine.isConnected) { obs.disconnect(); return; }
+    let haut = 0;
+    for (const b of bandeaux) { b.style.top = `${haut}px`; haut += b.offsetHeight; }
+    document.documentElement.style.setProperty('--haut-bandeaux', `${haut}px`);
+  });
+  bandeaux.forEach((b) => obs.observe(b));
 }
