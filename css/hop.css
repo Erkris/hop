@@ -785,3 +785,58 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .frise-envoi .fait .rond { background: var(--acc); }
 .frise-envoi .en-cours { color: light-dark(#8a5a00, var(--acc)); font-weight: 800; }
 .frise-envoi .en-cours .rond { background: var(--acc); border: 4px solid var(--card); animation: pulse 1.6s ease-out infinite; }
+
+/* --- Moi (#/moi) ----------------------------------------------------------------------
+   Avatar rond (initiale, teinte au choix), vignettes, trophées, apparence compacte,
+   « Se déconnecter » en bas. */
+.entete-moi .wrap { display: flex; align-items: center; gap: 16px; }
+.avatar {
+  flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 36px; font-weight: 800; color: #1b2333; box-shadow: 0 0 0 4px #ffffff59;
+}
+.identite { min-width: 0; }
+.identite h1 { margin: 0; font-size: 30px; overflow-wrap: anywhere; }
+.identite p { margin: 2px 0 8px; font-size: 15px; }
+.teintes { display: flex; gap: 2px; margin-left: -8px; }
+/* Zone tactile de 44 px autour d'une pastille de 24 px. */
+.teinte { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.teinte span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffffb3; }
+.teinte[aria-checked="true"] span { outline: 3px solid #fff; outline-offset: 2px; }
+.teinte:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 12px; }
+.avatar.teinte-jaune, .teinte-jaune span { background: #ffc93c; }
+.avatar.teinte-vert, .teinte-vert span { background: #7ed6a0; }
+.avatar.teinte-bleu, .teinte-bleu span { background: #8ec5ff; }
+.avatar.teinte-rose, .teinte-rose span { background: #ffa8c5; }
+.avatar.teinte-orange, .teinte-orange span { background: #ffad66; }
+
+.corps-moi { padding-top: 18px; }
+.vignettes-moi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.vignettes-moi li {
+  display: flex; flex-direction: column; align-items: center; padding: 14px 6px; border-radius: 16px; text-align: center;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line);
+}
+.vignettes-moi strong { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.vignettes-moi strong.jaune { color: light-dark(#8a5a00, var(--acc)); }
+.vignettes-moi span { font-size: 12px; color: var(--soft); }
+
+.trophees { margin-top: 24px; }
+.tete-trophees { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.tete-trophees h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.grille-trophees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.grille-trophees li {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: 16px;
+  text-align: center; font-size: 12px; font-weight: 700; line-height: 1.25;
+  background: var(--card); border: 1px solid var(--line);
+}
+.grille-trophees .rond { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; }
+.grille-trophees .obtenu .rond { background: var(--acc); color: #1b2333; box-shadow: 0 3px 0 #c99a1f; }
+.grille-trophees .a-gagner { color: var(--soft); border-style: dashed; }
+.grille-trophees .a-gagner .rond { background: light-dark(#efe7df, #262b38); color: light-dark(#858d9b, #6b7486); }
+
+.card.apparence { margin-top: 24px; padding: 14px 16px; }
+.segmente.compact legend { font-size: 16px; margin-bottom: 8px; }
+.segmente.compact .segments-choix label { min-height: 44px; font-size: 14px; }
+.card.apparence .small { margin: 8px 0 0; }
+.pied-moi { margin-top: 24px; text-align: center; }
+.btn.deconnexion { width: 100%; justify-content: center; }
+.pied-moi .small { margin-top: 10px; }

@@ -9,6 +9,7 @@
 
 import { h, riche } from '../util/dom.js';
 import { fileDuJour } from '../progression/leitner.js';
+import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 
 export function monterBilan(co, ctx) {
   const { contenu, session, progression } = ctx;
@@ -27,6 +28,9 @@ export function monterBilan(co, ctx) {
       meilleur ? h('small', {}, `Meilleur score : ${meilleur} %`) : null);
   });
   const score = total ? Math.round((100 * justes) / total) : null;
+  // Score de la séance au bilan, gardé comme record du couloir bilan (trophée « 100 % au bilan »),
+  // dès 5 réponses dans la séance.
+  if (score !== null && total >= REPONSES_POUR_TERMINER) progression.noter(co.id, { scoreSession: score });
 
   // Cartes à revoir aujourd'hui (tous les couloirs de cartes du chapitre).
   const etats = progression.etatsCartes();

@@ -114,7 +114,7 @@ export function creerContexte(contenu, contenuId, couloir) {
       // Série de bonnes réponses d'affilée (compteur « ×4 ») et meilleure série.
       compterSerie(stats, ok);
       const score = stats.tentatives >= REPONSES_POUR_SCORE ? Math.round((100 * stats.reussites) / stats.tentatives) : undefined;
-      progression.noter(couloir.id, { ok, scoreSession: score });
+      progression.noter(couloir.id, { ok, scoreSession: score, serie: stats.meilleureSerie });
       // Assez de réponses dans cette séance : le couloir compte pour la série du jour.
       if (stats.tentatives >= REPONSES_POUR_TERMINER) marquerJourActif();
       ctx.surReponse?.(stats);
