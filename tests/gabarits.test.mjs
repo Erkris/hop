@@ -120,3 +120,18 @@ test('chapitre des décimaux : l\'énoncé montre le nombre exact sur lequel la 
   const correction = remplir('{n} ÷ {den} = {=n / den}', { n: 7463, den: 1000 });
   assert.equal(correction.replace(/\s/g, ' '), '7 463 ÷ 1 000 = 7,463');
 });
+
+test('cas réels du chapitre des décimaux', () => {
+  // Choix « plus grand / plus petit » : les deux nombres s'affichent différemment.
+  for (const [a, b] of [[0.9, 0.899], [2.1, 2.099], [7.13, 7.125], [18.95, 18.951]]) {
+    assert.notEqual(fmt(a), fmt(b), `${a} et ${b} affichés pareil`);
+    assert.equal(egaux(a, b), false);
+  }
+  // Une saisie voisine de la réponse attendue est refusée.
+  for (const [saisie, attendue] of [[7.47, 7.46], [3.27, 3.28], [9.28, 9.288], [9.29, 9.288], [0.01, 0.012]]) {
+    assert.equal(egaux(saisie, attendue), false, `${saisie} accepté pour ${attendue}`);
+    assert.equal(egaux(attendue, attendue), true);
+  }
+  assert.equal(fmt(0.125), '0,125');
+  assert.equal(fmt(4.491), '4,491');
+});

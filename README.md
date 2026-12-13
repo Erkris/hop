@@ -88,7 +88,9 @@ Connecté avec un compte admin, l'application ouvre quatre onglets :
   Les photos sont supprimées automatiquement 30 jours après la publication (la ligne de
   l'envoi reste, avec la date de suppression).
 - **Contenus** (`#/admin/contenus`) : import d'un JSON (fichier ou collé), vérification par
-  le même validateur que l'application, aperçu comme un élève, enregistrement (nouvelle
+  le même validateur que l'application, puis contrôle des exercices (300 tirages par gabarit :
+  valeur affichée égale à la valeur utilisée, choix distincts, aucun trou {…}, réponse saisissable ;
+  import refusé sinon, aussi dans `outils/admin.mjs`), aperçu comme un élève, enregistrement (nouvelle
   version si le chapitre existe), publier ou dépublier, téléchargement du JSON. À l'import,
   « Pour qui ? » : une classe (sa version du chapitre, ajoutée à ses cours), commun (toutes
   les classes) ou sans classe. La liste montre les classes de chaque contenu.

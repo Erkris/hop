@@ -28,6 +28,7 @@ const COQUILLE = [
   './js/auth.js',
   './js/contenu/charger.js',
   './js/contenu/valider.js',
+  './js/contenu/controle-affichage.js',
   './js/couloirs/bilan.js',
   './js/couloirs/cartes.js',
   './js/couloirs/commun.js',
