@@ -107,6 +107,24 @@ Les élèves envoient leurs cours depuis l'application, Pierre les traite dans l
 5. **Import** : Pierre importe le JSON dans l'espace admin, vérifie l'aperçu, puis publie. L'envoi passe à « publié » et est relié au contenu.
 6. **Nettoyage** : les photos de l'envoi sont supprimées 30 jours après publication.
 
+**Création par IA (depuis l'espace admin)**
+
+Les étapes 4 et 5 peuvent se faire sans quitter Hop : « Créer le chapitre avec l'IA » sur un envoi, ou
+« Créer un chapitre » avec des photos déposées par l'admin.
+
+- La fonction `generer-contenu` envoie les photos, le format des contenus et les consignes pédagogiques
+  à Claude (Opus 5.5 par défaut, réglable), une étape par appel : plan, puis chaque couloir, validé par le
+  même validateur que l'application (2 corrections au plus).
+- L'admin relit un aperçu lisible, sans JSON : il modifie un texte, supprime un élément ou demande une
+  retouche en langage naturel pour un couloir.
+- « Vérifier les fautes » (`verifier-contenu`) : orthographe, typographie française, cohérence avec les
+  photos, faits, calculs, QCM, indices ; les gabarits sont aussi tirés 200 fois par le code. Chaque
+  remarque propose une correction appliquée seulement sur clic.
+- « Ajouter un morceau de cours » (`completer-contenu`) sur un chapitre publié : l'IA propose seulement
+  des ajouts, fusionnés par le code sans toucher aux id existants ; publication en version + 1.
+- Budget mensuel en euros réglable ; au-delà, les appels sont refusés. Clé API seulement dans les secrets
+  des fonctions. Aucune donnée d'élève n'est envoyée à l'IA.
+
 **Règles**
 
 - Un même chapitre envoyé par plusieurs élèves donne un seul contenu : l'admin peut rattacher un envoi à un contenu existant.
@@ -115,7 +133,8 @@ Les élèves envoient leurs cours depuis l'application, Pierre les traite dans l
 
 ## Modèle de données Supabase
 
-Sept tables et un espace de stockage privé, toutes protégées par la sécurité au niveau des lignes (RLS).
+Sept tables et un espace de stockage privé (plus, pour la création par IA : `reglages_ia`, `prix_modeles`,
+`appels_ia`, `generations` et le stockage privé `photos-ia`, réservés à l'admin), toutes protégées par la sécurité au niveau des lignes (RLS).
 
 | Table | Colonnes principales | Rôle |
 | --- | --- | --- |
@@ -235,7 +254,7 @@ Aucun serveur à maintenir : GitHub Pages sert la page, Supabase gère comptes, 
 
 ```
 Élève / Parent / Pierre (admin)  --HTTPS-->  GitHub Pages : hop.rubs.ovh (HTML + JS)
-Pierre (admin)  <-->  Claude (photos de cours -> contenu JSON)
+Fonctions serveur  <-->  API Claude (photos de cours -> contenu JSON, relecture)
 
 GitHub Pages  --supabase-js + clé publishable-->  Supabase (région Paris)
     - Authentification : comptes et sessions, rôle dans app_metadata

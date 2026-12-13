@@ -12,6 +12,7 @@ import { h, remplacer } from '../../util/dom.js';
 import { sb } from '../../supabase.js';
 import { cadre } from '../cadre.js';
 import { MATIERES } from '../envois.js';
+import { boutonCreerDepuisEnvoi } from './creation-ia.js';
 import {
   entete, dateCourte, dateHeure, message, blocMessage, redessiner, horsLigne, simplifier, nomFichier, telecharger,
 } from './commun.js';
@@ -222,6 +223,9 @@ function zoneTraitement(client, e, contenus, maj, fb) {
     e.statut === 'recu' ? etape('1. Prendre en charge',
       h('p', { class: 'small' }, 'L\'élève verra « En préparation ».'),
       h('button', { type: 'button', class: 'btn p', onclick: () => maj({ statut: 'en_cours' }, 'Envoi pris en charge.') }, 'Prendre en charge')) : null,
+    e.statut !== 'publie' && (e.photos.length || e.texte) ? etape('Créer le chapitre avec l\'IA',
+      h('p', { class: 'small' }, 'L\'IA prépare un chapitre complet à partir des photos ; tu le relis et le retouches avant de publier. Seul le cours est envoyé, rien sur l\'élève.'),
+      h('div', { class: 'row' }, boutonCreerDepuisEnvoi(e, fb))) : null,
     etape(e.statut === 'publie' ? 'Contenu relié' : 'Relier à un contenu publié',
       h('label', { for: 'contenu-relie' }, 'Contenu'), choix,
       h('div', { class: 'row' }, bPublier,

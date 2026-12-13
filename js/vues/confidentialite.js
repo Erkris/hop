@@ -46,6 +46,7 @@ export function vueConfidentialite() {
         liste(
           '**Supabase** (base de données, comptes, photos) : serveurs situés à Francfort, en Allemagne, dans l\'Union européenne. Les photos sont dans un espace privé, accessible seulement à l\'administrateur.',
           '**Resend** : envoi des e-mails aux parents (invitation, mot de passe oublié). Seule l\'adresse e-mail du destinataire lui est transmise.',
+          '**Anthropic** : les photos de cours sont analysées par un service d\'IA (Anthropic) pour créer les exercices ; aucune information sur l\'élève ne lui est transmise.',
           '**GitHub Pages** : hébergement des pages du site (sans aucune donnée personnelle de compte).',
         ),
         h('p', {}, 'Sur le téléphone, Hop enregistre la connexion et la progression pour fonctionner sans réseau. Ce ne sont pas des cookies publicitaires. Tout est effacé à la déconnexion.')),
