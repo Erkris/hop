@@ -45,6 +45,10 @@
 /* Le conteneur reçoit le focus à chaque changement d'écran (lecteurs d'écran) :
    pas de liseré bleu visible pour autant. */
 #app:focus { outline: none; }
+/* Sur iPhone, le conteneur qui reçoit le focus peut montrer un curseur de texte
+   (un trait vertical avant le titre) : on le cache, sauf dans les champs. */
+#app { caret-color: transparent; }
+#app :is(input, textarea, [contenteditable]) { caret-color: auto; }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
@@ -346,7 +350,6 @@ textarea { min-height: 120px; resize: vertical; }
 .statut.publie { background: var(--okb); color: var(--ok); }
 .statut.refuse { background: var(--kob); color: var(--ko); }
 .statut.en_cours { background: color-mix(in srgb, var(--acc) 35%, transparent); }
-.message-admin { padding: 8px 12px; border-left: 4px solid var(--ko); background: var(--kob); border-radius: 0 10px 10px 0; }
 
 /* --- Installer Hop : onglet, rappel discret, aide iPhone / iPad ------------------ */
 .onglet-installer {
@@ -709,3 +712,133 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .conseils-bilan li { padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
 .conseils-bilan strong { color: light-dark(#8a5a00, var(--acc)); }
 .conseils-bilan .fois { color: var(--soft); font-size: 14px; }
+
+/* --- Mes cours (#/envois) ------------------------------------------------------------
+   Grande carte jaune « Envoyer un cours », puis chaque envoi : frise en 3 étapes,
+   ou bande et bouton à la couleur de la matière quand il est prêt, ou message de
+   l'admin quand il est à refaire. */
+.entete-cours p { margin-bottom: 0; font-size: 15px; }
+.corps-cours { padding-top: 18px; }
+.corps-cours h2 { font-size: 20px; font-weight: 800; margin: 24px 0 12px; }
+
+.carte-envoyer {
+  display: block; padding: 18px; border-radius: 22px; text-decoration: none;
+  background: var(--acc); color: #1b2333; box-shadow: 0 5px 0 #c99a1f;
+}
+.carte-envoyer:active { transform: translateY(2px); box-shadow: 0 3px 0 #c99a1f; }
+.carte-envoyer:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.carte-envoyer .tete { display: flex; align-items: center; gap: 14px; }
+.carte-envoyer .pastille {
+  flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center;
+  background: #1b2333; color: var(--acc);
+}
+.carte-envoyer .tete > span:last-child { display: flex; flex-direction: column; }
+.carte-envoyer strong { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.carte-envoyer .tete > span:last-child > span { font-size: 14px; }
+.trois-etapes {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none;
+  margin: 16px 0 0; padding: 0; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.25;
+}
+.trois-etapes li { padding: 8px 4px; border-radius: 12px; background: #1b23331a; }
+.trois-etapes b { display: block; font-size: 18px; }
+
+.liste-envois { display: grid; gap: 12px; }
+.carte-envoi {
+  overflow: hidden; border-radius: 18px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line);
+}
+.carte-envoi .bande { display: block; height: 6px; background: var(--tar); }
+.corps-envoi { padding: 16px; }
+.carte-envoi .envoi-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.carte-envoi .titre { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; }
+.carte-envoi .details { margin: 2px 0 0; font-size: 13px; color: var(--soft); }
+.carte-envoi .texte-etat { margin: 12px 0 0; font-size: 15px; }
+.badge-envoi { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.badge-envoi.ok { background: var(--okb); color: var(--ok); }
+.badge-envoi.refaire { background: light-dark(#ffedd5, #3d2a17); color: light-dark(#9a3412, #ffb27a); }
+.bulle-admin {
+  margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; font-size: 14px;
+  background: light-dark(#f3ede7, #262b38); color: var(--ink);
+}
+.carte-envoi .btn { display: flex; width: 100%; margin-top: 12px; font-weight: 800; }
+.carte-envoi .btn.reviser {
+  min-height: 50px; border-color: transparent; color: #fff;
+  background: color-mix(in srgb, var(--tar) 80%, #000);
+}
+
+/* Frise : trait gris entre les étapes, rempli en jaune jusqu'à l'étape en cours. */
+.frise-envoi {
+  --p: 0; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none; margin: 14px 0 0; padding: 0;
+}
+.frise-envoi::before, .frise-envoi::after {
+  content: ''; position: absolute; top: 11px; left: calc(100% / 6); height: 4px; border-radius: 2px;
+}
+.frise-envoi::before { right: calc(100% / 6); background: light-dark(#e3d8ce, #2c3343); }
+.frise-envoi::after { width: calc((100% - 100% / 3) * var(--p)); background: var(--acc); }
+.frise-envoi li {
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; text-align: center; color: var(--soft);
+}
+.frise-envoi .rond {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: light-dark(#e3d8ce, #2c3343); color: #1b2333;
+}
+.frise-envoi .fait { color: var(--ink); }
+.frise-envoi .fait .rond { background: var(--acc); }
+.frise-envoi .en-cours { color: light-dark(#8a5a00, var(--acc)); font-weight: 800; }
+.frise-envoi .en-cours .rond { background: var(--acc); border: 4px solid var(--card); animation: pulse 1.6s ease-out infinite; }
+
+/* --- Moi (#/moi) ----------------------------------------------------------------------
+   Avatar rond (initiale, teinte au choix), vignettes, trophées, apparence compacte,
+   « Se déconnecter » en bas. */
+.entete-moi .wrap { display: flex; align-items: center; gap: 16px; }
+.avatar {
+  flex: none; width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 36px; font-weight: 800; color: #1b2333; box-shadow: 0 0 0 4px #ffffff59;
+}
+.identite { min-width: 0; }
+.identite h1 { margin: 0; font-size: 30px; overflow-wrap: anywhere; }
+.identite p { margin: 2px 0 8px; font-size: 15px; }
+.teintes { display: flex; gap: 2px; margin-left: -8px; }
+/* Zone tactile de 44 px autour d'une pastille de 24 px. */
+.teinte { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.teinte span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffffb3; }
+.teinte[aria-checked="true"] span { outline: 3px solid #fff; outline-offset: 2px; }
+.teinte:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 12px; }
+.avatar.teinte-jaune, .teinte-jaune span { background: #ffc93c; }
+.avatar.teinte-vert, .teinte-vert span { background: #7ed6a0; }
+.avatar.teinte-bleu, .teinte-bleu span { background: #8ec5ff; }
+.avatar.teinte-rose, .teinte-rose span { background: #ffa8c5; }
+.avatar.teinte-orange, .teinte-orange span { background: #ffad66; }
+
+.corps-moi { padding-top: 18px; }
+.vignettes-moi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.vignettes-moi li {
+  display: flex; flex-direction: column; align-items: center; padding: 14px 6px; border-radius: 16px; text-align: center;
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line);
+}
+.vignettes-moi strong { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.vignettes-moi strong.jaune { color: light-dark(#8a5a00, var(--acc)); }
+.vignettes-moi span { font-size: 12px; color: var(--soft); }
+
+.trophees { margin-top: 24px; }
+.tete-trophees { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.tete-trophees h2 { margin: 0; font-size: 20px; font-weight: 800; }
+.grille-trophees { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.grille-trophees li {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: 16px;
+  text-align: center; font-size: 12px; font-weight: 700; line-height: 1.25;
+  background: var(--card); border: 1px solid var(--line);
+}
+.grille-trophees .rond { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; }
+.grille-trophees .obtenu .rond { background: var(--acc); color: #1b2333; box-shadow: 0 3px 0 #c99a1f; }
+.grille-trophees .a-gagner { color: var(--soft); border-style: dashed; }
+.grille-trophees .a-gagner .rond { background: light-dark(#efe7df, #262b38); color: light-dark(#858d9b, #6b7486); }
+
+.card.apparence { margin-top: 24px; padding: 14px 16px; }
+.segmente.compact legend { font-size: 16px; margin-bottom: 8px; }
+.segmente.compact .segments-choix label { min-height: 44px; font-size: 14px; }
+.card.apparence .small { margin: 8px 0 0; }
+.pied-moi { margin-top: 24px; text-align: center; }
+.btn.deconnexion { width: 100%; justify-content: center; }
+.pied-moi .small { margin-top: 10px; }

@@ -93,7 +93,7 @@ async function recevoir(client, uid) {
   const [cartes, couloirs, jours] = await Promise.all([
     client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision, maj').eq('eleve_id', uid),
     client.from('progression_couloirs')
-      .select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage, maj').eq('eleve_id', uid),
+      .select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, meilleure_serie, erreurs, dernier_passage, maj').eq('eleve_id', uid),
     client.from('jours_actifs').select('jour').eq('eleve_id', uid),
   ]);
   if (cartes.error) throw cartes.error;
