@@ -23,6 +23,7 @@ import { cadre } from '../cadre.js';
 import { menuOrigine, enregistrerContenu } from './contenus.js';
 import { dateCourte, message, blocMessage, horsLigne } from './commun.js';
 import { blocVerification } from './verification-ia.js';
+import { controlerExercices } from '../../contenu/controle-affichage.js';
 import { ajoutsDe, elementsModifies, texteResume } from '../../contenu/complement.js';
 
 const INTERVALLE_SUIVI = 3000;
@@ -277,6 +278,7 @@ function blocActions(gen, client, classes, cout, fb) {
       if (!choix.value) { message(fb, false, 'Choisis d\'abord pour qui est ce chapitre.'); choix.focus(); return; }
       const r = valider(d);
       if (!r.ok) { message(fb, false, `Le chapitre a encore des erreurs : ${r.erreurs.slice(0, 3).join(' ; ')}`); return; }
+      if (!exercicesSurs(d, fb)) return;
       e.currentTarget.disabled = true;
       try {
         const { contenu, suite } = await enregistrerContenu(client, d, { origine: choix.value, publier: true, envoiId: gen.envoi_id });
@@ -293,6 +295,17 @@ function blocActions(gen, client, classes, cout, fb) {
     h('label', { for: 'ia-origine' }, 'Publier dans la classe…'),
     h('div', { class: 'publier-ia' }, choix, publier),
     h('div', { class: 'row' }, boutonRegenerer(gen, fb), boutonAbandonner(gen, fb)));
+}
+
+/**
+ * Contrôle des exercices avant publication, comme à l'import d'un contenu
+ * (300 tirages par gabarit). Montre les problèmes et renvoie false s'il y en a.
+ */
+export function exercicesSurs(d, fb) {
+  const pieges = controlerExercices(d);
+  if (!pieges.length) return true;
+  message(fb, false, `Publication refusée, ${pieges.length} problème${pieges.length > 1 ? 's' : ''} dans les exercices : ${pieges.slice(0, 3).join(' ; ')}${pieges.length > 3 ? ' ; …' : ''}`);
+  return false;
 }
 
 const euros = (x) => `${x.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
@@ -318,6 +331,7 @@ function blocActionsComplement(gen, client, cout, fb) {
     onclick: async (e) => {
       const erreurs = [...elementsModifies(gen.original, d), ...valider(d).erreurs];
       if (erreurs.length) { message(fb, false, `Publication impossible : ${erreurs.slice(0, 3).join(' ; ')}`); return; }
+      if (!exercicesSurs(d, fb)) return;
       e.currentTarget.disabled = true;
       // Nouvelle version, seulement si personne n'a modifié le chapitre entre-temps.
       const { data, error } = await client.from('contenus').update({ donnees: d, titre: d.titre, version: gen.version_depart + 1 })
