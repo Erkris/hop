@@ -60,6 +60,10 @@ En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 | `notifier-envoi` | la base (déclencheur) | e-mail à l'admin via Resend à chaque nouvel envoi de cours |
 | `lister-utilisateurs` | admin | parents (e-mail, invitation en attente, dernière connexion), enfants, activité, totaux |
 | `nettoyer-photos` | la base (pg_cron, chaque nuit à 3 h 17 UTC) | supprime les photos des envois publiés depuis plus de 30 jours |
+| `modeles-ia` | admin | modèles Claude disponibles, avec leurs prix (table `prix_modeles`) |
+| `generer-contenu` | admin | créer un chapitre avec l'IA à partir de photos : plan, puis un couloir par appel ; retouches, régénération |
+| `verifier-contenu` | admin | « Vérifier les fautes » : relecture d'un couloir par le modèle de vérification |
+| `completer-contenu` | admin | « Ajouter un morceau de cours » : ajouts seulement, fusionnés par le code |
 
 `classe-publique` et `inscrire-parent` sont publiques (`verify_jwt = false` dans `supabase/config.jsonc`) :
 10 tentatives par adresse IP et par minute, 300 toutes adresses confondues (fonction SQL `trouver_classe`).
@@ -71,6 +75,27 @@ rangé dans le coffre (Vault : `hop_url_fonctions`, `hop_secret_notification`) e
 secret `NOTIFICATION_SECRET` de la fonction. Secrets à définir en production :
 `RESEND_API_KEY` et `ADMIN_EMAIL` (`npx supabase secrets set --env-file <fichier>`).
 En local, voir `supabase/tests/fonctions/envois.test.mjs` (faux serveur Resend).
+
+### Création par IA
+
+La clé Anthropic est **uniquement** dans le secret `ANTHROPIC_API_KEY` des fonctions serveur
+(`npx supabase secrets set ANTHROPIC_API_KEY=…`) : jamais dans le dépôt, la page, les journaux ni
+les réponses. Seul un admin connecté peut appeler ces fonctions. Aucune donnée d'élève n'est envoyée :
+seulement les photos du cours, la matière, le titre du chapitre et les consignes.
+
+- **Réglages IA** (`#/admin/ia`) : modèle de création et de vérification, effort, prix des modèles
+  (en $ par million de jetons), taux $ → €, budget mensuel en euros. Chaque appel compte ses jetons,
+  réserve le pire coût (`reserver_appel_ia`) et est refusé au-delà du budget ; le journal garde
+  jetons, modèle utilisé et coût estimé. Repli automatique sur un autre modèle en cas de refus.
+- **Une étape par appel** : le plan gratuit de Supabase limite la durée d'une fonction. Le travail
+  avance en arrière-plan (table `generations`), l'écran suit et relance l'étape suivante.
+- **Validation** : le validateur de l'appli est copié pour les fonctions par
+  `node scripts/copier-commun.mjs` (à relancer après toute modification de `js/contenu/`,
+  `js/gabarits.js`, `js/formule.js`, `js/conjugaison.js` ou `docs/format-contenu.md` ;
+  `tests/commun-fonctions.test.mjs` vérifie que les copies sont à jour). Un couloir invalide est
+  renvoyé au modèle avec ses erreurs, 2 fois au plus.
+- **Tests** : `supabase/tests/fonctions/ia.test.mjs` avec un faux serveur Anthropic
+  (`ANTHROPIC_BASE_URL` dans `supabase/functions/.env`), jamais avec la vraie clé.
 
 Modèles d'e-mails en français : `supabase/templates` (installés en production par l'API de gestion).
 
@@ -92,6 +117,14 @@ Connecté avec un compte admin, l'application ouvre quatre onglets :
   version si le chapitre existe), publier ou dépublier, téléchargement du JSON. À l'import,
   « Pour qui ? » : une classe (sa version du chapitre, ajoutée à ses cours), commun (toutes
   les classes) ou sans classe. La liste montre les classes de chaque contenu.
+- **Créer avec l'IA** (dans Contenus, `#/admin/creer`, ou « Créer le chapitre avec l'IA » sur un
+  envoi) : photos de la fiche → chapitre complet, montré sans JSON (cartes, questions et bonne
+  réponse, exemples calculés des exercices, conseils). Modifier un texte, supprimer un élément,
+  demander à l'IA de retoucher un couloir, essayer comme un élève, « Vérifier les fautes », publier
+  dans une classe, régénérer ou abandonner.
+- **Relire** (`#/admin/relire/<id>`, sur chaque contenu) : « Vérifier les fautes » d'un chapitre
+  publié (les corrections choisies sont publiées en version suivante) et « Ajouter un morceau de
+  cours » (l'IA propose seulement des ajouts ; id existants intacts, progression des élèves conservée).
 - **Classes** (`#/admin/classes`) : créer une classe ; pour chacune, code lisible et lien
   d'invitation (copier, partager, renouveler), inscriptions ouvertes ou fermées, cours à
   cocher par matière, élèves et familles, changer un élève de classe.
