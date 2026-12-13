@@ -638,3 +638,72 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .segments-choix label:has(input:checked) { background: var(--tar); color: #fff; box-shadow: 0 2px 0 #00000033; font-weight: 800; }
 .segments-choix label:has(input:checked) small { color: #fff; }
 .segments-choix label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* --- Mon bilan (#/bilan) -------------------------------------------------------------
+   En-tête tartan avec trois vignettes, point faible, une carte par chapitre (bande
+   et anneau à la couleur de la matière, mini-piste), conseils. */
+.entete-bilan .accroche { margin-bottom: 16px; font-size: 15px; }
+.vignettes-bilan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.vignette {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px;
+  border-radius: 16px; background: #00000033; color: #fff; text-align: center; line-height: 1.2;
+}
+.vignette .icone, .vignette .etoile { color: var(--acc); }
+.vignette strong { font-size: 24px; font-weight: 800; }
+.vignette span { font-size: 12px; }
+.vignette.jaune { background: var(--acc); color: #1b2333; }
+.vignette.jaune .icone { color: #1b2333; }
+
+.corps-bilan { padding-top: 20px; }
+.corps-bilan h2 { font-size: 20px; font-weight: 800; margin: 26px 0 12px; }
+.corps-bilan .wrap > h2:first-child { margin-top: 0; }
+@keyframes apparaitre { from { opacity: 0; transform: translateY(14px); } }
+
+/* Point faible : orangé, distinct de la couleur des matières. */
+.point-faible {
+  --pf: light-dark(#b93a0b, #ff8a65);
+  padding: 16px; border-radius: 18px; border: 2px solid var(--pf);
+  background: light-dark(#fff1ec, #2a2130); animation: apparaitre .5s ease-out both;
+}
+.corps-bilan .point-faible h2 { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--pf); }
+.point-faible .couloir-nom { margin: 4px 0 2px; font-size: 17px; font-weight: 800; line-height: 1.3; }
+.point-faible .small { margin: 0; }
+.point-faible .btn {
+  display: flex; width: 100%; margin-top: 12px; min-height: 48px; font-weight: 800;
+  background: var(--pf); border-color: var(--pf); color: light-dark(#fff, #1b2333);
+}
+
+/* Cartes de chapitre */
+.liste-bilan, .conseils-bilan { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.carte-bilan {
+  display: block; overflow: hidden; border-radius: 18px; text-decoration: none; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line);
+  animation: apparaitre .5s ease-out both;
+}
+.liste-bilan li:nth-child(2) .carte-bilan { animation-delay: .06s; }
+.liste-bilan li:nth-child(3) .carte-bilan { animation-delay: .12s; }
+.liste-bilan li:nth-child(n+4) .carte-bilan { animation-delay: .18s; }
+.carte-bilan:hover { border-color: var(--tar); }
+.carte-bilan .bande { display: block; height: 6px; background: var(--tar); }
+.carte-bilan .corps { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.carte-bilan .textes { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.carte-bilan .matiere-nom { font-size: 12px; font-weight: 600; color: light-dark(color-mix(in srgb, var(--tar) 80%, #000), color-mix(in srgb, var(--tar) 50%, #fff)); }
+.carte-bilan .titre { font-size: 17px; font-weight: 800; line-height: 1.2; }
+.carte-bilan .detail { margin-top: 6px; font-size: 13px; color: var(--soft); }
+.anneau-chapitre { flex: none; }
+.anneau-chapitre .fond { stroke: light-dark(#ece4dc, #2c3343); }
+.anneau-chapitre .plein { stroke: var(--tar); animation: anneau 1.2s cubic-bezier(.2, .8, .2, 1) both; }
+.anneau-chapitre text { font: 800 15px Lexend, sans-serif; fill: var(--ink); }
+@keyframes anneau { from { stroke-dasharray: 0 200; } }
+/* Mini-piste : un trait par couloir, teinte selon les étoiles (0 à 3). */
+.mini-piste { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.mini-piste span { width: 16px; height: 6px; border-radius: 3px; background: light-dark(#ddd3ca, #2c3343); }
+.mini-piste .e1 { background: light-dark(#e3bf62, #7d6a3a); }
+.mini-piste .e2 { background: light-dark(#e6b43a, #c9a23a); }
+.mini-piste .e3 { background: light-dark(#c98f00, var(--acc)); }
+
+/* Conseils */
+.conseils-bilan { gap: 8px; }
+.conseils-bilan li { padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+.conseils-bilan strong { color: light-dark(#8a5a00, var(--acc)); }
+.conseils-bilan .fois { color: var(--soft); font-size: 14px; }
