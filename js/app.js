@@ -32,6 +32,7 @@ import { vueAdminContenus, vueApercu, vueContenuAdmin } from './vues/admin/conte
 import { vueAdminUtilisateurs } from './vues/admin/utilisateurs.js';
 import { vueAdminClasses, vueAdminClasse } from './vues/admin/classes.js';
 import { vueAdminIA } from './vues/admin/ia.js';
+import { vueCreerChapitre, vueCreation } from './vues/admin/creation-ia.js';
 
 const ELEVE = ['eleve'];
 const PARENT = ['parent'];
@@ -71,6 +72,8 @@ const ROUTES = [
   ['/admin/utilisateurs', (_, profil) => vueAdminUtilisateurs(profil), ADMIN],
   ['/admin/classes', (_, profil) => vueAdminClasses(profil), ADMIN],
   ['/admin/ia', (_, profil) => vueAdminIA(profil), ADMIN],
+  ['/admin/creer', (_, profil) => vueCreerChapitre(profil), ADMIN],
+  ['/admin/creation/:id', ({ id }, profil) => vueCreation(profil, id), ADMIN],
   ['/admin/classe/:id', ({ id }, profil) => vueAdminClasse(profil, id), ADMIN],
 ];
 

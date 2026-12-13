@@ -25,6 +25,12 @@ const TRACES = {
   ecole: [['path', { d: 'M3 10l9-6 9 6' }], ['path', { d: 'M5 9v11h14V9' }], ['path', { d: 'M10 20v-5h4v5' }]],
   // Boîte de réception : envois reçus (admin)
   reception: [['path', { d: 'M3 13.5L6 5h12l3 8.5V20H3z' }], ['path', { d: 'M3 13.5h5l1.2 2.8h5.6l1.2-2.8h5' }]],
+  // Crayon : modifier un texte (aperçu d'un chapitre créé par IA)
+  crayon: [['path', { d: 'M4 20h4L19 9l-4-4L4 16z' }], ['path', { d: 'M13.5 6.5l4 4' }]],
+  // Corbeille : supprimer un élément
+  corbeille: [['path', { d: 'M4 7h16M10 11v6M14 11v6' }], ['path', { d: 'M6 7l1 13h10l1-13M9 7V4h6v3' }]],
+  // Étincelles : création par IA
+  etincelles: [['path', { d: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z' }], ['path', { d: 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z' }]],
   // Croix : quitter un couloir
   croix: [['path', { d: 'M6 6l12 12' }], ['path', { d: 'M18 6L6 18' }]],
   // Téléphone avec flèche : installer l'appli

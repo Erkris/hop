@@ -19,6 +19,7 @@ import { sb } from '../../supabase.js';
 import { valider } from '../../contenu/valider.js';
 import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
+import { blocCreationsIA } from './creation-ia.js';
 import {
   entete, dateCourte, message, blocMessage, redessiner, horsLigne, nomFichier, telecharger,
 } from './commun.js';
@@ -66,6 +67,58 @@ function erreurLecture(brut, e, corriger) {
     courbes ? h('p', {}, 'Le texte contient des guillemets typographiques “ ”, qui ne sont pas valides en JSON. '
       + 'Ils apparaissent quand le texte est tapé ou modifié au clavier de l\'iPhone (Réglages › Général › Clavier › Ponctuation intelligente). ',
     h('button', { type: 'button', class: 'btn petit', onclick: corriger }, 'Remplacer par des guillemets droits')) : null);
+}
+
+// --- Enregistrement et publication (aussi pour les chapitres créés par IA) --------------
+
+const classeDe = (origine) => (origine && origine !== 'commun' && origine !== 'generique' ? origine : null);
+
+/** Version existante du chapitre pour l'origine choisie (une par classe d'origine), ou null. */
+export async function versionExistante(client, d, origine) {
+  if (!origine) return null;
+  const classeId = classeDe(origine);
+  let q = client.from('contenus').select('id, version, publie, commun')
+    .eq('niveau', d.niveau).eq('matiere', d.matiere).eq('chapitre', d.chapitre);
+  q = classeId ? q.eq('classe_origine_id', classeId) : q.is('classe_origine_id', null);
+  return (await q.maybeSingle()).data;
+}
+
+/** Menu « Pour qui ? » : une classe, commun, ou sans classe. */
+export function menuOrigine(classes, origine, id = 'origine-contenu') {
+  return h('select', { id, required: true },
+    h('option', { value: '', selected: !origine }, 'Choisir…'),
+    h('optgroup', { label: 'Une classe' }, (classes ?? []).map((c) => h('option', { value: c.id, selected: origine === c.id }, `${c.nom} (${c.annee_scolaire.replace('-', '–')})`))),
+    h('option', { value: 'commun', selected: origine === 'commun' }, 'Commun : toutes les classes'),
+    h('option', { value: 'generique', selected: origine === 'generique' }, 'Sans classe : je cocherai les classes ensuite'));
+}
+
+/**
+ * Enregistre un chapitre (nouvelle version s'il existe pour cette origine),
+ * l'ajoute aux cours de la classe et relie l'envoi d'origine.
+ * Lève une Error au message lisible.  → { contenu: { id, titre, version, publie }, suite }
+ */
+export async function enregistrerContenu(client, d, { origine, publier, envoiId = null, existant = undefined }) {
+  const classeId = classeDe(origine);
+  const ancien = existant === undefined ? await versionExistante(client, d, origine) : existant;
+  const ligne = { titre: d.titre, donnees: d, commun: origine === 'commun', ...(publier ? { publie: true } : {}) };
+  const r = ancien
+    ? await client.from('contenus').update({ ...ligne, version: ancien.version + 1 }).eq('id', ancien.id).select('id, titre, version, publie').single()
+    : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, classe_origine_id: classeId, publie: publier }).select('id, titre, version, publie').single();
+  if (r.error) throw new Error(`Enregistrement impossible : ${r.error.message}`);
+  const c = r.data;
+  // Version d'une classe : elle fait partie de ses cours.
+  if (classeId) {
+    const { error } = await client.from('classe_contenus').upsert({ classe_id: classeId, contenu_id: c.id }, { ignoreDuplicates: true });
+    if (error) throw new Error(`Enregistré, mais pas ajouté à la classe : ${error.message}`);
+  }
+  let suite = '';
+  if (envoiId) {
+    const { error } = await client.from('envois').update(c.publie
+      ? { statut: 'publie', contenu_id: c.id, message_admin: null }
+      : { statut: 'en_cours', contenu_id: c.id }).eq('id', envoiId);
+    suite = error ? ' (l\'envoi n\'a pas pu être mis à jour)' : c.publie ? ' L\'envoi est passé à « Publié ».' : ' L\'envoi lui est relié ; il passera à « Publié » depuis son écran.';
+  }
+  return { contenu: c, suite };
 }
 
 // --- Import et liste ---------------------------------------------------------------
@@ -139,47 +192,21 @@ export async function vueAdminContenus(profil, query) {
     remplacer(resultat, await resume(donnees));
   }
 
-  /** Version existante du chapitre pour l'origine choisie (une par classe d'origine). */
-  async function versionExistante(d) {
-    const classeId = origine && origine !== 'commun' && origine !== 'generique' ? origine : null;
-    let q = client.from('contenus').select('id, version, publie, commun')
-      .eq('niveau', d.niveau).eq('matiere', d.matiere).eq('chapitre', d.chapitre);
-    q = classeId ? q.eq('classe_origine_id', classeId) : q.is('classe_origine_id', null);
-    return (await q.maybeSingle()).data;
-  }
-
   async function resume(d) {
-    const existant = origine ? await versionExistante(d) : null;
+    const existant = await versionExistante(client, d, origine);
     const classeId = origine && origine !== 'commun' && origine !== 'generique' ? origine : null;
     const fb = blocMessage();
-    const choix = h('select', { id: 'origine-contenu', required: true },
-      h('option', { value: '', selected: !origine }, 'Choisir…'),
-      h('optgroup', { label: 'Une classe' }, (classes ?? []).map((c) => h('option', { value: c.id, selected: origine === c.id }, `${c.nom} (${c.annee_scolaire.replace('-', '–')})`))),
-      h('option', { value: 'commun', selected: origine === 'commun' }, 'Commun : toutes les classes'),
-      h('option', { value: 'generique', selected: origine === 'generique' }, 'Sans classe : je cocherai les classes ensuite'));
+    const choix = menuOrigine(classes, origine);
     choix.addEventListener('change', async () => { origine = choix.value; remplacer(resultat, await resume(d)); document.getElementById('origine-contenu')?.focus(); });
 
     const enregistrer = async (publier, bouton) => {
       if (!origine) { message(fb, false, 'Choisis d\'abord pour qui est ce contenu.'); choix.focus(); return; }
       bouton.disabled = true;
-      const ligne = { titre: d.titre, donnees: d, commun: origine === 'commun', ...(publier ? { publie: true } : {}) };
-      const r = existant
-        ? await client.from('contenus').update({ ...ligne, version: existant.version + 1 }).eq('id', existant.id).select('id, titre, version, publie').single()
-        : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, classe_origine_id: classeId, publie: publier }).select('id, titre, version, publie').single();
-      if (r.error) { message(fb, false, `Enregistrement impossible : ${r.error.message}`); bouton.disabled = false; return; }
-      const c = r.data;
-      // Version d'une classe : elle fait partie de ses cours.
-      if (classeId) {
-        const { error: el } = await client.from('classe_contenus').upsert({ classe_id: classeId, contenu_id: c.id }, { ignoreDuplicates: true });
-        if (el) { message(fb, false, `Enregistré, mais pas ajouté à la classe : ${el.message}`); bouton.disabled = false; return; }
-      }
-      let suite = '';
-      if (envoi) {
-        const { error } = await client.from('envois').update(c.publie
-          ? { statut: 'publie', contenu_id: c.id, message_admin: null }
-          : { statut: 'en_cours', contenu_id: c.id }).eq('id', envoi.id);
-        suite = error ? ' (l\'envoi n\'a pas pu être mis à jour)' : c.publie ? ' L\'envoi est passé à « Publié ».' : ' L\'envoi lui est relié ; il passera à « Publié » depuis son écran.';
-      }
+      let c;
+      let suite;
+      try {
+        ({ contenu: c, suite } = await enregistrerContenu(client, d, { origine, publier, envoiId: envoi?.id ?? null, existant }));
+      } catch (er) { message(fb, false, er.message); bouton.disabled = false; return; }
       sessionStorage.removeItem(CLE_TEXTE);
       sessionStorage.removeItem(CLE_RETOUR);
       const pourQui = classeId ? `, classe « ${nomClasse.get(classeId)} »` : origine === 'commun' ? ', commun à toutes les classes' : ', sans classe : coche-le dans l\'onglet Classes';
@@ -258,7 +285,9 @@ export async function vueAdminContenus(profil, query) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
+  const creations = envoi ? null : await blocCreationsIA(client);
   remplacer(corps,
+    creations,
     envoi ? h('p', { class: 'consigne' }, `Import pour l'envoi « ${envoi.chapitre} » (${envoi.matiere}) de ${envoi.profils?.pseudo ?? '?'}. `
       + 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.') : null,
     h('section', { class: 'card' },
@@ -307,7 +336,7 @@ export function vueApercu(profil, couloir) {
   const contenu = { id: 'apercu-admin', donnees };
   const retour = sessionStorage.getItem(CLE_RETOUR) ?? '';
   return cadre(profil, '#/admin/contenus',
-    bandeau('Aperçu : rien n\'est enregistré.', /^#\/admin\/contenus(\?envoi=[0-9a-f-]{36})?$/.test(retour) ? retour : '#/admin/contenus'),
+    bandeau('Aperçu : rien n\'est enregistré.', /^#\/admin\/(contenus(\?envoi=[0-9a-f-]{36})?|creation\/[0-9a-f-]{36})$/.test(retour) ? retour : '#/admin/contenus'),
     couloir ? vueCouloir(contenu, couloir, '#/admin/apercu') : vueChapitre(contenu, '#/admin/apercu'));
 }
 

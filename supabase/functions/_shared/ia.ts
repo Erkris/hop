@@ -142,7 +142,7 @@ export async function appelerClaude(admin: SupabaseClient, appel: Appel) {
 
   let json: unknown = null;
   if (appel.schema) {
-    const texte = message.content.filter((b) => b.type === 'text').map((b) => (b as { text: string }).text).join('');
+    const texte = texteReponse(message);
     try {
       json = JSON.parse(texte);
     } catch {
@@ -150,4 +150,9 @@ export async function appelerClaude(admin: SupabaseClient, appel: Appel) {
     }
   }
   return { message, json, appelId: appelId as string };
+}
+
+/** Texte d'une réponse du modèle (blocs de texte mis bout à bout). */
+export function texteReponse(message: { content: { type: string }[] }) {
+  return message.content.filter((b) => b.type === 'text').map((b) => (b as unknown as { text: string }).text).join('');
 }
