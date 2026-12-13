@@ -150,19 +150,43 @@ export class ProgressionLocale {
   }
 }
 
-// --- Séance en cours (mémoire seulement : sert au bilan de l'entraînement) ---
+// --- Séance de révision d'un chapitre (sert au bilan de l'entraînement) ---
+// Gardée le temps de la session du navigateur (sessionStorage) : un rechargement
+// de la page, par exemple après une mise à jour de l'appli, ne la perd pas.
+//   { couloirs: { [couloirId]: { tentatives, reussites } }  dernière séance avec au moins une réponse,
+//     erreurs: { code: n },                                  erreurs fréquentes vues dans la séance,
+//     enCours: { [couloirId]: séance }                       séance en cours (mémoire seulement) }
 
+const PREFIXE_SEANCE = 'hop-seance-v1:';
 const sessions = new Map();
+const stockageSession = () => (typeof sessionStorage === 'undefined' ? null : sessionStorage);
 
 /** Séance de révision d'un chapitre, partagée entre ses couloirs. */
 export function session(contenuId) {
   const cle = `${utilisateurCourant()}|${contenuId}`;
-  if (!sessions.has(cle)) sessions.set(cle, { couloirs: {}, erreurs: {} });
+  if (!sessions.has(cle)) {
+    let lu = {};
+    try { lu = JSON.parse(stockageSession()?.getItem(PREFIXE_SEANCE + cle) ?? '{}'); } catch { /* illisible : séance neuve */ }
+    sessions.set(cle, { couloirs: lu.couloirs ?? {}, erreurs: lu.erreurs ?? {}, enCours: {} });
+  }
   return sessions.get(cle);
 }
 
+/** Enregistre la séance d'un chapitre pour la session du navigateur. */
+export function garderSession(contenuId) {
+  const cle = `${utilisateurCourant()}|${contenuId}`;
+  const s = sessions.get(cle);
+  if (!s) return;
+  try { stockageSession()?.setItem(PREFIXE_SEANCE + cle, JSON.stringify({ couloirs: s.couloirs, erreurs: s.erreurs })); } catch { /* stockage plein ou privé */ }
+}
+
 /** Oublie les séances en cours (déconnexion). */
-export const oublierSessions = () => sessions.clear();
+export function oublierSessions() {
+  sessions.clear();
+  const st = stockageSession();
+  if (!st) return;
+  for (let i = st.length - 1; i >= 0; i--) { const k = st.key(i); if (k?.startsWith(PREFIXE_SEANCE)) st.removeItem(k); }
+}
 
 /** Nombre minimal de réponses avant de compter un score de séance. */
 export const REPONSES_POUR_SCORE = 5;
