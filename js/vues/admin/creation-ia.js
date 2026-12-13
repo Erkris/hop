@@ -22,6 +22,8 @@ import { MATIERES, PHOTOS_MAX } from '../envois.js';
 import { cadre } from '../cadre.js';
 import { menuOrigine, enregistrerContenu } from './contenus.js';
 import { dateCourte, message, blocMessage, horsLigne } from './commun.js';
+import { blocVerification } from './verification-ia.js';
+import { ajoutsDe, elementsModifies, texteResume } from '../../contenu/complement.js';
 
 const INTERVALLE_SUIVI = 3000;
 const TYPES = {
@@ -73,7 +75,37 @@ export async function vueCreerChapitre(profil) {
   const fb = blocMessage();
   const matiere = h('select', { id: 'ia-matiere', required: true }, h('option', { value: '' }, 'Choisis…'), MATIERES.map((m) => h('option', { value: m }, m)));
   const chapitre = h('input', { id: 'ia-chapitre', required: true, maxlength: 120, placeholder: 'ex. Les fractions' });
-  const fichiers = h('input', { id: 'ia-photos', type: 'file', accept: 'image/*', multiple: true, required: true });
+  const choixPhotos = champPhotos('ia-photos', fb, 'Photos de la fiche');
+  const bouton = h('button', { type: 'submit', class: 'btn p' }, icone('etincelles', { taille: 20 }), ' Créer le chapitre');
+  const formulaire = h('form', {
+    class: 'card',
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (!choixPhotos.nombre()) { message(fb, false, 'Ajoute au moins une photo.'); return; }
+      bouton.disabled = true;
+      message(fb, null);
+      try {
+        const chemins = await choixPhotos.deposer(await sb());
+        const { generation_id: id } = await appeler('generer-contenu', { action: 'demarrer', photos: chemins, matiere: matiere.value, chapitre: chapitre.value.trim() });
+        location.hash = `#/admin/creation/${id}`;
+      } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
+    },
+  },
+  h('label', { for: 'ia-matiere' }, 'Matière'), matiere,
+  h('label', { for: 'ia-chapitre' }, 'Chapitre'), chapitre,
+  ...choixPhotos.elements,
+  h('p', { class: 'small' }, 'Les photos sont analysées par un service d\'IA (Anthropic). N\'y laisse aucun nom d\'élève.'),
+  h('div', { class: 'row' }, bouton), fb);
+  remplacer(corps, formulaire);
+  return vue;
+}
+
+/**
+ * Choix de photos (compressées comme celles des élèves) et dépôt dans le
+ * stockage privé « photos-ia ».  → { elements, nombre(), deposer(client) → chemins }
+ */
+export function champPhotos(id, fb, libelle) {
+  const fichiers = h('input', { id, type: 'file', accept: 'image/*', multiple: true, required: true });
   const apercu = h('div', { class: 'vignettes' });
   let photos = [];
   fichiers.addEventListener('change', async () => {
@@ -88,36 +120,21 @@ export async function vueCreerChapitre(profil) {
       } catch { message(fb, false, `Photo illisible : ${f.name}`); }
     }
   });
-  const bouton = h('button', { type: 'submit', class: 'btn p' }, icone('etincelles', { taille: 20 }), ' Créer le chapitre');
-  const formulaire = h('form', {
-    class: 'card',
-    onsubmit: async (e) => {
-      e.preventDefault();
-      if (!photos.length) { message(fb, false, 'Ajoute au moins une photo.'); return; }
-      bouton.disabled = true;
-      message(fb, null);
-      try {
-        const client = await sb();
-        const lot = crypto.randomUUID();
-        const chemins = [];
-        for (const [i, blob] of photos.entries()) {
-          const chemin = `${lot}/${i + 1}.jpg`;
-          const { error } = await client.storage.from('photos-ia').upload(chemin, blob, { contentType: 'image/jpeg', upsert: false });
-          if (error) throw new Error(`Envoi de la photo ${i + 1} impossible : ${error.message}`);
-          chemins.push(`photos-ia/${chemin}`);
-        }
-        const { generation_id: id } = await appeler('generer-contenu', { action: 'demarrer', photos: chemins, matiere: matiere.value, chapitre: chapitre.value.trim() });
-        location.hash = `#/admin/creation/${id}`;
-      } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
+  return {
+    elements: [h('label', { for: id }, `${libelle} (${PHOTOS_MAX} au plus)`), fichiers, apercu],
+    nombre: () => photos.length,
+    async deposer(client) {
+      const lot = crypto.randomUUID();
+      const chemins = [];
+      for (const [i, blob] of photos.entries()) {
+        const chemin = `${lot}/${i + 1}.jpg`;
+        const { error } = await client.storage.from('photos-ia').upload(chemin, blob, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw new Error(`Envoi de la photo ${i + 1} impossible : ${error.message}`);
+        chemins.push(`photos-ia/${chemin}`);
+      }
+      return chemins;
     },
-  },
-  h('label', { for: 'ia-matiere' }, 'Matière'), matiere,
-  h('label', { for: 'ia-chapitre' }, 'Chapitre'), chapitre,
-  h('label', { for: 'ia-photos' }, `Photos de la fiche (${PHOTOS_MAX} au plus)`), fichiers, apercu,
-  h('p', { class: 'small' }, 'Les photos sont analysées par un service d\'IA (Anthropic). N\'y laisse aucun nom d\'élève.'),
-  h('div', { class: 'row' }, bouton), fb);
-  remplacer(corps, formulaire);
-  return vue;
+  };
 }
 
 // --- Suivi et aperçu d'une création -------------------------------------------------------
@@ -133,7 +150,7 @@ export async function vueCreation(profil, id) {
   const client = await sb();
 
   const lire = async () => (await client.from('generations')
-    .select('id, statut, etape, erreur, occupe_depuis, envoi_id, matiere, chapitre, niveau, plan, brouillon, consigne, cree_le, envois(profils(classe_id))')
+    .select('id, type, statut, etape, erreur, occupe_depuis, envoi_id, contenu_id, version_depart, matiere, chapitre, niveau, plan, brouillon, consigne, cree_le, envois(profils(classe_id))')
     .eq('id', id).maybeSingle()).data;
   let gen = await lire();
   if (!gen) { remplacer(corps, h('p', { class: 'card erreur' }, 'Création introuvable.')); return vue; }
@@ -143,17 +160,31 @@ export async function vueCreation(profil, id) {
     client.from('appels_ia').select('cout_estime_eur, reserve_eur, statut').eq('generation_id', id),
   ]);
   const cout = (appels ?? []).reduce((s, a) => s + Number(a.cout_estime_eur ?? 0), 0);
+  // Complément d'un chapitre publié : le chapitre de départ, pour ne montrer que les ajouts.
+  if (gen.type === 'complement') {
+    const { data } = await client.from('contenus').select('donnees, version').eq('id', gen.contenu_id).maybeSingle();
+    gen.original = data?.donnees ?? null;
+  }
 
   const fb = blocMessage();
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fb, true, dejaDit); }
 
   const dessiner = () => {
-    titre.textContent = gen.brouillon?.titre ?? `${gen.matiere} · ${gen.chapitre}`;
+    titre.textContent = gen.type === 'complement' ? `Ajouts : ${gen.original?.titre ?? gen.chapitre}` : gen.brouillon?.titre ?? `${gen.matiere} · ${gen.chapitre}`;
     if (gen.statut === 'en_cours') remplacer(corps, fb, blocSuivi(gen));
     else if (gen.statut === 'erreur') remplacer(corps, fb, blocErreur(gen, fb), gen.brouillon?.couloirs?.length ? blocApercu(gen, client, fb, dessiner) : null);
-    else if (gen.statut === 'a_relire') remplacer(corps, fb, blocActions(gen, client, classes, cout, fb), blocApercu(gen, client, fb, dessiner));
-    else remplacer(corps, fb, h('p', { class: 'card' }, gen.statut === 'publiee' ? 'Ce chapitre a été publié.' : 'Cette création a été abandonnée.',
+    else if (gen.statut === 'a_relire') {
+      const enregistrer = enregistreur(gen, client, fb, dessiner);
+      remplacer(corps, fb, blocActions(gen, client, classes, cout, fb),
+        blocVerification({
+          cle: `generation:${gen.id}`, cible: { generation_id: gen.id }, chapitre: () => gen.brouillon, appliquer: enregistrer,
+          // Complément : seulement les couloirs qui ont des ajouts.
+          couloirs: gen.type === 'complement' && gen.original ? couloirsAjoutes(gen) : null,
+        }),
+        blocApercu(gen, client, fb, dessiner, enregistrer));
+    }
+    else remplacer(corps, fb, h('p', { class: 'card' }, gen.statut === 'publiee' ? (gen.type === 'complement' ? 'Ces ajouts ont été publiés.' : 'Ce chapitre a été publié.') : 'Cette création a été abandonnée.',
       ' ', h('a', { href: '#/admin/contenus' }, 'Retour aux contenus')));
   };
   dessiner();
@@ -237,6 +268,7 @@ function boutonAbandonner(gen, fb) {
 /** Barre d'actions du brouillon à relire : essayer, publier, régénérer, abandonner. */
 function blocActions(gen, client, classes, cout, fb) {
   const d = gen.brouillon;
+  if (gen.type === 'complement') return blocActionsComplement(gen, client, cout, fb);
   const origine = gen.envois?.profils?.classe_id ?? '';
   const choix = menuOrigine(classes, origine, 'ia-origine');
   const publier = h('button', {
@@ -254,7 +286,19 @@ function blocActions(gen, client, classes, cout, fb) {
       } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
     },
   }, 'Publier');
-  const essayer = h('button', {
+  return h('section', { class: 'card actions-ia' },
+    h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · ${d.couloirs.length} couloirs · coût de la création : ${euros(cout)}`),
+    d.intro ? h('p', {}, d.intro) : null,
+    h('div', { class: 'row' }, boutonEssayer(d, fb)),
+    h('label', { for: 'ia-origine' }, 'Publier dans la classe…'),
+    h('div', { class: 'publier-ia' }, choix, publier),
+    h('div', { class: 'row' }, boutonRegenerer(gen, fb), boutonAbandonner(gen, fb)));
+}
+
+const euros = (x) => `${x.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
+
+function boutonEssayer(d, fb) {
+  return h('button', {
     type: 'button', class: 'btn',
     onclick: () => {
       try { sessionStorage.setItem('hop-admin-apercu', JSON.stringify(d)); } catch { message(fb, false, 'Chapitre trop gros pour l\'aperçu.'); return; }
@@ -262,13 +306,60 @@ function blocActions(gen, client, classes, cout, fb) {
       location.hash = '#/admin/apercu';
     },
   }, 'Essayer comme un élève');
+}
+
+/** Actions d'un complément à relire : essayer, publier les ajouts (version + 1), régénérer, abandonner. */
+function blocActionsComplement(gen, client, cout, fb) {
+  const d = gen.brouillon;
+  if (!gen.original) return h('section', { class: 'card' }, h('p', { class: 'fb ko' }, 'Le chapitre à compléter est introuvable.'), h('div', { class: 'row' }, boutonAbandonner(gen, fb)));
+  const { resume } = ajoutsDe(gen.original, d);
+  const publier = h('button', {
+    type: 'button', class: 'btn p',
+    onclick: async (e) => {
+      const erreurs = [...elementsModifies(gen.original, d), ...valider(d).erreurs];
+      if (erreurs.length) { message(fb, false, `Publication impossible : ${erreurs.slice(0, 3).join(' ; ')}`); return; }
+      e.currentTarget.disabled = true;
+      // Nouvelle version, seulement si personne n'a modifié le chapitre entre-temps.
+      const { data, error } = await client.from('contenus').update({ donnees: d, titre: d.titre, version: gen.version_depart + 1 })
+        .eq('id', gen.contenu_id).eq('version', gen.version_depart).select('id, titre, version');
+      if (error || !data?.length) {
+        message(fb, false, error ? `Publication impossible : ${error.message}` : 'Le chapitre a été modifié depuis le début de l\'ajout : abandonne et recommence.');
+        e.currentTarget.disabled = false;
+        return;
+      }
+      await client.from('generations').update({ statut: 'publiee' }).eq('id', gen.id);
+      sessionStorage.setItem('hop-admin-message', `Ajouts publiés dans « ${data[0].titre} » (version ${data[0].version}) : ${texteResume(resume)}. La progression des élèves est conservée.`);
+      location.hash = '#/admin/contenus';
+    },
+  }, `Publier les ajouts (version ${gen.version_depart + 1})`);
   return h('section', { class: 'card actions-ia' },
-    h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · ${d.couloirs.length} couloirs · coût de la création : ${cout.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`),
-    d.intro ? h('p', {}, d.intro) : null,
-    h('div', { class: 'row' }, essayer),
-    h('label', { for: 'ia-origine' }, 'Publier dans la classe…'),
-    h('div', { class: 'publier-ia' }, choix, publier),
+    h('p', { class: 'resume-ajouts' }, texteResume(resume)),
+    h('p', { class: 'small' }, `Seuls les ajouts sont montrés ci-dessous ; le reste du chapitre ne change pas. Coût : ${euros(cout)}`),
+    h('div', { class: 'row' }, boutonEssayer(d, fb), publier),
     h('div', { class: 'row' }, boutonRegenerer(gen, fb), boutonAbandonner(gen, fb)));
+}
+
+const couloirsAjoutes = (gen) => {
+  const a = ajoutsDe(gen.original, gen.brouillon);
+  return [...a.couloirs, ...a.elements.keys()];
+};
+
+/** Enregistre le brouillon modifié (validé ; pour un complément, l'existant doit rester intact). */
+function enregistreur(gen, client, fb, redessinerVue) {
+  return async (nouveau, texte = 'Modification enregistrée.') => {
+    const r = valider(nouveau);
+    if (!r.ok) { message(fb, false, `Modification refusée : ${r.erreurs.slice(0, 2).join(' ; ')}`); return false; }
+    if (gen.type === 'complement' && gen.original && elementsModifies(gen.original, nouveau).length) {
+      message(fb, false, 'Cette modification touche un élément déjà publié : fais-la depuis « Relire » sur le chapitre publié.');
+      return false;
+    }
+    const { error } = await client.from('generations').update({ brouillon: nouveau }).eq('id', gen.id);
+    if (error) { message(fb, false, `Enregistrement impossible : ${error.message}`); return false; }
+    gen.brouillon = nouveau;
+    message(fb, true, texte);
+    redessinerVue();
+    return true;
+  };
 }
 
 // --- Aperçu lisible et retouches ----------------------------------------------------------
@@ -277,19 +368,10 @@ function blocActions(gen, client, classes, cout, fb) {
  * Aperçu couloir par couloir. Chaque retouche produit une copie du chapitre,
  * validée avant d'être enregistrée.
  */
-function blocApercu(gen, client, fb, redessinerVue) {
+function blocApercu(gen, client, fb, redessinerVue, enregistrer = enregistreur(gen, client, fb, redessinerVue)) {
   const modifiable = gen.statut === 'a_relire';
-  const enregistrer = async (nouveau) => {
-    const r = valider(nouveau);
-    if (!r.ok) { message(fb, false, `Modification refusée : ${r.erreurs.slice(0, 2).join(' ; ')}`); return false; }
-    const { error } = await client.from('generations').update({ brouillon: nouveau }).eq('id', gen.id);
-    if (error) { message(fb, false, `Enregistrement impossible : ${error.message}`); return false; }
-    gen.brouillon = nouveau;
-    message(fb, true, 'Modification enregistrée.');
-    redessinerVue();
-    return true;
-  };
-  const ctx = { gen, modifiable, enregistrer, fb };
+  const ajouts = gen.type === 'complement' && gen.original ? ajoutsDe(gen.original, gen.brouillon) : null;
+  const ctx = { gen, modifiable, enregistrer, fb, ajouts };
   return h('div', { class: 'apercu-ia' },
     gen.brouillon.couloirs.map((co, i) => carteCouloir(co, i, ctx)),
     h('details', { class: 'voir-json' }, h('summary', {}, 'Voir le JSON'), h('pre', {}, JSON.stringify(gen.brouillon, null, 2))));
@@ -325,17 +407,24 @@ function corbeille(ctx, chemin, quoi) {
   }, icone('corbeille', { taille: 18 }));
 }
 
+/** Élément visible : tout, ou seulement les ajouts pour un complément. */
+const voir = (ctx, co, j) => !ctx.ajouts || ctx.ajouts.couloirs.has(co.id) || Boolean(ctx.ajouts.elements.get(co.id)?.has(j));
+
 function carteCouloir(co, i, ctx) {
   const base = ['couloirs', i];
+  const existant = ctx.ajouts && !ctx.ajouts.couloirs.has(co.id);
+  if (existant && !ctx.ajouts.elements.has(co.id)) return null;
   const numero = ctx.gen.brouillon.couloirs.slice(0, i + 1).filter((c) => c.type !== 'bilan').length;
   return h('section', { class: 'card couloir-ia', 'aria-labelledby': `couloir-ia-${co.id}` },
     h('div', { class: 'couloir-ia-tete' },
       h('span', { class: 'pastille-ia', 'aria-hidden': 'true' }, iconeCouloir(co, { taille: 20 })),
       h('div', {},
         h('h2', { id: `couloir-ia-${co.id}` }, co.type === 'bilan' ? 'Bilan' : `${numero}. `, co.type === 'bilan' ? null : h('span', {}, co.titre)),
-        h('p', { class: 'small' }, `${TYPES[co.type] ?? co.type} · ${compteCouloir(co)}`))),
-    co.type !== 'bilan' ? texte(ctx, [...base, 'titre'], co.titre, { etiquette: 'Titre' }) : null,
-    co.consigne ? texte(ctx, [...base, 'consigne'], co.consigne, { etiquette: 'Consigne' }) : null,
+        h('p', { class: 'small' }, existant
+          ? `Couloir existant · + ${ctx.ajouts.elements.get(co.id).size} ajout${ctx.ajouts.elements.get(co.id).size > 1 ? 's' : ''}`
+          : `${ctx.ajouts ? 'Nouveau couloir · ' : ''}${TYPES[co.type] ?? co.type} · ${compteCouloir(co)}`))),
+    co.type !== 'bilan' && !existant ? texte(ctx, [...base, 'titre'], co.titre, { etiquette: 'Titre' }) : null,
+    co.consigne && !existant ? texte(ctx, [...base, 'consigne'], co.consigne, { etiquette: 'Consigne' }) : null,
     (RENDUS[co.type] ?? (() => null))(co, base, ctx),
     ctx.modifiable ? demandeIA(co, ctx) : null);
 }
@@ -366,13 +455,13 @@ const element = (classe, ...contenu) => h('li', { class: `element-ia ${classe ??
 
 /** Rendu lisible de chaque type de couloir. */
 const RENDUS = {
-  cartes: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.cartes.map((k, j) => element('',
+  cartes: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.cartes.map((k, j) => !voir(ctx, co, j) ? null : element('',
     h('div', { class: 'element-corps' },
       texte(ctx, [...base, 'cartes', j, 'recto'], k.recto, { etiquette: 'Recto' }),
       texte(ctx, [...base, 'cartes', j, 'verso'], k.verso, { etiquette: 'Verso', long: true })),
     corbeille(ctx, [...base, 'cartes', j], 'cette carte')))),
 
-  qcm: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.questions.map((q, j) => element('',
+  qcm: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.questions.map((q, j) => !voir(ctx, co, j) ? null : element('',
     h('div', { class: 'element-corps' },
       texte(ctx, [...base, 'questions', j, 'question'], q.question, { etiquette: 'Question', long: true }),
       h('ul', { class: 'choix-ia' }, q.choix.map((c, n) => h('li', { class: n === q.bonne ? 'bonne' : '' },
@@ -383,8 +472,8 @@ const RENDUS = {
     corbeille(ctx, [...base, 'questions', j], 'cette question')))),
 
   exercices: (co, base, ctx) => h('div', {},
-    co.exemple ? blocExemple(co.exemple, [...base, 'exemple'], ctx) : null,
-    h('ol', { class: 'elements-ia' }, co.gabarits.map((g, j) => element('',
+    co.exemple && voir(ctx, co, -1) ? blocExemple(co.exemple, [...base, 'exemple'], ctx) : null,
+    h('ol', { class: 'elements-ia' }, co.gabarits.map((g, j) => !voir(ctx, co, j) ? null : element('',
       h('div', { class: 'element-corps' },
         g.niveau ? h('p', { class: 'small' }, g.niveau) : null,
         texte(ctx, [...base, 'gabarits', j, 'enonce'], g.enonce, { etiquette: 'Énoncé (modèle)', long: true }),
@@ -426,8 +515,9 @@ const RENDUS = {
       h('strong', {}, `${g}${g === '1' ? 'er' : 'e'} groupe : `), co.verbes[g].map((v) => (typeof v === 'string' ? v : v.infinitif)).join(', '))))),
 
   experience: (co, base, ctx) => h('div', {},
-    co.exemple ? blocExemple(co.exemple, [...base, 'exemple'], ctx) : null,
+    co.exemple && voir(ctx, co, -1) ? blocExemple(co.exemple, [...base, 'exemple'], ctx) : null,
     h('ol', { class: 'elements-ia' }, co.experiences.map((x, j) => {
+      if (!voir(ctx, co, j)) return null;
       const c = (cle, etiquette) => texte(ctx, [...base, 'experiences', j, cle], x[cle], { etiquette, long: true });
       return element('',
         h('div', { class: 'element-corps' },
@@ -438,7 +528,7 @@ const RENDUS = {
         corbeille(ctx, [...base, 'experiences', j], 'cette expérience'));
     }))),
 
-  bilan: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.conseils.map((k, j) => element('',
+  bilan: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.conseils.map((k, j) => !voir(ctx, co, j) ? null : element('',
     h('div', { class: 'element-corps' },
       h('p', { class: 'etiquette' }, k.si_erreur ? `Si l'erreur « ${k.si_erreur} » a été vue` : k.si_score_inferieur ? `Si le score est sous ${k.si_score_inferieur} %` : 'Toujours'),
       texte(ctx, [...base, 'conseils', j, 'texte'], k.texte, { long: true })),

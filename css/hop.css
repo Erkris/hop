@@ -915,3 +915,21 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .voir-json pre { max-height: 360px; overflow: auto; padding: 10px; border-radius: 10px; background: var(--line); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .rouage { animation: none; border-top-color: var(--line); border-right-color: var(--acc); } }
 .demande-ia > .btn, .creations-ia .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* --- Vérifier les fautes, ajouts (#/admin/creation, #/admin/relire) ------------------- */
+.resume-verif { font-weight: 700; }
+.groupe-verif h3 { margin: 18px 0 8px; font-size: 16px; }
+.groupe-verif.erreur h3 { color: var(--ko); }
+.remarques-ia { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.remarque-ia { padding: 10px 12px; border-radius: 12px; background: light-dark(#faf5ef, #1b2030); border-left: 4px solid var(--line); display: grid; gap: 4px; }
+.groupe-verif.erreur .remarque-ia { border-left-color: var(--ko); }
+.groupe-verif.a_verifier .remarque-ia { border-left-color: var(--acc); }
+.remarque-ia p { margin: 0; }
+.avant-apres { overflow-wrap: anywhere; }
+.avant-apres del { color: var(--ko); text-decoration-thickness: 2px; }
+.avant-apres ins { color: var(--ok); text-decoration: none; font-weight: 700; background: var(--okb); padding: 0 3px; border-radius: 4px; }
+.citation-ia { font-style: italic; color: var(--soft); overflow-wrap: anywhere; }
+.resume-ajouts { margin: 0; font-size: 20px; font-weight: 800; color: var(--ok); }
+.corrections-attente { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--tar2); }
+.corrections-attente p { margin: 0 0 8px; }
+.verif-ia h2, .ajout-ia h2 { font-size: 22px; margin-top: 0; }

@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export const DOSSIER = 'supabase/functions/_shared/commun';
-export const FICHIERS = ['js/contenu/valider.js', 'js/gabarits.js', 'js/formule.js', 'js/conjugaison.js'];
+export const FICHIERS = ['js/contenu/valider.js', 'js/contenu/retouches.js', 'js/contenu/controle-gabarits.js', 'js/contenu/complement.js', 'js/gabarits.js', 'js/formule.js', 'js/conjugaison.js'];
 export const TEXTES = {
   'format-contenu.js': ['FORMAT_CONTENU', 'docs/format-contenu.md'],
   'exemple-contenu.js': ['EXEMPLE_CONTENU', 'contenus/6e/physique-chimie/vitesse.json'],

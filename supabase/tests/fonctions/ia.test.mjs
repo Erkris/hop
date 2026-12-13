@@ -39,7 +39,7 @@ const PLAN = {
   ],
 };
 // Comportement du faux modèle, réglé par chaque test.
-const scenario = { refus: false, cartesFaussesDAbord: true };
+const scenario = { refus: false, cartesFaussesDAbord: true, ajoutFauxDAbord: true };
 
 /** Réponse en streaming (SSE) au format de l'API Messages. */
 function repondreFlux(res, texte, { stop = 'end_turn', modele = 'claude-opus-5-5' } = {}) {
@@ -58,8 +58,27 @@ function repondreFlux(res, texte, { stop = 'end_turn', modele = 'claude-opus-5-5
 /** Ce que « répond » le faux modèle selon la demande. */
 function reponseModele(corps) {
   if (scenario.refus) return { texte: '', stop: 'refusal' };
-  if (corps.output_config?.format) return { texte: JSON.stringify(PLAN) };
   const derniere = corps.messages.at(-1).content.at(-1).text;
+  if (corps.output_config?.format?.schema?.properties?.remarques) {
+    // Relecture : une faute sur le premier texte du couloir, plus une remarque hors couloir (écartée).
+    const [, chemin, texte] = /^(\/couloirs\/\d+\/\S+) : (.+)$/m.exec(derniere);
+    const mot = texte.split(/\s+/).find((m) => /^[a-zà-ÿ]{4,}$/i.test(m)) ?? texte;
+    return { texte: JSON.stringify({ remarques: [
+      { gravite: 'erreur', categorie: 'orthographe', chemin, actuel: mot, propose: `${mot}e`, explication: 'Accord.' },
+      { gravite: 'style', categorie: 'autre', chemin: '/couloirs/99/titre', actuel: 'x', propose: 'y', explication: 'hors couloir' },
+    ] }) };
+  }
+  if (corps.output_config?.format) return { texte: JSON.stringify(PLAN) };
+  if (/Ces ajouts ont des erreurs/.test(derniere) || (/UNIQUEMENT des ajouts/.test(derniere) && !scenario.ajoutFauxDAbord)) {
+    return { texte: JSON.stringify({
+      ajouts: [{ couloir: 'cartes-vitesse', cartes: [{ id: 'ajout-un', recto: 'Ajout un ?', verso: 'Oui.' }, { id: 'ajout-deux', recto: 'Ajout deux ?', verso: 'Oui.' }] }],
+      nouveaux_couloirs: [{ ...couloirDe('cartes-vitesse'), id: 'cartes-nouvelles', titre: 'Nouvelles cartes' }],
+    }) };
+  }
+  if (/UNIQUEMENT des ajouts/.test(derniere)) {
+    // Premier essai fautif : réutilise un id existant.
+    return { texte: JSON.stringify({ ajouts: [{ couloir: 'cartes-vitesse', cartes: [{ ...couloirDe('cartes-vitesse').cartes[0], recto: 'Autre recto ?' }] }] }) };
+  }
   if (/Ce JSON a des erreurs/.test(derniere)) return { texte: JSON.stringify(couloirDe('cartes-vitesse')) };
   if (/Demande de l'enseignant/.test(derniere)) {
     const bilan = couloirDe('bilan');
@@ -140,9 +159,10 @@ before(async () => {
 });
 
 after(async () => {
-  if (ids.lot) await admin('/storage/v1/object/photos-ia', { method: 'DELETE', body: JSON.stringify({ prefixes: [`${ids.lot}/1.jpg`] }) });
+  for (const lot of [ids.lot, ids.lot2].filter(Boolean)) await admin('/storage/v1/object/photos-ia', { method: 'DELETE', body: JSON.stringify({ prefixes: [`${lot}/1.jpg`] }) });
   if (ids.envoi) await admin('/storage/v1/object/envois', { method: 'DELETE', body: JSON.stringify({ prefixes: [`${ids.eleve}/${ids.envoi}/1.jpg`] }) });
   psql(`delete from public.generations where chapitre like '%${S}' or envoi_id = '${ids.envoi ?? '00000000-0000-0000-0000-000000000000'}'`);
+  if (ids.contenu) { psql(`delete from public.generations where contenu_id = '${ids.contenu}'`); await admin(`/rest/v1/contenus?id=eq.${ids.contenu}`, { method: 'DELETE' }); }
   for (const id of [ids.eleve, ids.admin, ids.parent]) if (id) await admin(`/auth/v1/admin/users/${id}`, { method: 'DELETE' });
   if (ids.classe) await admin(`/rest/v1/classes?id=eq.${ids.classe}`, { method: 'DELETE' });
   serveur?.close();
@@ -327,4 +347,100 @@ test('generer-contenu : depuis un envoi d\'élève, rien sur l\'élève n\'est e
   // Démarrer à nouveau reprend la même création.
   const encore = await fonction('generer-contenu', jetons.admin, { action: 'demarrer', envoi_id: envoi });
   assert.equal(encore.corps.generation_id, r.corps.generation_id);
+});
+
+// --- Vérifier les fautes (verifier-contenu) ---------------------------------------------
+
+test('verifier-contenu : un parent est refusé', async () => {
+  const r = await fonction('verifier-contenu', jetons.parent, { generation_id: gen.id, couloir_id: 'bilan' });
+  assert.equal(r.statut, 403);
+});
+
+test('verifier-contenu : relecture d\'un couloir d\'une création, avec photos et contrôle par le calcul', async () => {
+  requetes.length = 0;
+  const r = await fonction('verifier-contenu', jetons.admin, { generation_id: gen.id, couloir_id: 'cartes-vitesse' });
+  assert.equal(r.statut, 200, r.texte);
+  assert.equal(r.corps.remarques.length, 1, 'la remarque hors couloir est écartée');
+  const [rq] = r.corps.remarques;
+  assert.equal(rq.gravite, 'erreur');
+  assert.match(rq.chemin, /^\/couloirs\/0\//);
+  assert.equal(rq.propose, `${rq.actuel}e`);
+  const q = requetes.find((x) => x.chemin.startsWith('/v1/messages') && !x.chemin.includes('count_tokens'));
+  const c = JSON.parse(q.corps);
+  assert.ok(c.output_config.format.schema.properties.remarques);
+  assert.equal(c.messages[0].content[0].type, 'image');
+  assert.match(c.messages[0].content.at(-1).text, /Contrôle par le calcul/);
+  assert.equal(c.fallbacks, 'default');
+  const appel = (await admin(`/rest/v1/appels_ia?generation_id=eq.${gen.id}&type=eq.verification&select=statut`)).corps;
+  assert.equal(appel.length, 1);
+  assert.equal(appel[0].statut, 'ok');
+});
+
+test('verifier-contenu : chapitre publié sans photos, couloir inconnu', async () => {
+  const c = await admin('/rest/v1/contenus', {
+    method: 'POST', headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ niveau: '6e', matiere: 'Physique-chimie', chapitre: `Vitesse publiée ${S}`, titre: VITESSE.titre, donnees: { ...VITESSE, chapitre: `Vitesse publiée ${S}` }, publie: true }),
+  });
+  assert.equal(c.statut, 201, JSON.stringify(c.corps));
+  ids.contenu = c.corps[0].id;
+  requetes.length = 0;
+  const r = await fonction('verifier-contenu', jetons.admin, { contenu_id: ids.contenu, couloir_id: 'calculer-vitesse' });
+  assert.equal(r.statut, 200, r.texte);
+  assert.equal(r.corps.remarques.length, 1);
+  const corps = JSON.parse(requetes.find((x) => x.chemin.startsWith('/v1/messages') && !x.chemin.includes('count_tokens')).corps);
+  assert.match(corps.messages[0].content[0].text, /ne sont plus disponibles/);
+  const inconnu = await fonction('verifier-contenu', jetons.admin, { contenu_id: ids.contenu, couloir_id: 'nexiste-pas' });
+  assert.equal(inconnu.statut, 404);
+});
+
+// --- Ajouter un morceau de cours (completer-contenu) -----------------------------------
+
+test('completer-contenu : un parent est refusé', async () => {
+  const r = await fonction('completer-contenu', jetons.parent, { contenu_id: ids.contenu, photos: [`photos-ia/${randomUUID()}/1.jpg`] });
+  assert.equal(r.statut, 403);
+});
+
+test('completer-contenu : ajouts seulement, fusion par le code, id existants intacts', async () => {
+  requetes.length = 0;
+  const lot = randomUUID();
+  ids.lot2 = lot;
+  const photo = await deposerPhotoIA(lot);
+  const r = await fonction('completer-contenu', jetons.admin, { contenu_id: ids.contenu, photos: [photo] });
+  assert.equal(r.statut, 200, r.texte);
+  const g = await suivre(r.corps.generation_id);
+  assert.equal(g.statut, 'a_relire', g.erreur);
+  assert.equal(g.type, 'complement');
+  assert.equal(g.version_depart, 1);
+  const avant = VITESSE.couloirs.find((c) => c.id === 'cartes-vitesse').cartes;
+  const apres = g.brouillon.couloirs.find((c) => c.id === 'cartes-vitesse').cartes;
+  assert.deepEqual(apres.slice(0, avant.length), avant, 'cartes existantes intactes et à leur place');
+  assert.deepEqual(apres.slice(avant.length).map((k) => k.id), ['ajout-un', 'ajout-deux']);
+  assert.equal(g.brouillon.couloirs.at(-1).type, 'bilan');
+  assert.equal(g.brouillon.couloirs.at(-2).id, 'cartes-nouvelles');
+  // Premier essai refusé (id existant), puis correction.
+  const types = (await admin(`/rest/v1/appels_ia?generation_id=eq.${g.id}&select=type`)).corps.map((a) => a.type).sort();
+  assert.deepEqual(types, ['complement', 'correction']);
+  const premiere = JSON.parse(requetes.find((x) => x.chemin.startsWith('/v1/messages') && !x.chemin.includes('count_tokens')).corps);
+  assert.ok(premiere.messages[0].content.at(-1).text.includes('"cartes-vitesse"'), 'le chapitre actuel est envoyé');
+  // Le chapitre publié n'a pas changé : la publication (version + 1) se fait depuis l'écran.
+  const publie = (await admin(`/rest/v1/contenus?id=eq.${ids.contenu}&select=version`)).corps[0];
+  assert.equal(publie.version, 1);
+  gen.complement = g.id;
+});
+
+test('completer-contenu : retouche d\'un couloir, l\'existant doit rester intact', async () => {
+  const r = await fonction('generer-contenu', jetons.admin, { action: 'retoucher', generation_id: gen.complement, couloir_id: 'bilan', demande: 'Ajoute un conseil.' });
+  assert.equal(r.statut, 200, r.texte);
+  const g = await suivre(gen.complement);
+  assert.equal(g.statut, 'a_relire', g.erreur);
+  assert.equal(g.brouillon.couloirs.find((c) => c.id === 'bilan').conseils.at(-1).texte, 'Conseil ajouté à la demande.');
+});
+
+test('completer-contenu : chapitre modifié entre-temps → erreur claire', async () => {
+  psql(`update public.contenus set version = version + 1 where id = '${ids.contenu}'`);
+  const r = await fonction('generer-contenu', jetons.admin, { action: 'regenerer', generation_id: gen.complement });
+  assert.equal(r.statut, 200, r.texte);
+  const g = await suivre(gen.complement);
+  assert.equal(g.statut, 'erreur');
+  assert.match(g.erreur, /modifié depuis le début/);
 });

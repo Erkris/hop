@@ -314,6 +314,7 @@ export async function vueAdminContenus(profil, query) {
         h('p', { class: 'small classes-contenu' }, pourQui(c)),
         h('div', { class: 'row' },
           h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
+          h('a', { class: 'btn petit', href: `#/admin/relire/${c.id}` }, 'Relire'),
           h('button', { type: 'button', class: `btn petit ${c.publie ? 'danger' : 'p'}`, onclick: (e) => basculer(c, e.currentTarget) }, c.publie ? 'Dépublier' : 'Publier'),
           h('button', { type: 'button', class: 'btn petit', onclick: () => exporter(c) }, 'JSON')))) : h('p', { class: 'card' }, 'Aucun contenu pour l\'instant.')));
   return vue;

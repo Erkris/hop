@@ -70,3 +70,83 @@ export function compteCouloir(co) {
     default: return '';
   }
 }
+
+// --- Remarques de la vérification (étape « Vérifier les fautes ») ----------------------
+
+/** '/couloirs/2/cartes/5/verso' → ['couloirs', 2, 'cartes', 5, 'verso'] */
+export function cheminDe(pointeur) {
+  return String(pointeur ?? '').split('/').filter(Boolean).map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+}
+
+/** ['couloirs', 2, 'cartes'] → '/couloirs/2/cartes' */
+export const pointeurDe = (chemin) => `/${chemin.join('/')}`;
+
+const CLES_CALCUL = new Set(['calculs', 'variables', 'lignes']);
+
+/** Un chemin vise-t-il un texte lu par l'élève (ni identifiant, ni formule, ni dessin) ? */
+export const texteModifiable = (chemin) => !chemin.some((k) => typeof k === 'string' && (CLES_NON_TEXTE.has(k) || CLES_CALCUL.has(k)));
+
+/**
+ * Textes d'un objet avec leur chemin relatif : [['cartes/0/recto', 'Qu'est-ce que…'], …].
+ * Ignore les identifiants, formules et dessins (seuls les textes lus par l'élève comptent).
+ */
+const CLES_NON_TEXTE = new Set(['id', 'type', 'modele', 'svg', 'reponse', 'si', 'formule', 'bonne', 'code', 'si_erreur', 'sexe', 'temps']);
+export function textesDe(objet, prefixe = []) {
+  const textes = [];
+  const parcourir = (v, chemin) => {
+    if (typeof v === 'string') { if (v.trim()) textes.push([chemin.join('/'), v]); return; }
+    if (Array.isArray(v)) { v.forEach((x, i) => parcourir(x, [...chemin, i])); return; }
+    if (v && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) {
+        if (CLES_NON_TEXTE.has(k) || CLES_CALCUL.has(k)) continue;
+        parcourir(x, [...chemin, k]);
+      }
+    }
+  };
+  parcourir(objet, prefixe);
+  return textes;
+}
+
+const NOMS = {
+  cartes: 'carte', questions: 'question', gabarits: 'exercice', conseils: 'conseil', experiences: 'expérience', etapes: 'étape',
+  sequences: 'séquence', choix: 'choix', indices: 'indice', erreurs: 'erreur fréquente', fausses: 'conclusion fausse', parties: 'partie',
+};
+const CHAMPS = {
+  recto: 'recto', verso: 'verso', question: 'question', explication: 'explication', enonce: 'énoncé', titre: 'titre', consigne: 'consigne',
+  texte: 'texte', message: 'message', astuce: 'astuce', intro: 'introduction', nom: 'nom', conclusion: 'conclusion', resultat: 'résultat',
+  temoin: 'témoin', experience: 'expérience', difference: 'différence', resultat_temoin: 'résultat du témoin', exemple: 'exemple résolu', niveau: 'niveau',
+};
+
+/** Endroit lisible : « Cartes mémoire › carte 6 › verso ». */
+export function endroit(chapitre, chemin) {
+  if (chemin[0] !== 'couloirs') return CHAMPS[chemin[0]] ?? String(chemin[0] ?? 'chapitre');
+  const co = chapitre?.couloirs?.[chemin[1]];
+  const morceaux = [co ? (co.type === 'bilan' ? 'Bilan' : co.titre ?? co.id) : `couloir ${chemin[1] + 1}`];
+  for (let i = 2; i < chemin.length; i++) {
+    const k = chemin[i];
+    const suivant = chemin[i + 1];
+    if (typeof k === 'string' && Number.isInteger(suivant) && NOMS[k]) { morceaux.push(`${NOMS[k]} ${suivant + 1}`); i++; } else if (typeof k === 'string' && k !== 'parametres') morceaux.push(CHAMPS[k] ?? k);
+  }
+  return morceaux.join(' › ');
+}
+
+/**
+ * Applique une remarque { chemin: '/couloirs/…', actuel, propose } : remplace
+ * « actuel » par « propose » dans le texte visé (propose vide : pas de correction). Renvoie une copie ; lève une
+ * Error si le texte a changé depuis la vérification.
+ */
+export function appliquerRemarque(chapitre, remarque) {
+  const chemin = cheminDe(remarque.chemin);
+  if (!texteModifiable(chemin)) throw new Error('Cet endroit ne se corrige pas ainsi (identifiant ou formule).');
+  const texte = lire(chapitre, chemin);
+  if (typeof texte !== 'string') throw new Error('Cet endroit n\'existe plus.');
+  if (typeof remarque.propose !== 'string' || !remarque.propose || remarque.propose === remarque.actuel) throw new Error('Pas de correction proposée.');
+  const actuel = remarque.actuel ?? '';
+  if (!actuel || !texte.includes(actuel)) throw new Error('Le texte a changé depuis la vérification.');
+  return ecrire(chapitre, chemin, texte.replace(actuel, remarque.propose));
+}
+
+/** Une remarque est-elle applicable telle quelle sur ce chapitre ? */
+export function applicable(chapitre, remarque) {
+  try { appliquerRemarque(chapitre, remarque); return true; } catch { return false; }
+}
