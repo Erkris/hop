@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v29';
+const VERSION = 'hop-v30';
 
 const COQUILLE = [
   './',
@@ -28,6 +28,7 @@ const COQUILLE = [
   './js/auth.js',
   './js/contenu/charger.js',
   './js/contenu/valider.js',
+  './js/contenu/controle-affichage.js',
   './js/contenu/retouches.js',
   './js/contenu/controle-gabarits.js',
   './js/contenu/complement.js',

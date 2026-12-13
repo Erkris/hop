@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { valider } from '../js/contenu/valider.js';
+import { controlerExercices, TIRAGES_IMPORT } from '../js/contenu/controle-affichage.js';
 
 const REF = 'qlcywvbxzlgtskvcfuyi';
 const DOMAINE_ELEVES = 'eleves.hop.local';
@@ -109,6 +110,8 @@ const COMMANDES = {
     const donnees = JSON.parse(readFileSync(fichier, 'utf8'));
     const { ok, erreurs } = valider(donnees);
     if (!ok) arreter(`contenu invalide :\n  ${erreurs.join('\n  ')}`);
+    const pieges = controlerExercices(donnees);
+    if (pieges.length) arreter(`import refusé, ${pieges.length} problème(s) dans les exercices (${TIRAGES_IMPORT} tirages par gabarit) :\n  ${pieges.join('\n  ')}`);
     const c = await cible();
     const classe = iClasse >= 0 ? await classeParCode(c, options[iClasse + 1]) : null;
     // Une version par classe d'origine (null : version commune ou générique).

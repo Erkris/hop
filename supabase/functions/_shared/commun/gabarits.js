@@ -52,10 +52,26 @@ export const arrondir = (n, chiffres = 2) => {
   return Math.round((n + Number.EPSILON) * f) / f;
 };
 
-/** Nombre à la française : 3,6 · 300 000 · 0,25 (2 décimales au plus). */
+/** Précision des décimaux exacts (au-delà, un résultat est considéré non décimal). */
+const DECIMALES_MAX = 6;
+
+/**
+ * Un nombre est-il un décimal exact à 6 décimales au plus (256,378 ; 0,1 + 0,2) ?
+ * Non pour un résultat de division qui ne tombe pas juste (100 ÷ 3 = 33,333…).
+ */
+export const estDecimal = (n) => Number.isFinite(n) && Math.abs(n - arrondir(n, DECIMALES_MAX)) < 1e-9;
+
+/**
+ * Nombre à la française : 256,378 · 300 000 · 0,3 (pour 0,1 + 0,2).
+ * Un décimal exact s'affiche tel quel (6 décimales au plus, sans zéros inutiles) ;
+ * un résultat non décimal est arrondi au centième (100 ÷ 3 → 33,33).
+ */
 export function fmt(n) {
   if (typeof n !== 'number') return String(n);
-  return arrondir(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  if (!Number.isFinite(n)) return String(n);
+  return estDecimal(n)
+    ? arrondir(n, DECIMALES_MAX).toLocaleString('fr-FR', { maximumFractionDigits: DECIMALES_MAX })
+    : arrondir(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
 }
 
 /** Lit un nombre tapé par l'élève (virgule ou point, espaces ignorés). NaN si illisible. */
@@ -65,8 +81,16 @@ export function lireNombre(saisie) {
   return Number(s);
 }
 
-/** Deux nombres sont-ils égaux à la précision des exercices ? */
-export const egaux = (a, b) => Math.abs(a - b) < 0.01;
+/**
+ * La valeur saisie correspond-elle à la valeur attendue ?
+ * - attendue décimale exacte (6 décimales au plus) : égalité exacte (0,01 refusé pour 0,012) ;
+ * - attendue non décimale (100 ÷ 3) : la valeur arrondie au centième suffit (33,33).
+ */
+export function egaux(saisie, attendue) {
+  if (!Number.isFinite(saisie) || !Number.isFinite(attendue)) return false;
+  if (estDecimal(attendue)) return Math.abs(saisie - arrondir(attendue, DECIMALES_MAX)) < 1e-9;
+  return Math.abs(arrondir(saisie) - arrondir(attendue)) < 1e-9;
+}
 
 /** Tire une valeur pour une variable. */
 function tirerVariable(def) {

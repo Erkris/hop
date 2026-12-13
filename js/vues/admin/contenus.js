@@ -16,6 +16,7 @@
 
 import { h, remplacer } from '../../util/dom.js';
 import { sb } from '../../supabase.js';
+import { controlerExercices, TIRAGES_IMPORT } from '../../contenu/controle-affichage.js';
 import { valider } from '../../contenu/valider.js';
 import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
@@ -187,6 +188,14 @@ export async function vueAdminContenus(profil, query) {
       remplacer(resultat, h('div', { class: 'fb ko' },
         h('strong', {}, `${erreurs.length} erreur${erreurs.length > 1 ? 's' : ''} à corriger :`),
         h('ul', { class: 'erreurs-json' }, erreurs.map((x) => h('li', {}, x)))));
+      return;
+    }
+    // Contrôle des exercices : 300 tirages par gabarit avec le moteur de l'appli.
+    const pieges = controlerExercices(donnees);
+    if (pieges.length) {
+      remplacer(resultat, h('div', { class: 'fb ko' },
+        h('strong', {}, `Import refusé : ${pieges.length} problème${pieges.length > 1 ? 's' : ''} dans les exercices (${TIRAGES_IMPORT} tirages par gabarit) :`),
+        h('ul', { class: 'erreurs-json' }, pieges.map((x) => h('li', {}, x)))));
       return;
     }
     remplacer(resultat, await resume(donnees));

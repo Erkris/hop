@@ -20,10 +20,12 @@ test('division par zéro', () => {
   assert.ok(r.problemes[0].nombre > 0 && r.problemes[0].nombre < 100);
 });
 
-test('résultat négatif et trop de décimales', () => {
+test('résultat négatif et résultat non décimal ; un décimal exact n\'est pas signalé', () => {
   const r = controlerGabarit({ enonce: '{a} et {b}', variables: { a: { valeurs: [1] }, b: { valeurs: [3] } }, reponse: '(a - b) / b' }, 20);
   assert.deepEqual(codes(r), ['decimales', 'negatif']);
   assert.equal(r.problemes.find((p) => p.code === 'negatif').gravite, 'a_verifier');
+  const exact = controlerGabarit({ enonce: '{n} ÷ 1000', variables: { n: { valeurs: [125, 4491] } }, reponse: 'n / 1000' }, 20);
+  assert.deepEqual(codes(exact), []);
 });
 
 test('trou non rempli, erreur fréquente qui donne la bonne réponse', () => {

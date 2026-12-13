@@ -2,14 +2,14 @@
 // Hop · contrôle des gabarits d'exercices par le calcul (fonctions pures)
 // -----------------------------------------------------------------------------
 // Tire de nombreuses fois chaque gabarit avec le moteur de l'appli et repère :
-// calcul impossible, division par zéro, résultat négatif, trop de décimales,
+// calcul impossible, division par zéro, résultat négatif, résultat non décimal,
 // trou non rempli, QCM à plusieurs bonnes réponses, erreur fréquente qui
 // donne la bonne réponse. Utilisé par l'écran (remarques « calcul ») et par la
 // fonction verifier-contenu (résultats joints à la vérification par l'IA).
 // Testé dans tests/controle-gabarits.test.mjs.
 // =============================================================================
 
-import { preparerExercice, nombresSeuls, egaux, fmt } from '../gabarits.js';
+import { preparerExercice, nombresSeuls, egaux, fmt, estDecimal } from '../gabarits.js';
 import { evaluer } from '../formule.js';
 
 export const TIRAGES = 200;
@@ -24,12 +24,6 @@ export function gabaritsDe(chapitre) {
   return liste;
 }
 
-const decimalesDe = (n) => {
-  if (!Number.isFinite(n) || Number.isInteger(n)) return 0;
-  const t = String(Math.abs(n));
-  if (t.includes('e')) return 10;
-  return t.split('.')[1]?.length ?? 0;
-};
 
 const valeursLisibles = (vals) => Object.entries(vals ?? {})
   .filter(([, v]) => typeof v === 'number' || typeof v === 'string')
@@ -71,7 +65,8 @@ export function controlerGabarit(gabarit, n = TIRAGES) {
     const r = ex.reponse;
     if (!Number.isFinite(r)) { noter('infini', 'erreur', 'la réponse est infinie ou incalculable (division par zéro ?)', vals); continue; }
     if (r < 0) noter('negatif', 'a_verifier', 'la réponse est négative', `${vals} → ${fmt(r)}`);
-    if (decimalesDe(Math.round(r * 1e9) / 1e9) > 2) noter('decimales', 'a_verifier', 'la réponse a plus de 2 décimales (arrondie à l\'affichage)', `${vals} → ${r}`);
+    // Un décimal exact (0,125) s'affiche et se saisit tel quel ; sinon l'élève doit arrondir au centième.
+    if (!estDecimal(r)) noter('decimales', 'a_verifier', 'la réponse n\'est pas un nombre décimal exact : l\'élève doit l\'arrondir au centième', `${vals} → ${fmt(r)}`);
     for (const err of gabarit.erreurs ?? []) {
       try {
         if (egaux(evaluer(err.si, nombresSeuls(ex.vals)), r)) {
