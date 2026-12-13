@@ -162,3 +162,14 @@ test('erreurs fréquentes vues dans la séance : le conseil ciblé apparaît', (
   const b = bilanChapitre(CONTENU, [{ si_erreur: 'operation_inverse', texte: 'inversé' }], session(CONTENU_ID), new ProgressionLocale(CONTENU_ID));
   assert.deepEqual(b.conseils, ['inversé']);
 });
+
+test('contenus : un sans-faute n\'affiche plus « refais les couloirs sans erreur »', async () => {
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['physique-chimie/vitesse', 'francais/conte', 'svt/plante-a-fleurs']) {
+    const d = JSON.parse(readFileSync(new URL(`../contenus/6e/${f}.json`, import.meta.url), 'utf8'));
+    const conseils = d.couloirs.find((c) => c.type === 'bilan').conseils;
+    const parfait = conseilsApplicables(conseils, 100, new Set());
+    assert.ok(!parfait.some((t) => /sans erreur/.test(t)), `${f} : conseil affiché à 100 %`);
+    assert.ok(conseilsApplicables(conseils, 80, new Set()).some((t) => /sans erreur/.test(t)), `${f} : conseil absent à 80 %`);
+  }
+});

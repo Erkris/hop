@@ -5,6 +5,7 @@
 //   { "texte": "..." }                              toujours affiché
 //   { "si_score_inferieur": 60, "texte": "..." }    si le score de la séance est plus bas
 //   { "si_erreur": "unite", "texte": "..." }        si cette erreur fréquente a été vue
+// Les deux conditions se cumulent (js/progression/bilan-chapitre.js).
 // =============================================================================
 
 import { h, riche } from '../util/dom.js';

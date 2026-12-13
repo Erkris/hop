@@ -630,6 +630,7 @@
           "texte": "Ne confonds pas **pollinisation** (transport du pollen) et **fécondation** (le pollen s'unit aux ovules)."
         },
         {
+          "si_score_inferieur": 100,
           "texte": "Avant le contrôle : refais les couloirs 2, 4 et 5 sans erreur."
         }
       ]

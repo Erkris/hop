@@ -990,6 +990,7 @@
           "texte": "Relis la liste des verbes du 3e groupe de ta fiche : dis « il fut, il eut, il fit... » et classe-les en I, U ou IN."
         },
         {
+          "si_score_inferieur": 100,
           "texte": "Avant le contrôle : refais les couloirs 4, 5 et 6 sans erreur."
         }
       ]
