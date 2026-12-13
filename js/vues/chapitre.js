@@ -8,6 +8,7 @@
 import { h, riche, svg } from '../util/dom.js';
 import { classeMatiere, titreCourt } from '../util/matiere.js';
 import { METHODES, creerContexte } from '../couloirs/commun.js';
+import { sortieEcranFin, VERS_COULOIR } from '../couloirs/sortie-fin.js';
 import { monterCartes } from '../couloirs/cartes.js';
 import { monterQcm } from '../couloirs/qcm.js';
 import { monterExercices } from '../couloirs/exercices.js';
@@ -277,21 +278,26 @@ export function vueCouloir(contenu, couloirId, base) {
       bandeauReprise.textContent = `Tu revois une erreur de ta séance${nombre > 1 ? ` (encore ${nombre - 1} après celle-ci)` : ''}. Elle ne change pas ton score.`;
     }
   };
+  // Sortir de l'écran de fin : croix, Échap, retour du navigateur, liens (js/couloirs/sortie-fin.js).
+  const sortie = sortieEcranFin(base);
   const montrerFin = () => {
     ctx.finEnAttente = false;
     ctx.seance.finVue = true;
     const couloirEnCours = [...section.childNodes];
+    sortie.ouvrir();
     const ecran = ecranFin({
       titre: co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`,
       resume: resumeSeance(co, ctx.seance, conseils),
       jours: serieJours(joursActifs()),
       suivant: suivant ? { href: `${base}/${encodeURIComponent(suivant.id)}`, titre: titreDe(suivant) } : null,
       retourChapitre: base,
+      fermer: () => sortie.quitter(base),
       // Retour au couloir, là où l'élève en était (question suivante).
       aRevoir: new Set(ctx.seance.ratees).size,
       // Retour au couloir : les éléments ratés sont reposés d'abord (ctx.prendre),
       // sinon on continue avec de nouvelles questions.
       revoir: () => {
+        sortie.quitter(VERS_COULOIR);
         section.classList.remove('fin');
         section.replaceChildren(...couloirEnCours);
         // Des erreurs : elles sont reposées d'abord. Aucune : « M'entraîner
@@ -304,6 +310,13 @@ export function vueCouloir(contenu, couloirId, base) {
         window.scrollTo(0, 0);
         (bandeauReprise.hidden ? section.querySelector('h2') : bandeauReprise).scrollIntoView({ block: 'start' });
       },
+    });
+    // « Couloir suivant » / « Revenir au chapitre » : même sortie que la croix.
+    ecran.addEventListener('click', (e) => {
+      const lien = e.target.closest('a[href^="#"]');
+      if (!lien) return;
+      e.preventDefault();
+      sortie.quitter(lien.getAttribute('href'));
     });
     section.classList.add('fin');
     section.replaceChildren(ecran);
