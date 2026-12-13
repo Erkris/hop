@@ -1,7 +1,7 @@
 // Tests des gabarits et du format des nombres : node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fmt, lireNombre, remplir, tirerValeurs, preparerExercice, diagnostiquer, fixerHasard } from '../js/gabarits.js';
+import { fmt, egaux, estDecimal, lireNombre, remplir, tirerValeurs, preparerExercice, diagnostiquer, fixerHasard } from '../js/gabarits.js';
 
 test('nombres à la française', () => {
   assert.equal(fmt(3.6), '3,6');
@@ -71,4 +71,52 @@ test('exercice à choix calculés (« max »)', () => {
   assert.equal(ex.bonne, 0);
   assert.equal(ex.choix[0].texte, 'A : 10 m/s');
   fixerHasard();
+});
+
+// --- Nombres décimaux : affichage exact et saisie exigée exacte -------------------------
+
+test('fmt : un décimal exact s\'affiche tel quel, un résultat non décimal au centième', () => {
+  assert.equal(fmt(256.378), '256,378');
+  assert.equal(fmt(7.463), '7,463');
+  assert.equal(fmt(18.9511), '18,9511');
+  assert.equal(fmt(0.1 + 0.2), '0,3');
+  assert.equal(fmt(100 / 3), '33,33');
+  assert.equal(fmt(3.278), '3,278');
+  assert.equal(fmt(25637 / 1000), '25,637');
+  assert.equal(fmt(1.005 * 1000), '1 005'.replace(' ', '\u202f'));
+  assert.equal(fmt(0.000001), '0,000001');
+  assert.equal(fmt(2 / 3 * 3), '2');
+  assert.ok(estDecimal(256.378) && estDecimal(0.1 + 0.2) && !estDecimal(100 / 3) && !estDecimal(1 / 7));
+});
+
+test('egaux : exact pour un décimal, au centième pour un résultat non décimal', () => {
+  assert.equal(egaux(0.01, 0.012), false, '0,01 refusé pour 0,012');
+  assert.equal(egaux(0.012, 0.012), true);
+  assert.equal(egaux(33.33, 100 / 3), true, '33,33 accepté pour 100 ÷ 3');
+  assert.equal(egaux(33.333, 100 / 3), true);
+  assert.equal(egaux(33.3, 100 / 3), false);
+  assert.equal(egaux(3.6, 3.6), true);
+  assert.equal(egaux(3.6, 36 / 10), true);
+  assert.equal(egaux(0.3, 0.1 + 0.2), true);
+  assert.equal(egaux(256.38, 256.378), false);
+  assert.equal(egaux(25637, 25637), true);
+  assert.equal(egaux(NaN, 1), false);
+});
+
+test('chapitre des décimaux : l\'énoncé montre le nombre exact sur lequel la réponse est calculée', () => {
+  const g = {
+    lignes: [{ n: 256.378, c: 25637 }, { n: 7.463, c: 746 }],
+    enonce: 'Dans {n}, quel est le nombre de centièmes ?', reponse: 'c',
+    indices: ['{n} = {=c / 100} + {=n - c / 100}'],
+  };
+  fixerHasard(() => 0);
+  try {
+    const ex = preparerExercice(g);
+    assert.equal(ex.enonce, 'Dans 256,378, quel est le nombre de centièmes ?');
+    assert.equal(ex.indices[0], '256,378 = 256,37 + 0,008');
+    assert.ok(egaux(lireNombre('25637'), ex.reponse));
+  } finally { fixerHasard(null); }
+  // Arrondi et correction avec den = 1000.
+  const correction = remplir('{n} ÷ {den} = {=n / den}', { n: 7463, den: 1000 });
+  assert.equal(correction.replace(/\s/g, ' '), '7 463 ÷ 1 000 = 7,463');
 });
