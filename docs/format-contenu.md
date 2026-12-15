@@ -42,6 +42,12 @@ La couleur principale dépend de `matiere` : bleu `#2f6fb5` pour « Français »
 | `experience` | Exemple résolu, puis à toi | `exemple`?, `experiences` |
 | `bilan` | Bilan et conseils | `conseils` : `[{ texte, si_score_inferieur?, si_erreur? }]` |
 
+Conseils du bilan : sans condition, un conseil s'affiche toujours. `si_score_inferieur: n` ne l'affiche
+que si le score de la séance est connu et plus bas que n (`100` : seulement s'il y a eu une erreur).
+`si_erreur: code` ne l'affiche que si l'élève a fait cette erreur fréquente. Les deux conditions se
+cumulent. Un conseil comme « Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur » doit porter
+`si_score_inferieur: 100`, sinon il s'affiche même après un sans-faute.
+
 ### Exemple résolu
 
 ```json

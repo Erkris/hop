@@ -276,7 +276,7 @@
         { "texte": "**Reviens demain** et refais seulement les cartes mémoire : c'est en espaçant les révisions qu'on retient le mieux." },
         { "texte": "**Explique à quelqu'un** la différence entre un mouvement uniforme, accéléré et ralenti, sans regarder ta fiche." },
         { "texte": "**Refais un calcul en entier sur papier** en écrivant les 3 étapes : je relève, la formule, le calcul avec l'unité." },
-        { "texte": "Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur." }
+        { "si_score_inferieur": 100, "texte": "Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur." }
       ]
     }
   ]

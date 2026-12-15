@@ -3,15 +3,21 @@
 // - #/envoyer : matière, titre du chapitre, photos (10 au plus) et/ou texte.
 //   Les photos sont compressées sur le téléphone, déposées dans le stockage
 //   privé (dossier de l'élève), puis la ligne « envois » est créée.
-// - #/envois : Mes envois, avec leur statut.
+// - #/envois : Mes cours : carte « Envoyer un cours », puis chaque envoi avec sa
+//   frise (Envoyé, En préparation, Prêt) ou, s'il est refusé, le message de l'admin.
+//   Avancement selon le statut : js/envois/etapes.js.
 // Il faut du réseau pour envoyer. Limite : 5 envois par semaine (vérifiée
 // par la base ; l'écran prévient seulement à l'avance).
 // =============================================================================
 
-import { h, remplacer } from '../util/dom.js';
+import { h, remplacer, svg } from '../util/dom.js';
 import { sb } from '../supabase.js';
 import { compresser } from '../envois/photos.js';
 import { cadre } from './cadre.js';
+import { chargerContenu } from '../contenu/charger.js';
+import { classeMatiere } from '../util/matiere.js';
+import { icone } from '../util/icones.js';
+import { etatEnvoi, avancementFrise, quandEnvoye, resumeContenu } from '../envois/etapes.js';
 
 export const MATIERES = [
   'Français', 'Mathématiques', 'Histoire-géographie', 'Enseignement moral et civique',
@@ -21,14 +27,6 @@ export const MATIERES = [
 export const PHOTOS_MAX = 10;
 export const ENVOIS_PAR_SEMAINE = 5;
 
-export const STATUTS = {
-  recu: ['Reçu', 'Ton cours est bien arrivé. Il sera bientôt préparé.'],
-  en_cours: ['En préparation', 'Ton cours est en train de devenir des exercices.'],
-  publie: ['Publié', 'Les exercices sont prêts !'],
-  refuse: ['Refusé', 'Ce cours n\'a pas pu être utilisé.'],
-};
-
-const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 const ilYAUneSemaine = () => new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
 
 /** Nombre d'envois de l'élève sur les 7 derniers jours. */
@@ -47,7 +45,7 @@ function messageErreur(e) {
 
 // --- Envoyer un cours ------------------------------------------------------------------
 
-export async function vueEnvoyer(profil) {
+export async function vueEnvoyer(profil, query = new URLSearchParams()) {
   const entete = h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
     h('p', { class: 'fil' }, h('a', { href: '#/envois' }, '← Mes cours envoyés')),
     h('h1', {}, 'Envoyer un cours'),
@@ -68,8 +66,9 @@ export async function vueEnvoyer(profil) {
 
   // Champs
   const matiere = h('select', { id: 'matiere', required: true },
-    h('option', { value: '' }, 'Choisis…'), MATIERES.map((m) => h('option', { value: m }, m)));
-  const chapitre = h('input', { id: 'chapitre', maxlength: 120, required: true, placeholder: 'ex. Les fractions' });
+    h('option', { value: '' }, 'Choisis…'), MATIERES.map((m) => h('option', { value: m, selected: m === query.get('matiere') }, m)));
+  // « Reprendre les photos » d'un envoi refusé : matière et titre déjà remplis.
+  const chapitre = h('input', { id: 'chapitre', maxlength: 120, required: true, placeholder: 'ex. Les fractions', value: (query.get('chapitre') ?? '').slice(0, 120) || false });
   const choix = h('input', { id: 'photos', type: 'file', accept: 'image/*', multiple: true, class: 'cache-visuel' });
   const vignettes = h('div', { class: 'vignettes' });
   const texte = h('textarea', { id: 'texte', rows: 5, maxlength: 20000, placeholder: 'Tu peux aussi recopier ou compléter ton cours ici.' });
@@ -166,23 +165,60 @@ export async function vueEnvoyer(profil) {
 
 // --- Mes envois -------------------------------------------------------------------------
 
-/** Carte d'un envoi (aussi utilisée dans le bilan vu par le parent). */
-export function carteEnvoi(e, { lienChapitre = true } = {}) {
-  const [libelle, detail] = STATUTS[e.statut] ?? [e.statut, ''];
+/** Coche de la frise. Décorative. */
+const coche = () => svg('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 3.2,
+  'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: 'M5 12l5 5 9-10' }));
+
+const LIBELLES_ETAT = { fait: 'fait', 'en-cours': 'en cours', 'a-venir': 'à venir' };
+
+/** Frise en 3 étapes : Envoyé, En préparation, Prêt ; l'étape en cours pulse. */
+function frise(etapes) {
+  return h('ol', { class: 'frise-envoi', style: `--p: ${avancementFrise(etapes)}`, 'aria-label': 'Avancement' },
+    etapes.map((e) => h('li', { class: e.etat, 'aria-current': e.etat === 'en-cours' ? 'step' : false },
+      h('span', { class: 'rond', 'aria-hidden': 'true' }, e.etat === 'fait' ? coche() : null),
+      e.nom, h('span', { class: 'visuellement-cache' }, ` : ${LIBELLES_ETAT[e.etat]}`))));
+}
+
+/**
+ * Carte d'un envoi (aussi utilisée dans le bilan vu par le parent).
+ *   resume : « 16 couloirs et 30 cartes » du chapitre publié, s'il est connu
+ */
+export function carteEnvoi(e, { lienChapitre = true, resume = null } = {}) {
+  const etat = etatEnvoi(e.statut);
   const n = e.photos?.length ?? 0;
-  return h('article', { class: 'card envoi' },
-    h('div', { class: 'envoi-tete' },
-      h('span', { class: 'titre' }, e.chapitre),
-      h('span', { class: `statut ${e.statut}` }, libelle)),
-    h('p', { class: 'small' }, [e.matiere, `envoyé le ${dateCourte(e.cree_le)}`, n ? `${n} photo${n > 1 ? 's' : ''}` : 'texte'].join(' · ')),
-    h('p', {}, detail),
-    e.statut === 'refuse' && e.message_admin ? h('p', { class: 'message-admin' }, e.message_admin) : null,
-    e.statut === 'publie' && e.contenu_id && lienChapitre ? h('a', { class: 'btn p petit', href: `#/chapitre/${e.contenu_id}` }, 'Réviser ce chapitre') : null,
-  );
+  const publie = e.statut === 'publie';
+  const refuse = e.statut === 'refuse';
+  const details = [e.matiere, `envoyé ${quandEnvoye(e.cree_le)}`, n ? `${n}\u00a0photo${n > 1 ? 's' : ''}` : (e.photos_supprimees_le ? null : 'texte')].filter(Boolean).join(' · ');
+  const reprendre = `#/envoyer?${new URLSearchParams({ matiere: e.matiere, chapitre: e.chapitre })}`;
+  return h('article', { class: `carte-envoi ${publie ? classeMatiere(e.matiere) : ''} statut-${e.statut}` },
+    publie ? h('span', { class: 'bande', 'aria-hidden': 'true' }) : null,
+    h('div', { class: 'corps-envoi' },
+      h('div', { class: 'envoi-tete' },
+        h('h3', { class: 'titre' }, e.chapitre),
+        etat.badge ? h('span', { class: `badge-envoi ${etat.badge.ton}` }, etat.badge.texte) : null),
+      h('p', { class: 'details' }, details),
+      etat.etapes && !publie ? frise(etat.etapes) : null,
+      h('p', { class: 'texte-etat' }, publie && resume ? `Les exercices sont prêts : ${resume}.` : etat.texte),
+      refuse && e.message_admin ? h('p', { class: 'bulle-admin' }, h('span', { class: 'visuellement-cache' }, 'Message de l\'administrateur : '), `« ${e.message_admin} »`) : null,
+      publie && e.contenu_id && lienChapitre ? h('a', { class: 'btn reviser', href: `#/chapitre/${e.contenu_id}` }, 'Réviser ce chapitre') : null,
+      refuse && lienChapitre ? h('a', { class: 'btn reprendre-photos', href: reprendre }, 'Reprendre les photos') : null));
+}
+
+/** Grande carte jaune : envoyer un cours, en trois étapes. */
+const carteEnvoyer = () => h('a', { class: 'carte-envoyer', href: '#/envoyer' },
+  h('span', { class: 'tete' },
+    h('span', { class: 'pastille', 'aria-hidden': 'true' }, icone('photo', { taille: 30 })),
+    h('span', {}, h('strong', {}, 'Envoyer un cours'), h('span', {}, 'Prends ta fiche en photo, page par page'))),
+  h('ol', { class: 'trois-etapes' },
+    ['Je photographie', 'Hop prépare', 'Je révise'].map((t, i) => h('li', {}, h('b', {}, String(i + 1)), t))));
+
+/** « 16 couloirs et 30 cartes » d'un chapitre publié (copie locale ou base), sinon null. */
+async function resumeChapitre(id) {
+  try { return resumeContenu((await chargerContenu(id)).donnees); } catch { return null; }
 }
 
 export async function vueMesEnvois(profil) {
-  const liste = h('div', { class: 'liste-chapitres' });
+  const liste = h('div', { class: 'liste-envois' });
   const bandeau = h('div', {});
   if (sessionStorage.getItem('hop-envoi-ok')) {
     sessionStorage.removeItem('hop-envoi-ok');
@@ -194,18 +230,22 @@ export async function vueMesEnvois(profil) {
   } else {
     const client = await sb();
     const { data, error } = await client.from('envois')
-      .select('id, matiere, chapitre, statut, message_admin, contenu_id, photos, cree_le')
+      .select('id, matiere, chapitre, statut, message_admin, contenu_id, photos, photos_supprimees_le, cree_le')
       .eq('eleve_id', profil.id).order('cree_le', { ascending: false });
     if (error) liste.append(h('p', { class: 'card erreur' }, 'Impossible de charger tes envois. Réessaie dans un instant.'));
     else if (!data.length) liste.append(h('p', { class: 'card' }, 'Tu n\'as encore envoyé aucun cours.'));
-    else liste.append(...data.map((e) => carteEnvoi(e)));
+    else {
+      const resumes = await Promise.all(data.map((e) => (e.statut === 'publie' && e.contenu_id ? resumeChapitre(e.contenu_id) : null)));
+      liste.append(...data.map((e, i) => carteEnvoi(e, { resume: resumes[i] })));
+    }
   }
 
+  // En-tête et liste dans le même conteneur centré.
   return cadre(profil, '#/envois',
-    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
+    h('header', { class: 'band hero entete-cours' }, h('div', { class: 'wrap etroit' },
       h('h1', {}, 'Mes cours'),
-      h('p', {}, 'Envoie un cours : il deviendra des cartes et des exercices.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn clair', href: '#/envoyer' }, 'Envoyer un cours')))),
-    h('div', { class: 'band' }, h('div', { class: 'wrap etroit' }, bandeau, h('h2', {}, 'Mes envois'), liste)),
+      h('p', {}, 'Ta fiche de cours devient des cartes et des exercices.'))),
+    h('div', { class: 'band corps-cours' }, h('div', { class: 'wrap etroit' },
+      bandeau, carteEnvoyer(), h('h2', {}, 'Mes envois'), liste)),
   );
 }
