@@ -29,7 +29,7 @@ export function monterQcm(co, ctx) {
     });
     numero++;
     num.textContent = `${nom} ${numero}`;
-    question.textContent = q.question;
+    remplacer(question, riche(q.question));
     retour(fb, null);
     bSuivante.hidden = true;
 

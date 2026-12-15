@@ -6,7 +6,7 @@
 // file vide, il peut s'entraîner librement (sans changer les boîtes).
 // =============================================================================
 
-import { h, remplacer } from '../util/dom.js';
+import { h, remplacer, riche } from '../util/dom.js';
 import { melanger } from '../gabarits.js';
 import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe, resumeBoites } from '../progression/leitner.js';
 
@@ -68,8 +68,8 @@ export function monterCartes(co, ctx) {
     }
     cur = ctx.prendre(() => file.shift());
     num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? '' : ` · encore ${file.length + 1} à revoir`}`;
-    recto.textContent = cur.recto;
-    verso.textContent = cur.verso;
+    remplacer(recto, riche(cur.recto));
+    remplacer(verso, riche(cur.verso));
     verso.hidden = true;
     bRetourner.hidden = false;
     bSavais.hidden = bARevoir.hidden = true;
