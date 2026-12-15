@@ -110,7 +110,7 @@ function question(q, ctx, surSuivant) {
 
   return h('div', {},
     h('div', { class: 'lvl' }, q.groupe),
-    h('div', { class: 'qq' }, q.consigne),
+    h('div', { class: 'qq' }, riche(q.consigne)),
     h('div', { class: 'row' }, h('span', { class: 'unit pronom' }, q.pronom), champ, bVerifier, bIndice),
     etapes, fb);
 }

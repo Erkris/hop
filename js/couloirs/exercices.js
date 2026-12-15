@@ -23,15 +23,16 @@ export function monterExercices(co, ctx) {
   return h('div', { class: 'card' }, co.exemple ? exemple(co.exemple) : null, zone);
 }
 
-/** Bloc « exemple résolu » (avec la règle en schéma si fournie). */
+/** Bloc « exemple résolu », replié (la règle en schéma, si fournie, reste visible). */
 export function exemple(e) {
   return h('div', {},
     e.regle ? h('div', { class: 'rule', 'aria-label': `${e.regle.gauche} ${e.regle.aller} ${e.regle.droite}, ${e.regle.retour}` },
       h('span', {}, e.regle.gauche),
       h('div', {}, `${e.regle.aller} →`, h('br'), `← ${e.regle.retour}`),
       h('span', {}, e.regle.droite)) : null,
-    h('div', { class: 'ex' },
-      h('strong', {}, e.titre ?? 'Exemple résolu'),
+    // Replié par défaut : l'élève cherche d'abord, et l'ouvre s'il en a besoin.
+    h('details', { class: 'ex' },
+      h('summary', {}, h('strong', {}, e.titre ?? 'Exemple résolu')),
       e.enonce ? h('p', {}, riche(e.enonce)) : null,
       e.etapes.map((t, i) => h('p', {}, e.etapes.length > 2 ? `${'①②③④⑤⑥⑦⑧⑨'[i] ?? i + 1} ` : '', riche(t))),
       e.astuce ? h('p', { class: 'small' }, riche(e.astuce)) : null,
@@ -51,7 +52,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
   const fb = blocRetour(surSuivant ? bSuivant : null);
   const tete = [
     ex.niveau ? h('div', { class: 'lvl' }, ex.niveau) : null,
-    h('div', { class: 'qq' }, ex.enonce),
+    h('div', { class: 'qq' }, riche(ex.enonce)),
   ];
 
   const finir = () => {

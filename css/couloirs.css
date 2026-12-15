@@ -59,6 +59,15 @@
 /* Exemple résolu et exercices */
 .ex { border-left: 5px solid var(--acc); padding: 4px 0 4px 16px; margin: 0 0 18px; }
 .ex p { margin: 4px 0; }
+/* Replié par défaut : chevron, et « Voir » / « Masquer » à droite. */
+.ex summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 8px; }
+.ex summary::-webkit-details-marker { display: none; }
+.ex summary::before { content: ''; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; }
+.ex[open] summary::before { transform: rotate(45deg); }
+.ex summary::after { content: 'Voir'; margin-left: auto; font-size: 14px; font-weight: 600; color: var(--soft); }
+.ex[open] summary::after { content: 'Masquer'; }
+.ex summary:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .ex summary::before { transition: none; } }
 .calc input { font: 600 18px Lexend, sans-serif; width: 9em; flex: 0 0 auto; }
 .steps { margin: 12px 0 0; padding-left: 22px; }
 .steps li { margin: 4px 0; }
