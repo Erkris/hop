@@ -2,12 +2,14 @@
 // Hop · couloir « cartes » : rappel actif et boîtes de Leitner
 // -----------------------------------------------------------------------------
 // L'élève lit le recto, répond dans sa tête, retourne la carte et dit s'il
-// savait. Seules les cartes à revoir aujourd'hui sont proposées ; une fois la
+// savait. « Voir le cours » (fiche liée à la carte) n'apparaît qu'une fois la
+// carte retournée : chercher d'abord, vérifier ensuite. Seules les cartes à revoir aujourd'hui sont proposées ; une fois la
 // file vide, il peut s'entraîner librement (sans changer les boîtes).
 // =============================================================================
 
 import { h, remplacer, riche } from '../util/dom.js';
 import { entrer } from './commun.js';
+import { icone } from '../util/icones.js';
 import { mascotte } from '../util/mascotte.js';
 import { melanger } from '../gabarits.js';
 import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe, resumeBoites } from '../progression/leitner.js';
@@ -15,11 +17,27 @@ import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnC
 // Un mot par boîte, de la boîte 1 (à apprendre) à la boîte 5 (acquise).
 const NOMS_BOITES = ['apprendre', 'presque', 'en route', 'sue', 'acquise'];
 
-/** Pas de coupure de ligne au trait d'union (« peut-on ») ni avant « ? », « : », « ! ». */
-const insecable = (t) => String(t ?? '').replace(/(?<=\p{L})-(?=\p{L})/gu, '\u2060-\u2060').replace(/ (?=[?!:;»])/g, '\u00a0');
+/** Pas de coupure de ligne au trait d'union (« peut-on ») ni avant « ? », « : », « ! », ni après «. */
+const insecable = (t) => String(t ?? '').replace(/(?<=\p{L})-(?=\p{L})/gu, '\u2060-\u2060').replace(/ (?=[?!:;»])|(?<=«) /g, '\u00a0');
+
+/** Texte d'une fiche : une ligne par paragraphe, « - » en début de ligne pour une liste. */
+export function texteFiche(t) {
+  const blocs = [];
+  for (const ligne of String(t ?? '').split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const puce = /^- /.test(ligne);
+    const contenu = riche(insecable(puce ? ligne.slice(2) : ligne));
+    if (!puce) blocs.push(h('p', {}, contenu));
+    else {
+      if (blocs.at(-1)?.localName !== 'ul') blocs.push(h('ul', {}));
+      blocs.at(-1).append(h('li', {}, contenu));
+    }
+  }
+  return blocs;
+}
 
 export function monterCartes(co, ctx) {
   const cartes = co.cartes;
+  const fiches = new Map((co.fiches ?? []).map((f) => [f.id, f]));
   let etats = ctx.progression.etatsCartes();
   let file = fileDuJour(cartes, etats, melanger);
   let libre = false;
@@ -33,8 +51,22 @@ export function monterCartes(co, ctx) {
   const bRetourner = h('button', { class: 'btn p', type: 'button' }, 'Retourner');
   const bARevoir = h('button', { class: 'btn', type: 'button', hidden: true }, 'À revoir');
   const bSavais = h('button', { class: 'btn p', type: 'button', hidden: true }, 'Je savais');
+  // Le cours de la carte, replié ; hors de l'annonce automatique (assez long).
+  const fiche = h('div', { id: 'fiche-cours', class: 'fiche-cours', hidden: true, 'aria-live': 'off' });
+  const bCours = h('button', { class: 'btn petit voir-cours', type: 'button', hidden: true, 'aria-expanded': 'false', 'aria-controls': 'fiche-cours' }, icone('livre', { taille: 18 }), h('span', {}, 'Voir le cours'));
+  const ouvrirCours = (ouvert) => {
+    fiche.hidden = !ouvert;
+    bCours.setAttribute('aria-expanded', String(ouvert));
+    bCours.lastChild.textContent = ouvert ? 'Cacher le cours' : 'Voir le cours';
+  };
+  bCours.addEventListener('click', () => {
+    const f = fiches.get(cur?.fiche);
+    if (!f) return;
+    if (fiche.hidden) remplacer(fiche, h('h3', {}, insecable(f.titre)), texteFiche(f.texte));
+    ouvrirCours(fiche.hidden);
+  });
   const zoneCarte = h('div', { class: 'card flash', 'aria-live': 'polite' },
-    num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
+    num, recto, verso, bCours, fiche, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
   // Entraînement libre : rappelle que les boîtes ne bougent pas, et quand revenir.
   const bandeauLibre = h('p', { class: 'bandeau-libre', role: 'status', hidden: true });
   // Boîtes : barre empilée (largeur proportionnelle au nombre de cartes, rouge → vert),
@@ -80,6 +112,8 @@ export function monterCartes(co, ctx) {
     remplacer(recto, riche(insecable(cur.recto)));
     remplacer(verso, riche(insecable(cur.verso)));
     verso.hidden = true;
+    bCours.hidden = true;
+    ouvrirCours(false);
     zoneCarte.classList.remove('retournee');
     entrer(zoneCarte);
     bRetourner.hidden = false;
@@ -102,7 +136,7 @@ export function monterCartes(co, ctx) {
   function passerEnLibre() {
     libre = true;
     montrerBandeauLibre();
-    remplacer(zoneCarte, num, recto, verso, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
+    remplacer(zoneCarte, num, recto, verso, bCours, fiche, h('div', { class: 'row centre' }, bRetourner, bARevoir, bSavais));
     suivante();
   }
 
@@ -124,6 +158,7 @@ export function monterCartes(co, ctx) {
     zoneCarte.classList.remove('entre');
     zoneCarte.classList.add('retournee');
     verso.hidden = false;
+    bCours.hidden = !fiches.has(cur.fiche);
     bRetourner.hidden = true;
     bSavais.hidden = bARevoir.hidden = false;
     bSavais.focus();

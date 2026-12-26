@@ -797,3 +797,6 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .eleve-prof summary { cursor: pointer; min-height: 44px; align-content: center; list-style: none; }
 .eleve-prof summary::-webkit-details-marker { display: none; }
 .eleve-prof[open] summary { margin-bottom: 12px; }
+
+.fiches-ia { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fiches-ia .valeur { white-space: pre-line; }

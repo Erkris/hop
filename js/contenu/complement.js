@@ -20,6 +20,8 @@ const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const LISTES = { cartes: 'cartes', qcm: 'questions', exercices: 'gabarits', bilan: 'conseils', experience: 'experiences' };
 /** Texte qui identifie un doublon, par liste. */
 const CLE_TEXTE = { cartes: 'recto', questions: 'question', gabarits: 'enonce', conseils: 'texte', experiences: 'titre' };
+/** Fiches de cours d'un couloir de cartes : complétables avec ses cartes. */
+const COMPLETABLES = new Set([...Object.values(LISTES), 'fiches']);
 const NOMS = { cartes: ['carte', 'cartes'], questions: ['question', 'questions'], gabarits: ['exercice', 'exercices'], conseils: ['conseil', 'conseils'], experiences: ['expérience', 'expériences'] };
 
 const normaliser = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -49,7 +51,18 @@ export function fusionner(original, reponse) {
     const cle = LISTES[co.type];
     const autres = Object.keys(a).filter((k) => k !== 'couloir');
     if (!cle) { erreurs.push(`ajouts[${n}] : le couloir « ${co.id} » (type ${co.type}) ne se complète pas ainsi ; crée plutôt un nouveau couloir`); continue; }
-    for (const k of autres) if (k !== cle) erreurs.push(`ajouts[${n}] : clé « ${k} » inattendue pour un couloir de type ${co.type} (attendu « ${cle} »)`);
+    // Nouvelles fiches de cours, ajoutées après celles qui existent.
+    if (co.type === 'cartes' && a.fiches !== undefined) {
+      if (!Array.isArray(a.fiches)) erreurs.push(`ajouts[${n}].fiches : une liste est attendue`);
+      else {
+        const prises = new Set((co.fiches ?? []).map((f) => f.id));
+        for (const f of a.fiches) {
+          if (prises.has(f?.id)) erreurs.push(`ajouts[${n}].fiches : l'id « ${f.id} » existe déjà ; choisis un id nouveau, ou renvoie à la fiche existante`);
+          else { (co.fiches ??= []).push(f); prises.add(f?.id); }
+        }
+      }
+    }
+    for (const k of autres) if (k !== cle && !(k === 'fiches' && co.type === 'cartes')) erreurs.push(`ajouts[${n}] : clé « ${k} » inattendue pour un couloir de type ${co.type} (attendu « ${cle} »)`);
     const nouveaux = a[cle];
     if (!Array.isArray(nouveaux)) { erreurs.push(`ajouts[${n}].${cle} : une liste est attendue`); continue; }
     co[cle] ??= [];
@@ -102,7 +115,7 @@ export function elementsModifies(original, nouveau) {
     const n = (nouveau.couloirs ?? []).find((c) => c.id === co.id);
     if (!n) { erreurs.push(`le couloir existant « ${co.id} » a disparu`); continue; }
     for (const [cle, v] of Object.entries(co)) {
-      if (Array.isArray(v) && Object.values(LISTES).includes(cle)) {
+      if (Array.isArray(v) && COMPLETABLES.has(cle)) {
         const liste = n[cle] ?? [];
         v.forEach((el, i) => { if (!egal(el, liste[i])) erreurs.push(`« ${co.id} » : l'élément existant ${el?.id ? `« ${el.id} »` : `n° ${i + 1}`} de « ${cle} » a été modifié ou déplacé`); });
       } else if (!egal(v, n[cle])) {

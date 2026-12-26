@@ -12,106 +12,134 @@
       "titre": "Cartes mémoire",
       "sous_titre": "Je me souviens des bilans 1, 2 et 3",
       "consigne": "Lis la question et **réponds dans ta tête ou à voix haute avant** de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.",
+      "fiches": [
+        { "id": "graine", "titre": "La graine", "texte": "Le développement d'une plante à fleurs commence par la **germination** de la graine.\nLa graine contient :\n- l'**embryon**, la future plante ;\n- les **cotylédons**, des réserves qui nourrissent l'embryon pendant qu'il se développe." },
+        { "id": "fleur", "titre": "La plante et sa fleur", "texte": "Une fois grande, la plante a des tiges, des feuilles, des racines et des fleurs.\nLa fleur a 4 pièces florales : les sépales, les pétales, les étamines et le pistil.\n- **Étamines** : organes mâles, elles contiennent le **pollen**.\n- **Pistil** : organe femelle, il contient les **ovules**." },
+        { "id": "fecondation", "titre": "De la fleur au fruit", "texte": "La **fécondation** est l'union du pollen avec les ovules. Ensuite :\n- le **pistil** devient un **fruit** ;\n- les **ovules** deviennent des **graines**." },
+        { "id": "pollinisation", "titre": "La pollinisation", "texte": "La **pollinisation** est le transport du pollen.\nElle se fait par le **vent**, mais surtout par des **animaux pollinisateurs**, comme les abeilles.\nNe confonds pas : la pollinisation transporte le pollen, la fécondation vient après." },
+        { "id": "cooperation", "titre": "Plantes et pollinisateurs", "texte": "L'animal se nourrit de la plante (nectar, pollen), et la plante voit son pollen transporté. Chacun y gagne : c'est une **coopération mutualiste**.\nIl faut protéger les pollinisateurs : ils sont essentiels à nos cultures, donc à notre nourriture." },
+        { "id": "camerarius", "titre": "L'expérience de Camerarius", "texte": "On compare avec une **expérience témoin**, gardée « normale ».\n- Une gaze empêche le pollen d'arriver sur le pistil : le pistil flétrit, ni fruit ni graines.\n- Une gaze, mais on dépose du pollen d'une autre fleur : le pistil devient un fruit avec des graines.\nConclusion : il faut du **pollen sur le pistil** pour former un fruit et des graines." }
+      ],
       "cartes": [
         {
           "id": "c1",
           "recto": "Par quoi commence le développement d'une plante à fleurs ?",
-          "verso": "Par la germination de la graine"
+          "verso": "Par la germination de la graine",
+          "fiche": "graine"
         },
         {
           "id": "c2",
           "recto": "Que contient une graine ?",
-          "verso": "L'embryon (= la future plante) et des cotylédons (= les réserves)"
+          "verso": "L'embryon (= la future plante) et des cotylédons (= les réserves)",
+          "fiche": "graine"
         },
         {
           "id": "c3",
           "recto": "À quoi servent les cotylédons ?",
-          "verso": "Ce sont des réserves : ils nourrissent l'embryon pendant qu'il se développe"
+          "verso": "Ce sont des réserves : ils nourrissent l'embryon pendant qu'il se développe",
+          "fiche": "graine"
         },
         {
           "id": "c4",
           "recto": "Pourquoi une graine peut-elle donner une nouvelle plante ?",
-          "verso": "Parce qu'elle contient un embryon, la future plante, et des réserves pour le nourrir"
+          "verso": "Parce qu'elle contient un embryon, la future plante, et des réserves pour le nourrir",
+          "fiche": "graine"
         },
         {
           "id": "c5",
           "recto": "Après sa croissance, que possède la plante ?",
-          "verso": "Des tiges, des feuilles, des racines et des fleurs"
+          "verso": "Des tiges, des feuilles, des racines et des fleurs",
+          "fiche": "fleur"
         },
         {
           "id": "c6",
           "recto": "Quelles sont les 4 pièces florales ?",
-          "verso": "Les sépales, les pétales, les étamines et le pistil"
+          "verso": "Les sépales, les pétales, les étamines et le pistil",
+          "fiche": "fleur"
         },
         {
           "id": "c7",
           "recto": "Quels sont les organes mâles d'une fleur ? Que contiennent-ils ?",
-          "verso": "Les étamines. Elles contiennent le pollen"
+          "verso": "Les étamines. Elles contiennent le pollen",
+          "fiche": "fleur"
         },
         {
           "id": "c8",
           "recto": "Quel est l'organe femelle d'une fleur ? Que contient-il ?",
-          "verso": "Le pistil. Il contient les ovules"
+          "verso": "Le pistil. Il contient les ovules",
+          "fiche": "fleur"
         },
         {
           "id": "c9",
           "recto": "Qu'est-ce que la fécondation ?",
-          "verso": "L'union du pollen avec les ovules"
+          "verso": "L'union du pollen avec les ovules",
+          "fiche": "fecondation"
         },
         {
           "id": "c10",
           "recto": "Que se passe-t-il après la fécondation ?",
-          "verso": "Le pistil se transforme en fruit et les ovules en graines"
+          "verso": "Le pistil se transforme en fruit et les ovules en graines",
+          "fiche": "fecondation"
         },
         {
           "id": "c11",
           "recto": "Le pistil devient...",
-          "verso": "un fruit"
+          "verso": "un fruit",
+          "fiche": "fecondation"
         },
         {
           "id": "c12",
           "recto": "L'ovule devient...",
-          "verso": "une graine"
+          "verso": "une graine",
+          "fiche": "fecondation"
         },
         {
           "id": "c13",
           "recto": "Qu'est-ce que la pollinisation ?",
-          "verso": "Le transport du pollen"
+          "verso": "Le transport du pollen",
+          "fiche": "pollinisation"
         },
         {
           "id": "c14",
           "recto": "Par quoi la pollinisation peut-elle se faire ?",
-          "verso": "Par le vent, mais surtout par des animaux pollinisateurs (comme les abeilles)"
+          "verso": "Par le vent, mais surtout par des animaux pollinisateurs (comme les abeilles)",
+          "fiche": "pollinisation"
         },
         {
           "id": "c15",
           "recto": "Que gagnent les animaux pollinisateurs ?",
-          "verso": "Ils se nourrissent des plantes (nectar, pollen)"
+          "verso": "Ils se nourrissent des plantes (nectar, pollen)",
+          "fiche": "cooperation"
         },
         {
           "id": "c16",
           "recto": "Qu'est-ce qu'une coopération mutualiste ?",
-          "verso": "Une relation entre deux espèces où chacune retire un avantage de la relation"
+          "verso": "Une relation entre deux espèces où chacune retire un avantage de la relation",
+          "fiche": "cooperation"
         },
         {
           "id": "c17",
           "recto": "Pourquoi faut-il protéger les pollinisateurs comme les abeilles ?",
-          "verso": "Ils sont essentiels à nos cultures : sans eux, nous pourrions manquer de ressources alimentaires"
+          "verso": "Ils sont essentiels à nos cultures : sans eux, nous pourrions manquer de ressources alimentaires",
+          "fiche": "cooperation"
         },
         {
           "id": "c18",
           "recto": "Expérience de Camerarius : une gaze empêche le pollen d'arriver sur le pistil. Résultat ?",
-          "verso": "Le pistil flétrit : pas de fruit, pas de graines"
+          "verso": "Le pistil flétrit : pas de fruit, pas de graines",
+          "fiche": "camerarius"
         },
         {
           "id": "c19",
           "recto": "Camerarius : gaze + pollen d'une autre fleur déposé sur le pistil. Résultat ?",
-          "verso": "Le pistil se transforme en fruit contenant des graines"
+          "verso": "Le pistil se transforme en fruit contenant des graines",
+          "fiche": "camerarius"
         },
         {
           "id": "c20",
           "recto": "Comment appelle-t-on l'expérience qu'on garde « normale » pour comparer ?",
-          "verso": "L'expérience témoin"
+          "verso": "L'expérience témoin",
+          "fiche": "camerarius"
         }
       ]
     },

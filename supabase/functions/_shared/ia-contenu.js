@@ -35,7 +35,7 @@ Consignes pédagogiques :
 - Ne fais pas les devoirs à la place de l'élève : si la fiche contient des exercices ou des questions sans réponse, entraîne aux mêmes notions avec d'autres données, sans donner leurs réponses.
 - Donne des retours précis sur les erreurs fréquentes (unité oubliée ou fausse, opération inverse, confusion entre deux mots proches…) : dis ce qui ne va pas et comment corriger, jamais seulement « faux ».
 - Chaque couloir suit une méthode d'apprentissage :
-  · cartes mémoire (type « cartes », répétition espacée de Leitner) : une notion par carte, recto court (une question), verso précis ;
+  · cartes mémoire (type « cartes », répétition espacée de Leitner) : une notion par carte, recto court (une question), verso précis. Ajoute des fiches de cours (« fiches ») : le passage du cours utile pour comprendre la réponse, 2 à 5 lignes courtes avec les mots de la fiche, et relie chaque carte à la sienne (« fiche »). Une fiche sert à 2 à 6 cartes de la même notion ; elle explique, elle ne se contente pas de répéter les versos ;
   · questions mélangées (type « qcm ») : une seule bonne réponse, des distracteurs plausibles tirés des erreurs fréquentes, une explication courte ;
   · exemple résolu puis exercices générés (type « exercices ») : un exemple résolu pas à pas, puis des gabarits avec des indices progressifs (le dernier donne la réponse) et un champ « erreurs » avec un code pour chaque erreur fréquente prévisible ;
   · bilan (type « bilan », toujours le dernier couloir) : conseils ciblés avec « si_erreur » reprenant les codes d'erreurs des couloirs, et « si_score_inferieur ».

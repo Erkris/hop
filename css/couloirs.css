@@ -363,3 +363,13 @@ html:has(.avec-onglets > :is(.bandeau-sync:not([hidden]), .bandeau-apercu)):has(
   60%  { transform: scale(1.35) rotate(15deg); opacity: 1; filter: drop-shadow(0 0 14px #ffc93c); }
   100% { transform: scale(1) rotate(0); filter: drop-shadow(0 0 6px #ffc93c99); }
 }
+
+/* --- Cartes mémoire : « Voir le cours » --------------------------------------- */
+.flash .voir-cours { flex: none; width: auto; min-height: 44px; margin-top: 18px; display: inline-flex; align-items: center; gap: 8px; }
+.flash .voir-cours[hidden] { display: none; }
+.fiche-cours { width: 100%; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); text-align: left; font-size: 16px; line-height: 1.5; }
+.fiche-cours h3 { margin: 0 0 8px; font-size: 17px; }
+.fiche-cours p { margin: 0 0 8px; }
+.fiche-cours ul { margin: 0 0 8px; padding-left: 20px; }
+.fiche-cours li + li { margin-top: 4px; }
+.fiche-cours > :last-child { margin-bottom: 0; }

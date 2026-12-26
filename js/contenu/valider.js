@@ -24,6 +24,7 @@ const SVG_INTERDIT = [
 ];
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const TEXTE_MAX = 2000;
+const FICHE_MAX = 900;
 
 export function valider(c) {
   const erreurs = [];
@@ -77,10 +78,23 @@ export function valider(c) {
 // --- Vérifications par type de couloir ---------------------------------------
 
 const VERIFS = {
-  cartes(co, ou, { texte, tableau, idsUniques }) {
+  cartes(co, ou, { err, texte, tableau, idsUniques }) {
+    // Fiches de cours (facultatif), affichées par « Voir le cours » une fois la carte retournée.
+    const fiches = new Set();
+    if (co.fiches !== undefined && tableau(co.fiches, `${ou}.fiches`)) {
+      idsUniques(co.fiches, `${ou}.fiches`);
+      co.fiches.forEach((f, i) => {
+        texte(f?.titre, `${ou}.fiches[${i}].titre`);
+        if (texte(f?.texte, `${ou}.fiches[${i}].texte`) && f.texte.length > FICHE_MAX) err(`${ou}.fiches[${i}].texte`, `fiche trop longue (${FICHE_MAX} caractères au plus)`);
+        fiches.add(f?.id);
+      });
+    }
     if (!tableau(co.cartes, `${ou}.cartes`)) return;
     idsUniques(co.cartes, `${ou}.cartes`);
-    co.cartes.forEach((k, i) => { texte(k.recto, `${ou}.cartes[${i}].recto`); texte(k.verso, `${ou}.cartes[${i}].verso`); });
+    co.cartes.forEach((k, i) => {
+      texte(k.recto, `${ou}.cartes[${i}].recto`); texte(k.verso, `${ou}.cartes[${i}].verso`);
+      if (k.fiche !== undefined && !fiches.has(k.fiche)) err(`${ou}.cartes[${i}].fiche`, `fiche inconnue « ${k.fiche} »`);
+    });
   },
 
   qcm(co, ou, { err, texte, tableau, idsUniques }) {

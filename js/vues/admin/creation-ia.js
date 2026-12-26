@@ -16,7 +16,7 @@ import { appeler } from '../../fonctions.js';
 import { icone, iconeCouloir } from '../../util/icones.js';
 import { svgPropre } from '../../util/svg-propre.js';
 import { valider } from '../../contenu/valider.js';
-import { ecrire, supprimer, exemplesGabarit, compteCouloir } from '../../contenu/retouches.js';
+import { ecrire, supprimer, exemplesGabarit, compteCouloir, supprimerFiche } from '../../contenu/retouches.js';
 import { compresser } from '../../envois/photos.js';
 import { MATIERES, PHOTOS_MAX } from '../envois.js';
 import { cadre } from '../cadre.js';
@@ -497,11 +497,13 @@ const element = (classe, ...contenu) => h('li', { class: `element-ia ${classe ??
 
 /** Rendu lisible de chaque type de couloir. */
 const RENDUS = {
-  cartes: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.cartes.map((k, j) => !voir(ctx, co, j) ? null : element('',
+  cartes: (co, base, ctx) => [h('ol', { class: 'elements-ia' }, co.cartes.map((k, j) => !voir(ctx, co, j) ? null : element('',
     h('div', { class: 'element-corps' },
       texte(ctx, [...base, 'cartes', j, 'recto'], k.recto, { etiquette: 'Recto' }),
-      texte(ctx, [...base, 'cartes', j, 'verso'], k.verso, { etiquette: 'Verso', long: true })),
+      texte(ctx, [...base, 'cartes', j, 'verso'], k.verso, { etiquette: 'Verso', long: true }),
+      k.fiche ? h('p', { class: 'small' }, `Cours : ${co.fiches?.find((f) => f.id === k.fiche)?.titre ?? '?'}`) : null),
     corbeille(ctx, [...base, 'cartes', j], 'cette carte')))),
+  blocFiches(co, base, ctx)],
 
   qcm: (co, base, ctx) => h('ol', { class: 'elements-ia' }, co.questions.map((q, j) => !voir(ctx, co, j) ? null : element('',
     h('div', { class: 'element-corps' },
@@ -576,6 +578,29 @@ const RENDUS = {
       texte(ctx, [...base, 'conseils', j, 'texte'], k.texte, { long: true })),
     corbeille(ctx, [...base, 'conseils', j], 'ce conseil')))),
 };
+
+/** Fiches de cours d'un couloir de cartes, montrées par « Voir le cours ». */
+function blocFiches(co, base, ctx) {
+  // Complément : seulement les fiches ajoutées.
+  const avant = ctx.ajouts && !ctx.ajouts.couloirs.has(co.id) ? new Set((ctx.gen.original.couloirs.find((c) => c.id === co.id)?.fiches ?? []).map((f) => f.id)) : new Set();
+  const fiches = (co.fiches ?? []).map((f, j) => ({ f, j })).filter(({ f }) => !avant.has(f.id));
+  if (!fiches.length) return null;
+  return h('div', { class: 'fiches-ia' },
+    h('h3', {}, `Fiches de cours (${fiches.length})`),
+    h('p', { class: 'small' }, 'L\'élève les ouvre avec « Voir le cours », une fois la carte retournée. Une ligne qui commence par « - » devient une puce.'),
+    h('ol', { class: 'elements-ia' }, fiches.map(({ f, j }) => {
+      const n = co.cartes.filter((k) => k.fiche === f.id).length;
+      return element('',
+        h('div', { class: 'element-corps' },
+          texte(ctx, [...base, 'fiches', j, 'titre'], f.titre, { etiquette: 'Titre' }),
+          texte(ctx, [...base, 'fiches', j, 'texte'], f.texte, { etiquette: 'Cours', long: true }),
+          h('p', { class: 'small' }, `${n} carte${n > 1 ? 's' : ''}`)),
+        ctx.modifiable ? h('button', {
+          type: 'button', class: 'icone-ia danger', 'aria-label': `Supprimer la fiche « ${f.titre} »`, title: 'Supprimer',
+          onclick: async () => { if (confirm(`Supprimer la fiche « ${f.titre} » ? Ses cartes restent, sans cours associé.`)) await ctx.enregistrer(supprimerFiche(ctx.gen.brouillon, base[1], f.id)); },
+        }, icone('corbeille', { taille: 18 })) : null);
+    })));
+}
 
 function blocExemple(e, chemin, ctx) {
   return h('div', { class: 'exemple-ia' },
