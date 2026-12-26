@@ -101,29 +101,30 @@ let enfantA;
 test('le parent crée un enfant avec le code de sa classe ; le profil pointe vers lui', async () => {
   // Code saisi en minuscules, avec un tiret : toléré.
   const code = `${classes.a.code.slice(0, 3)}-${classes.a.code.slice(3)}`.toLowerCase();
-  const r = await fonction('creer-eleve', jetons.parentA, { pseudo: ` Lucas-${S} `, code, motDePasse: '112233', consentement: true });
+  const r = await fonction('creer-eleve', jetons.parentA, { pseudo: ` Lucas-${S} `, code, motDePasse: '271905', consentement: true });
   assert.equal(r.statut, 200, JSON.stringify(r.corps));
   assert.deepEqual(r.corps.classe, { id: classes.a.id, nom: classes.a.nom });
   enfantA = r.corps.id;
   comptes.enfantA = enfantA;
   const p = await profil(enfantA);
   assert.deepEqual([p.role, p.pseudo, p.classe_id, p.parent_id], ['eleve', `lucas-${S}`, classes.a.id, comptes.parentA]);
-  assert.ok(await connexion(`lucas-${S}@eleves.hop.local`, '112233'), 'l\'enfant se connecte avec son code');
+  assert.ok(await connexion(`lucas-${S}@eleves.hop.local`, '271905'), 'l\'enfant se connecte avec son code');
 });
 
 test('creer-eleve : parent_id envoyé par le client ignoré (un seul parent, l\'appelant)', async () => {
-  const r = await fonction('creer-eleve', jetons.parentA, { pseudo: `intrus-${S}`, code: classes.a.code, motDePasse: '445566', consentement: true, parent_id: comptes.parentB });
+  const r = await fonction('creer-eleve', jetons.parentA, { pseudo: `intrus-${S}`, code: classes.a.code, motDePasse: '835274', consentement: true, parent_id: comptes.parentB });
   assert.equal(r.statut, 200);
   comptes.intrus = r.corps.id;
   assert.equal((await profil(r.corps.id)).parent_id, comptes.parentA);
 });
 
 test('creer-eleve : validations', async () => {
-  const base = { code: classes.a.code, motDePasse: '123456', consentement: true };
+  const base = { code: classes.a.code, motDePasse: '390471', consentement: true };
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `lucas-${S}` })).statut, 409, 'pseudo déjà pris');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: 'Jean Dupont' })).statut, 400, 'pseudo avec espace');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, consentement: false })).statut, 400, 'sans accord parental');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, motDePasse: '123' })).statut, 400, 'code trop court');
+  assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, motDePasse: '123456' })).statut, 400, 'code trop simple');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, code: 'ZZZZ99' })).statut, 404, 'code inconnu');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, code: classes.fermee.code })).statut, 403, 'classe fermée');
   assert.equal((await fonction('creer-eleve', jetons.parentA, { ...base, pseudo: `ok-${S}`, code: '' })).statut, 400, 'ni code ni classe d\'arrivée');
@@ -142,9 +143,9 @@ test('un parent ne peut rien faire sur l\'enfant d\'un autre', async () => {
 });
 
 test('le parent change le code et la classe de son enfant', async () => {
-  assert.equal((await fonction('gerer-eleve', jetons.parentA, { action: 'code', eleve_id: enfantA, motDePasse: '778899' })).statut, 200);
-  assert.ok(await connexion(`lucas-${S}@eleves.hop.local`, '778899'));
-  assert.equal(await connexion(`lucas-${S}@eleves.hop.local`, '112233'), null, 'l\'ancien code ne marche plus');
+  assert.equal((await fonction('gerer-eleve', jetons.parentA, { action: 'code', eleve_id: enfantA, motDePasse: '604118' })).statut, 200);
+  assert.ok(await connexion(`lucas-${S}@eleves.hop.local`, '604118'));
+  assert.equal(await connexion(`lucas-${S}@eleves.hop.local`, '271905'), null, 'l\'ancien code ne marche plus');
   assert.equal((await fonction('gerer-eleve', jetons.parentA, { action: 'classe', eleve_id: enfantA, code: 'ZZZZ99' })).statut, 404, 'code inconnu');
   assert.equal((await fonction('gerer-eleve', jetons.parentA, { action: 'classe', eleve_id: enfantA, code: classes.fermee.code })).statut, 403, 'classe fermée');
   assert.equal((await fonction('gerer-eleve', jetons.parentA, { action: 'classe', eleve_id: enfantA, code: classes.b.code })).statut, 200);

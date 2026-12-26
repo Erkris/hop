@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v39';
+const VERSION = 'hop-v40';
 
 const COQUILLE = [
   './',
@@ -75,6 +75,7 @@ const COQUILLE = [
   './js/progression/tenue-sync.js',
   './js/progression/classement.js',
   './js/supabase.js',
+  './js/util/code-eleve.js',
   './js/util/dom.js',
   './js/util/icones.js',
   './js/util/matiere.js',

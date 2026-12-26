@@ -17,6 +17,7 @@ import { resumeChapitre } from './matieres.js';
 import { texteCouloir } from '../progression/bilan.js';
 import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
+import { codeTropSimple } from '../util/code-eleve.js';
 import { presentation } from './presentation.js';
 import { carteEnvoi } from './envois.js';
 import { classeChoisie, oublierClasseChoisie, champCodeClasse, codeNet } from './rejoindre.js';
@@ -25,11 +26,14 @@ const PSEUDO = /^[a-z0-9][a-z0-9._-]{2,19}$/;
 
 /** Code à 6 chiffres tiré au hasard (générateur cryptographique). */
 function codeAuHasard() {
-  return String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+  let code;
+  do code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0'); while (codeTropSimple(code));
+  return code;
 }
 
 /** Vérifie un code ou mot de passe d'élève (mêmes règles que le serveur). */
 function verifierCode(v) {
+  if (codeTropSimple(v)) return 'Ce code est trop facile à deviner. Évitez les suites et les répétitions.';
   if (/^\d{6}$/.test(v) || (v.length >= 8 && v.length <= 72)) return null;
   return 'Choisissez un code de 6 chiffres ou un mot de passe d\'au moins 8 caractères.';
 }
