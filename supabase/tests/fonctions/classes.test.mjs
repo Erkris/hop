@@ -169,23 +169,23 @@ test('le parent inscrit ajoute un enfant dans sa classe d\'arrivée, puis un aut
   const j = await connexion(emailInscrit, MDP);
   assert.ok(j);
 
-  const r1 = await fonction('creer-eleve', j, { pseudo: `aine-${S}`, motDePasse: '112233', consentement: true });
+  const r1 = await fonction('creer-eleve', j, { pseudo: `aine-${S}`, motDePasse: '271905', consentement: true });
   assert.equal(r1.statut, 200, JSON.stringify(r1.corps));
   assert.equal((await profil(r1.corps.id)).classe_id, classes.a.id, 'classe d\'arrivée');
 
-  const r2 = await fonction('creer-eleve', j, { pseudo: `cadet-${S}`, motDePasse: '445566', consentement: true, code: classes.b.code });
+  const r2 = await fonction('creer-eleve', j, { pseudo: `cadet-${S}`, motDePasse: '835274', consentement: true, code: classes.b.code });
   assert.equal(r2.statut, 200);
   assert.equal((await profil(r2.corps.id)).classe_id, classes.b.id, 'autre classe, avec son code');
-  assert.ok(await connexion(`cadet-${S}@eleves.hop.local`, '445566'), 'l\'élève se connecte toujours par pseudo et mot de passe');
+  assert.ok(await connexion(`cadet-${S}@eleves.hop.local`, '835274'), 'l\'élève se connecte toujours par pseudo et mot de passe');
 
   // Avec le lien d'invitation d'une classe (parent déjà connecté qui ouvre un lien).
-  const r3 = await fonction('creer-eleve', jetons.parent, { pseudo: `lien-${S}`, motDePasse: '778899', consentement: true, jeton: classes.a.jeton });
+  const r3 = await fonction('creer-eleve', jetons.parent, { pseudo: `lien-${S}`, motDePasse: '604118', consentement: true, jeton: classes.a.jeton });
   assert.equal(r3.statut, 200, JSON.stringify(r3.corps));
   assert.equal((await profil(r3.corps.id)).classe_id, classes.a.id, 'classe du lien');
-  assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `lien2-${S}`, motDePasse: '778899', consentement: true, jeton: 'f'.repeat(64) })).statut, 404, 'lien inconnu');
+  assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `lien2-${S}`, motDePasse: '604118', consentement: true, jeton: 'f'.repeat(64) })).statut, 404, 'lien inconnu');
 
   // Parent sans classe d'arrivée : le code est demandé.
-  assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `seul-${S}`, motDePasse: '112233', consentement: true })).statut, 400);
+  assert.equal((await fonction('creer-eleve', jetons.parent, { pseudo: `seul-${S}`, motDePasse: '271905', consentement: true })).statut, 400);
 });
 
 // --- gerer-classe ------------------------------------------------------------------

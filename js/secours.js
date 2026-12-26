@@ -12,6 +12,16 @@
 // =============================================================================
 (function () {
   'use strict';
+
+  // Hop affiché dans la page d'un autre site (pour faire cliquer à l'insu de
+  // l'utilisateur) : on ne montre rien et on ouvre le vrai site à la place.
+  // (GitHub Pages ne permet pas l'en-tête frame-ancestors.)
+  if (window.top !== window.self) {
+    document.documentElement.style.display = 'none';
+    try { window.top.location = window.self.location.href; } catch (e) { /* refusé par le navigateur : la page reste masquée */ }
+    return;
+  }
+
   var erreurs = [];
 
   // Erreurs de script, et fichiers qui n'ont pas pu être chargés (phase de capture).

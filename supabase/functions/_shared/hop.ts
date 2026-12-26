@@ -11,6 +11,7 @@
 
 import { withSupabase } from 'npm:@supabase/server@1.10.0';
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { codeTropSimple } from './commun/util/code-eleve.js';
 
 /** Origine autorisée (le site) ; en local : supabase/functions/.env */
 const ORIGINE = Deno.env.get('ORIGINE_AUTORISEE') ?? 'https://hop.rubs.ovh';
@@ -135,6 +136,7 @@ export function pseudo(v: unknown): string {
 /** Code à 6 chiffres, ou mot de passe d'au moins 8 caractères. */
 export function motDePasseEleve(v: unknown): string {
   const m = String(v ?? '');
+  if (codeTropSimple(m)) throw new ErreurHop(400, 'Ce code est trop facile à deviner. Évitez les suites et les répétitions.');
   if (/^\d{6}$/.test(m) || (m.length >= 8 && m.length <= 72)) return m;
   throw new ErreurHop(400, 'Choisissez un code de 6 chiffres ou un mot de passe d\'au moins 8 caractères.');
 }
