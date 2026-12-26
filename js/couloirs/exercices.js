@@ -68,12 +68,12 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
         const ok = i === ex.bonne;
         options.querySelectorAll('button').forEach((b, k) => { b.disabled = true; if (k === ex.bonne) b.classList.add('good'); });
         if (!ok) e.currentTarget.classList.add('bad');
-        retour(fb, ok, ok ? 'Bien vu ! ' : `Non, c'est ${ex.choix[ex.bonne].texte}. `, riche(ex.explication));
+        retour(fb, ok, ok ? '' : `Non, c'est ${ex.choix[ex.bonne].texte}. `, riche(ex.explication));
         ctx.noter(ok, ex.explication, element);
         finir();
       },
     }, c.texte)));
-    return h('div', {}, tete, options, fb);
+    return h('div', { class: 'entre' }, tete, options, fb);
   }
 
   // --- Exercice à réponse numérique -----------------------------------------
@@ -116,7 +116,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
       const sansAide = nbIndices === 0 && nbEssais === 1;
       const conseil = sansAide ? '' : nbIndices > 0 ? ' Refais le suivant sans indice.' : ' Essaie de réussir le suivant du premier coup.';
       marquerJuste(champ);
-      retour(fb, true, `Bravo, ${fmt(ex.reponse)}${unite} !`, conseil);
+      retour(fb, true, `${fmt(ex.reponse)}${unite}.`, conseil);
       correction();
       ctx.noter(sansAide, undefined, element);
       return terminer();
@@ -125,7 +125,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
     if (diag) ctx.signalerErreur(diag.code, diag.message);
     secouer(champ);
     if (nbEssais < essais) {
-      retour(fb, false, diag ? diag.message : 'Pas encore. Vérifie la formule et les unités, ou prends un indice.');
+      retour(fb, false, diag ? diag.message : 'Vérifie la formule et les unités, ou prends un indice.');
       champ.select();
     } else {
       retour(fb, false, diag ? `${diag.message} ` : '', `La réponse était ${fmt(ex.reponse)}${unite}.`, avecIndices ? ' Relis bien les étapes.' : '');
@@ -138,7 +138,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
   bVerifier.addEventListener('click', verifier);
   champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !bVerifier.disabled) verifier(); });
 
-  return h('div', {}, tete,
+  return h('div', { class: 'entre' }, tete,
     h('div', { class: 'row' }, champ, ex.unite ? h('span', { class: 'unit' }, ex.unite) : null, bVerifier, bIndice),
     etapes, fb);
 }

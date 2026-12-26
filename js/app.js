@@ -140,6 +140,9 @@ async function router({ rafraichir = false } = {}) {
   const query = new URLSearchParams(recherche);
   const { vue, params, roles } = trouver(chemin || '/');
 
+  // Univers de la mare (css/ludique.css) : élève et pages publiques.
+  document.body.classList.toggle('monde-mare', !profil || profil.role === 'eleve');
+
   if (roles && !profil) return rediriger('#/connexion');
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
 

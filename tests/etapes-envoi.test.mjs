@@ -38,7 +38,7 @@ test('date d\'envoi en clair', () => {
 test('résumé d\'un contenu : couloirs hors bilan et cartes', () => {
   assert.equal(resumeContenu({ couloirs: [
     { type: 'cartes', cartes: [{}, {}, {}] }, { type: 'qcm' }, { type: 'bilan' },
-  ] }), '2 couloirs et 3 cartes');
-  assert.equal(resumeContenu({ couloirs: [{ type: 'qcm' }] }), '1 couloir');
+  ] }), '2 étapes et 3 cartes');
+  assert.equal(resumeContenu({ couloirs: [{ type: 'qcm' }] }), '1 étape');
   assert.equal(resumeContenu(null), null);
 });

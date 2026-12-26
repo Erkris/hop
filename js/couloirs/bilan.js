@@ -14,6 +14,7 @@ import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { bilanChapitre, pourcent } from '../progression/bilan-chapitre.js';
 import { ETOILES_MAX } from '../progression/etoiles.js';
 import { etoile } from '../util/icones.js';
+import { enEtapes } from '../util/matiere.js';
 
 /** Étoiles gagnées par un couloir (ne baissent jamais). */
 const rangeeEtoiles = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-label': `${n} étoile${n > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
@@ -35,16 +36,16 @@ export function monterBilan(co, ctx) {
   const tuiles = b.vignettes.map((v) => h('div', { class: `vignette-bilan niveau-${v.niveau}` },
     h('span', { class: 'titre-vignette' }, v.titre),
     rangeeEtoiles(v.etoiles),
-    h('strong', {}, v.ligne, v.unite ? h('span', { class: 'unite' }, ` ${v.unite}`) : null),
+    v.niveau === 'neutre' && v.etoiles ? null : h('strong', {}, v.ligne, v.unite ? h('span', { class: 'unite' }, ` ${v.unite}`) : null),
     v.detail ? h('small', {}, v.detail) : null));
 
   return h('div', {},
     h('div', { class: 'score' },
       h('div', { class: `total niveau-${b.niveau}` }, 'Séance', h('strong', {}, b.score === null ? '–' : pourcent(b.score)), h('small', {}, `${b.justes} / ${b.total} réponses justes`)),
-      h('div', {}, 'Cartes à revoir aujourd\'hui', h('strong', {}, String(aRevoir))),
+      h('div', {}, 'Cartes à revoir', h('strong', {}, String(aRevoir))),
       tuiles),
-    b.total === 0 ? h('p', { class: 'small' }, 'Fais quelques couloirs : ton score s\'affichera ici.') : null,
-    h('h3', {}, 'Pour bien retenir'),
-    h('ul', { class: 'tips' }, b.conseils.map((texte) => h('li', {}, riche(texte)))),
+    b.total === 0 ? h('p', { class: 'small' }, 'Fais quelques étapes d\'abord.') : null,
+    h('h3', {}, 'Mes conseils'),
+    h('ul', { class: 'tips' }, b.conseils.map((texte) => h('li', {}, riche(enEtapes(texte))))),
   );
 }

@@ -1,14 +1,18 @@
 // =============================================================================
 // Hop · vue Moi
-// - En-tête : avatar rond (initiale, teinte choisie parmi 5, gardée sur
-//   l'appareil : clé hop-avatar), pseudo et rôle · classe.
-// - Élève : trois vignettes (étoiles, record de série, chapitres finis) et
+// - En-tête : la grenouille de l'élève (avatar rond avec l'initiale pour les
+//   autres rôles), pseudo et classe.
+// - Élève : trois vignettes (étoiles, record de série, chapitres finis),
+//   « Ma grenouille » (couleur, accessoires : js/progression/tenue.js) et
 //   « Mes trophées » (js/progression/trophees.js).
 // - Pour tous : apparence (Auto, Clair, Sombre), puis « Se déconnecter » en bas.
 // - Parent : suppression de son compte (et de ceux de ses enfants).
 // =============================================================================
 
-import { h, svg } from '../util/dom.js';
+import { h, svg, remplacer } from '../util/dom.js';
+import { etoile } from '../util/icones.js';
+import { mascotte, dessinAccessoire, nenuphar } from '../util/mascotte.js';
+import { ACCESSOIRES, TEINTES, basculer, lireTeinte, garderTeinte, lireTenue, garderTenue } from '../progression/tenue.js';
 import { deconnecter } from '../auth.js';
 import { synchroniser } from '../progression/sync.js';
 import { nombreAEnvoyer, effacer, oublierSessions, ProgressionLocale, joursActifs } from '../progression/locale.js';
@@ -21,25 +25,55 @@ import { lireTheme, choisirTheme } from '../util/theme.js';
 
 const ROLES = { eleve: 'Élève', parent: 'Parent', admin: 'Administrateur' };
 
-/** Teintes de l'avatar (texte foncé lisible sur chacune). */
-export const TEINTES = [['jaune', 'Jaune'], ['vert', 'Vert'], ['bleu', 'Bleu'], ['rose', 'Rose'], ['orange', 'Orange']];
-const CLE_AVATAR = 'hop-avatar';
-const lireTeinte = () => { try { const t = localStorage.getItem(CLE_AVATAR); return TEINTES.some(([v]) => v === t) ? t : 'jaune'; } catch { return 'jaune'; } };
+/** Avatar rond avec l'initiale (parents et admin). */
+const avatar = (nom) => h('span', { class: `avatar teinte-${lireTeinte()}`, 'aria-hidden': 'true' }, (nom ?? '?').trim().charAt(0).toUpperCase() || '?');
 
-/** Avatar rond avec l'initiale, et les 5 pastilles pour choisir sa teinte. */
-function avatar(nom) {
-  const rond = h('span', { class: `avatar teinte-${lireTeinte()}`, 'aria-hidden': 'true' }, (nom ?? '?').trim().charAt(0).toUpperCase() || '?');
-  const choix = h('div', { class: 'teintes', role: 'radiogroup', 'aria-label': 'Couleur de mon avatar' },
+/** Pastilles de couleur ; apres(teinte) est appelée une fois le choix gardé. */
+function choixTeinte(libelleGroupe, apres) {
+  const groupe = h('div', { class: 'teintes', role: 'radiogroup', 'aria-label': libelleGroupe },
     TEINTES.map(([valeur, libelle]) => h('button', {
       type: 'button', role: 'radio', class: `teinte teinte-${valeur}`, 'aria-label': libelle,
       'aria-checked': String(valeur === lireTeinte()),
       onclick: (e) => {
-        try { localStorage.setItem(CLE_AVATAR, valeur); } catch { /* stockage privé */ }
-        rond.className = `avatar teinte-${valeur}`;
-        for (const b of choix.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
+        garderTeinte(valeur);
+        for (const b of groupe.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
+        apres(valeur);
       },
     }, h('span', {}))));
-  return { rond, choix };
+  return groupe;
+}
+
+/**
+ * « Ma grenouille » (élève) : la grenouille de l'en-tête, sa couleur, et l'armoire
+ * des accessoires débloqués avec les étoiles. Le choix s'applique tout de suite.
+ */
+function habillage(profil, etoiles) {
+  const scene = h('div', { class: 'scene-grenouille' });
+  const dessiner = (humeur = 'content') => remplacer(scene, nenuphar({ fleur: true }),
+    mascotte({ taille: 132, humeur, tenue: lireTenue(profil.id), classe: humeur === 'joie' ? 'saute' : '' }));
+  dessiner();
+
+  const couleurs = choixTeinte('Couleur de ma grenouille', () => dessiner('joie'));
+
+  const armoire = h('ul', { class: 'armoire' });
+  const ranger = () => remplacer(armoire, ACCESSOIRES.map((a) => {
+    const ouvert = etoiles >= a.etoiles;
+    const porte = ouvert && lireTenue(profil.id).includes(a.id);
+    return h('li', {}, h('button', {
+      type: 'button', class: ouvert ? 'ouvert' : 'ferme', disabled: !ouvert, 'aria-pressed': ouvert ? String(porte) : false,
+      'aria-label': ouvert ? a.nom : `${a.nom}, à ${a.etoiles} étoiles`,
+      onclick: () => {
+        garderTenue(profil.id, basculer(lireTenue(profil.id), a.id));
+        ranger();
+        armoire.children[ACCESSOIRES.indexOf(a)].firstElementChild.focus({ preventScroll: true });
+        dessiner('joie');
+      },
+    }, dessinAccessoire(a.id), h('span', { class: 'prix', 'aria-hidden': 'true' }, ouvert ? a.nom : [String(a.etoiles), etoile({ taille: 14 })])));
+  }));
+  ranger();
+  const bloc = h('section', { class: 'ma-grenouille', 'aria-labelledby': 'titre-grenouille' },
+    h('h2', { id: 'titre-grenouille' }, 'Ma grenouille'), couleurs, armoire);
+  return { scene, bloc };
 }
 
 // Icônes des trophées (trait). Décoratives.
@@ -73,7 +107,7 @@ async function nombreEnvois(profil) {
   }
 }
 
-/** Vignettes et trophées de l'élève. */
+/** Vignettes, habillage et trophées de l'élève : { scene (en-tête), blocs }. */
 async function blocsEleve(profil) {
   const chapitres = [];
   for (const ch of await listerContenus()) {
@@ -81,11 +115,13 @@ async function blocsEleve(profil) {
   }
   const t = tropheesEleve(chapitres, joursActifs(), await nombreEnvois(profil));
   const s = (n) => (n > 1 ? 's' : '');
-  return [
+  const { scene, bloc } = habillage(profil, t.etoiles);
+  return { scene, blocs: [
     h('ul', { class: 'vignettes-moi' },
       h('li', {}, h('strong', { class: 'jaune' }, `${t.etoiles}\u00a0★`), h('span', {}, `étoile${s(t.etoiles)}`)),
-      h('li', {}, h('strong', {}, `${t.recordJours}\u00a0j`), h('span', {}, 'record de série')),
-      h('li', {}, h('strong', {}, String(t.chapitresFinis)), h('span', {}, `chapitre${s(t.chapitresFinis)} fini${s(t.chapitresFinis)}`))),
+      h('li', {}, h('strong', {}, `${t.recordJours}\u00a0j`), h('span', {}, 'record')),
+      h('li', {}, h('strong', {}, String(t.chapitresFinis)), h('span', {}, `fini${s(t.chapitresFinis)}`))),
+    bloc,
     h('section', { class: 'trophees', 'aria-labelledby': 'titre-trophees' },
       h('div', { class: 'tete-trophees' },
         h('h2', { id: 'titre-trophees' }, 'Mes trophées'),
@@ -94,7 +130,7 @@ async function blocsEleve(profil) {
         h('span', { class: 'rond' }, iconeTrophee(x.icone)),
         h('span', { class: 'nom' }, x.nom),
         h('span', { class: 'visuellement-cache' }, x.obtenu ? ' : gagné' : ' : pas encore'))))),
-  ];
+  ] };
 }
 
 export async function vueMoi(profil) {
@@ -129,16 +165,17 @@ export async function vueMoi(profil) {
 
   const eleve = profil.role === 'eleve';
   const nom = profil.pseudo ?? profil.email ?? 'Mon compte';
-  const { rond, choix } = avatar(nom);
+  const moi = eleve ? await blocsEleve(profil) : null;
+  const rond = moi ? null : avatar(nom);
   return cadre(profil, '#/moi',
-    h('header', { class: 'band hero entete-moi' }, h('div', { class: 'wrap etroit' },
-      rond,
+    h('header', { class: `band hero entete-moi${eleve ? ' eau' : ''}` }, h('div', { class: 'wrap etroit' },
+      moi ? moi.scene : rond,
       h('div', { class: 'identite' },
         h('h1', {}, nom),
-        h('p', {}, [ROLES[profil.role], profil.classe].filter(Boolean).join(' · ')),
-        choix))),
+        h('p', {}, [eleve && profil.classe ? null : ROLES[profil.role], profil.classe].filter(Boolean).join(' · ')),
+        moi ? null : choixTeinte('Couleur de mon avatar', (t) => { rond.className = `avatar teinte-${t}`; })))),
     h('div', { class: 'band corps-moi' }, h('div', { class: 'wrap etroit' },
-      eleve ? await blocsEleve(profil) : null,
+      moi?.blocs,
       blocApparence(eleve ? etat : null),
       profil.role === 'parent' ? blocSuppression(profil) : null,
       h('div', { class: 'pied-moi' },

@@ -7,6 +7,8 @@
 // =============================================================================
 
 import { h, remplacer, riche } from '../util/dom.js';
+import { entrer } from './commun.js';
+import { mascotte } from '../util/mascotte.js';
 import { melanger } from '../gabarits.js';
 import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnClair, nombreARevoirLe, resumeBoites } from '../progression/leitner.js';
 
@@ -24,7 +26,7 @@ export function monterCartes(co, ctx) {
   const num = h('div', { class: 'small' });
   const recto = h('div', { class: 'q' });
   const verso = h('div', { class: 'a', hidden: true });
-  const bRetourner = h('button', { class: 'btn p', type: 'button' }, 'Retourner la carte');
+  const bRetourner = h('button', { class: 'btn p', type: 'button' }, 'Retourner');
   const bARevoir = h('button', { class: 'btn', type: 'button', hidden: true }, 'À revoir');
   const bSavais = h('button', { class: 'btn p', type: 'button', hidden: true }, 'Je savais');
   const zoneCarte = h('div', { class: 'card flash', 'aria-live': 'polite' },
@@ -38,11 +40,9 @@ export function monterCartes(co, ctx) {
   const compteurs = NOMS_BOITES.map(() => h('strong', {}, '0'));
   const pastilles = NOMS_BOITES.map((nom, i) => h('li', { class: `b${i + 1}` },
     compteurs[i], h('span', {}, nom), h('span', { class: 'visuellement-cache' }, ` (boîte ${i + 1})`)));
-  const resume = h('p', { class: 'resume-boites' });
+  const resume = h('p', { class: 'resume-boites visuellement-cache' });
   const boites = h('section', { class: 'boites', 'aria-label': 'Tes boîtes' },
     barre, h('ul', { class: 'pastilles-boites' }, pastilles), resume);
-  const note = h('p', { class: 'small' },
-    'Objectif : toutes les cartes en boîte 5, en revenant un peu chaque jour pendant plusieurs semaines.');
 
   function afficherCompteurs() {
     const comptes = compterBoites(cartes, etats);
@@ -67,10 +67,12 @@ export function monterCartes(co, ctx) {
       }
     }
     cur = ctx.prendre(() => file.shift());
-    num.textContent = `Boîte ${etats[cur.id]?.boite ?? 1}${libre ? '' : ` · encore ${file.length + 1} à revoir`}`;
+    num.textContent = libre ? 'Entraînement libre' : `Encore ${file.length + 1}`;
     remplacer(recto, riche(cur.recto));
     remplacer(verso, riche(cur.verso));
     verso.hidden = true;
+    zoneCarte.classList.remove('retournee');
+    entrer(zoneCarte);
     bRetourner.hidden = false;
     bSavais.hidden = bARevoir.hidden = true;
   }
@@ -80,8 +82,9 @@ export function monterCartes(co, ctx) {
     const quand = date && date > aujourdhui() ? `Prochaine révision : ${dateEnClair(date)}.` : '';
     const bLibre = h('button', { class: 'btn', type: 'button', onclick: passerEnLibre }, 'M\'entraîner quand même');
     remplacer(zoneCarte,
-      h('div', { class: 'q' }, 'Bravo, aucune carte à revoir aujourd\'hui !'),
-      h('p', { class: 'small' }, quand, ' C\'est en espaçant les révisions qu\'on retient le mieux.'),
+      mascotte({ humeur: 'joie', taille: 110 }),
+      h('div', { class: 'q' }, 'Tout est revu !'),
+      quand ? h('p', { class: 'small' }, quand) : null,
       h('div', { class: 'row centre' }, bLibre));
   }
 
@@ -97,12 +100,19 @@ export function monterCartes(co, ctx) {
     const date = prochaineDate(cartes, etats);
     const n = date ? nombreARevoirLe(cartes, etats, date) : 0;
     remplacer(bandeauLibre,
-      h('strong', {}, 'Entraînement libre :'), ' tes boîtes ne bougent pas.',
-      date ? [' Prochaine révision : ', h('strong', {}, dateEnClair(date)), n ? ` (${n} carte${n > 1 ? 's' : ''}).` : '.'] : '');
+      'Tes boîtes ne bougent pas.',
+      date ? [' Prochaine révision : ', h('strong', {}, dateEnClair(date)), n ? ` (${n})` : ''] : '');
     bandeauLibre.hidden = false;
   }
 
+  // Toucher la carte la retourne aussi.
+  zoneCarte.addEventListener('click', (e) => {
+    if (!e.target.closest('button') && bRetourner.isConnected && !bRetourner.hidden) bRetourner.click();
+  });
+
   bRetourner.addEventListener('click', () => {
+    zoneCarte.classList.remove('entre');
+    zoneCarte.classList.add('retournee');
     verso.hidden = false;
     bRetourner.hidden = true;
     bSavais.hidden = bARevoir.hidden = false;
@@ -131,5 +141,5 @@ export function monterCartes(co, ctx) {
 
   ctx.suivante = passerEnLibre;
   suivante();
-  return h('div', {}, bandeauLibre, zoneCarte, boites, note);
+  return h('div', {}, bandeauLibre, zoneCarte, boites);
 }

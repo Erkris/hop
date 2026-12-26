@@ -1,15 +1,15 @@
 // =============================================================================
 // Hop · vue Accueil (publique, avant connexion)
 // -----------------------------------------------------------------------------
-// Bandeau tartan (marque, titre, accroche, « Se connecter » et « Essayer sans
-// compte »), piste en courbe avec un point qui court (décor), « Comment ça
-// marche » en quatre couloirs jusqu'à la ligne d'arrivée, « Trois façons de
-// t'entraîner », encart parent jaune et pied de page. Maquette :
-// docs/maquettes/AccueilPublic.dc.html. Styles : css/hop.css (« Accueil public »).
+// Bandeau (marque, titre, la grenouille qui saute de nénuphar en nénuphar,
+// « Se connecter » et « Essayer sans compte »), « En quatre bonds », « Trois façons
+// de t'entraîner », encart parent jaune et pied de page.
+// Styles : css/hop.css (« Accueil public ») et css/ludique.css.
 // =============================================================================
 
 import { h, svg } from '../util/dom.js';
 import { icone } from '../util/icones.js';
+import { mascotte, nenuphar } from '../util/mascotte.js';
 import { boutonInstaller, rappelInstallation } from '../installer.js';
 
 /** Icône en trait d'un seul tracé (24×24), décorative. */
@@ -19,33 +19,22 @@ const trace = (d, { classe = 'icone', epaisseur = 2.2 } = {}) => svg('svg', {
 }, svg('path', { d }));
 
 const ETAPES = [
-  ['Je me connecte', 'Avec le pseudo créé par mes parents', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'],
-  ['Je choisis un chapitre', 'Mes cours, matière par matière', 'M4 5h7v15H4zM13 5h7v15h-7z'],
-  ['Je m\'entraîne', 'Cartes mémoire, questions, exercices', 'M13 2L4 14h7l-1 8 9-12h-7z'],
-  ['Je reviens demain', 'Les cartes à revoir m\'attendent', 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5'],
+  ['Je me connecte', 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3'],
+  ['Je choisis un chapitre', 'M4 5h7v15H4zM13 5h7v15h-7z'],
+  ['Je m\'entraîne', 'M13 2L4 14h7l-1 8 9-12h-7z'],
+  ['Je reviens demain', 'M3 12a9 9 0 1 0 3-6.7M3 4v5h5'],
 ];
 
 const FACONS = [
-  ['Cartes mémoire', 'Je retourne la carte, je dis si je savais. Les cartes difficiles reviennent plus souvent.',
-    'bleu', 'M4 6h12v14H4zM8 6V3h12v14h-4'],
-  ['Questions mélangées', 'Une explication à chaque réponse, même quand c\'est juste.',
-    'vert', 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 19h.01'],
-  ['Exercices guidés', 'Un exemple résolu, puis des exercices avec des indices pas à pas.',
-    'violet', 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3'],
+  ['Cartes mémoire', 'Les plus difficiles reviennent plus souvent.', 'bleu', 'M4 6h12v14H4zM8 6V3h12v14h-4'],
+  ['Questions mélangées', 'Une explication à chaque réponse.', 'vert', 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15M12 19h.01'],
+  ['Exercices guidés', 'Un exemple, puis des indices pas à pas.', 'violet', 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3'],
 ];
 
-/** Couloirs de piste en courbe et point jaune qui court (décor, aria-hidden). */
-function pisteCourbe() {
-  const courbe = (y, dy = 0) => `M-20 ${y} C 80 ${y} 150 ${y - 130} 260 ${y - 130} S 400 ${y - 40 + dy} 430 ${y - 40 + dy}`;
-  return h('div', { class: 'piste-courbe', 'aria-hidden': 'true' },
-    svg('svg', { width: 390, height: 330, viewBox: '0 0 390 330', fill: 'none', focusable: 'false' },
-      svg('path', { d: courbe(290), class: 'bande' }),
-      svg('path', { d: courbe(250), class: 'bande' }),
-      svg('path', { d: courbe(270), class: 'ligne pointillee' }),
-      svg('path', { d: courbe(232), class: 'ligne' }),
-      svg('path', { d: courbe(308), class: 'ligne' })),
-    h('span', { class: 'coureur' }));
-}
+/** Décor : la grenouille saute d'un nénuphar à l'autre (aria-hidden). */
+const mareAccueil = () => h('div', { class: 'mare-accueil', 'aria-hidden': 'true' },
+  nenuphar({ classe: 'n1' }), nenuphar({ classe: 'n2', fleur: true }), nenuphar({ classe: 'n3' }),
+  h('div', { class: 'sauteuse' }, mascotte({ humeur: 'content', taille: 104, tenue: [], teinte: 'vert' })));
 
 /** Petit logo « H » (comme icons/favicon.svg), décoratif. */
 const logo = () => svg('svg', { class: 'logo', width: 24, height: 24, viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
@@ -55,20 +44,19 @@ const logo = () => svg('svg', { class: 'logo', width: 24, height: 24, viewBox: '
 
 export function vueAccueil() {
   return h('div', { class: 'accueil-public' },
-    h('header', { class: 'band hero accueil-hero' },
-      pisteCourbe(),
+    h('header', { class: 'band hero accueil-hero eau' },
       h('div', { class: 'wrap' },
         h('p', { class: 'marque' }, logo(), 'Révisions de 6ème'),
         h('h1', {}, 'Hop,', h('br'), 'je révise !'),
         h('p', { class: 'accroche' },
-          'Des cartes mémoire, des questions et des exercices pour réviser tes cours de 6ème, ',
-          'sur ton téléphone, même sans réseau.'),
+          'Tes cours de 6ème en petits défis, même sans réseau.'),
+        mareAccueil(),
         h('div', { class: 'actions-accueil' },
           h('a', { class: 'btn blanc', href: '#/connexion' }, 'Se connecter'),
           h('a', { class: 'btn sombre', href: '#/demo/vitesse' },
             svg('svg', { class: 'lecture', width: 18, height: 18, viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' },
               svg('path', { d: 'M7 4l13 8-13 8z' })),
-            'Essayer sans compte : la vitesse'),
+            'Essayer sans compte'),
           boutonInstaller({ classe: 'btn sombre' }),
         ),
       ),
@@ -76,14 +64,12 @@ export function vueAccueil() {
 
     h('section', { class: 'band', 'aria-labelledby': 'titre-comment' }, h('div', { class: 'wrap' },
       rappelInstallation(),
-      h('p', { class: 'surtitre' }, 'Comment ça marche'),
-      h('h2', { id: 'titre-comment', class: 'titre-section' }, 'Quatre couloirs jusqu\'à l\'arrivée'),
+      h('h2', { id: 'titre-comment', class: 'titre-section' }, 'En quatre bonds'),
       h('div', { class: 'piste-etapes' },
-        h('ol', {}, ETAPES.map(([titre, texte, d], i) => h('li', {},
+        h('ol', {}, ETAPES.map(([titre, d], i) => h('li', {},
           h('b', { 'aria-hidden': 'true' }, String(i + 1)),
-          h('span', { class: 'texte' }, h('strong', {}, titre), h('span', {}, texte)),
-          h('span', { class: 'case-icone' }, trace(d))))),
-        h('div', { class: 'arrivee', 'aria-hidden': 'true' })),
+          h('span', { class: 'texte' }, h('strong', {}, titre)),
+          h('span', { class: 'case-icone' }, trace(d)))))),
     )),
 
     h('section', { class: 'band', 'aria-labelledby': 'titre-facons' }, h('div', { class: 'wrap' },

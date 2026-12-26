@@ -25,6 +25,12 @@ export function sigleMatiere(matiere) {
 }
 
 /**
+ * Les contenus parlent de « couloirs 2, 3 et 5 » ; l'appli affiche des étapes.
+ * Seule la forme numérotée est traduite (pas d'accord à refaire).
+ */
+export const enEtapes = (texte) => String(texte ?? '').replace(/\bcouloir(s?)(?=\s\d)/g, 'étape$1');
+
+/**
  * Titre court d'un chapitre, pour l'en-tête de la piste : sans le suffixe
  * « : je m'entraîne » (« La vitesse : je m'entraîne » → « La vitesse »).
  */

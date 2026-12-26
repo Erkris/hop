@@ -88,7 +88,7 @@ function question(q, ctx, surSuivant) {
     const r = corriger(q, champ.value);
     if (r.ok) {
       marquerJuste(champ);
-      retour(fb, true, `Bravo : ${complet} !${nbIndices ? ' Refais le suivant sans indice.' : ''}`);
+      retour(fb, true, `${complet} !${nbIndices ? ' Refais le suivant sans indice.' : ''}`);
       ctx.noter(nbIndices === 0 && nbEssais === 1, undefined, q);
       return terminer();
     }
@@ -108,7 +108,7 @@ function question(q, ctx, surSuivant) {
   bVerifier.addEventListener('click', verifier);
   champ.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !bVerifier.disabled) verifier(); });
 
-  return h('div', {},
+  return h('div', { class: 'entre' },
     h('div', { class: 'lvl' }, q.groupe),
     h('div', { class: 'qq' }, riche(q.consigne)),
     h('div', { class: 'row' }, h('span', { class: 'unit pronom' }, q.pronom), champ, bVerifier, bIndice),

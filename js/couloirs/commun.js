@@ -7,6 +7,7 @@ import { ProgressionLocale, session, garderSession, REPONSES_POUR_SCORE, marquer
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { compterSerie, seanceNeuve, recordCouloir } from '../progression/seance.js';
 import { couloirTermine } from '../progression/serie.js';
+import { mascotte } from '../util/mascotte.js';
 
 /** Méthode d'apprentissage affichée par défaut pour chaque type de couloir. */
 export const METHODES = {
@@ -168,6 +169,10 @@ export function blocRetour(suivant = null) {
   return el;
 }
 
+// Titres d'une bonne réponse, à tour de rôle.
+const BRAVOS = ['Exact !', 'Bien joué !', 'Hop, gagné !', 'Super !'];
+let tour = 0;
+
 /** Affiche un retour : ok = true (vert), false (rouge), null (masqué). */
 export function retour(el, ok, ...contenu) {
   // Relance l'animation d'arrivée à chaque nouveau retour (ex. deuxième erreur).
@@ -175,8 +180,9 @@ export function retour(el, ok, ...contenu) {
   void el.offsetWidth;
   if (ok !== null) el.className = `fb ${ok ? 'ok' : 'ko'}`;
   remplacer(el.message ?? el,
-    ok === true ? [h('p', { class: 'fb-titre' }, h('span', { class: 'coche', 'aria-hidden': 'true' }, '✓'), 'Exact !'), ...contenu] : null,
-    ok === false ? h('div', { class: 'fb-erreur' }, h('span', { class: 'croix', 'aria-hidden': 'true' }, '✗'), h('div', {}, ...contenu)) : null);
+    ok === null ? null : h('div', { class: 'fb-corps' },
+      mascotte({ humeur: ok ? 'joie' : 'oups', taille: 62 }),
+      h('div', {}, h('p', { class: 'fb-titre' }, ok ? BRAVOS[tour++ % BRAVOS.length] : 'Oups !'), ...contenu)));
   // Panneau entièrement visible, sans perdre la question de vue (défilement minimal).
   if (ok !== null && el.isConnected) {
     const doux = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -198,6 +204,15 @@ export function secouer(el) {
   el.classList.remove('shake');
   void el.offsetWidth;
   el.classList.add('shake');
+}
+
+/** Nouvelle question : ses éléments entrent en glissant (animation CSS relancée). */
+export function entrer(...els) {
+  for (const el of els) {
+    el.classList.remove('entre');
+    void el.offsetWidth;
+    el.classList.add('entre');
+  }
 }
 
 /** Première lettre en majuscule. */

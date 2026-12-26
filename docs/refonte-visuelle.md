@@ -166,3 +166,16 @@ Sur l'écran de fin, le bouton repose les éléments ratés de la séance (quest
 - `node --test tests/` et les tests Supabase passent, avec de nouveaux tests pour les étoiles et la série.
 - Captures à 390×844 en clair et en sombre de l'accueil élève, d'un chapitre, d'un couloir (bonne et mauvaise réponse), de la fin de couloir, de l'espace parent et de l'écran admin d'un envoi.
 - Une pull request vers main qui résume les changements, avec les captures.
+
+---
+
+## Interface ludique : la mare (branche `interface-ludique`)
+
+La piste d'athlétisme laisse la place à une mare : une grenouille saute de nénuphar en nénuphar, un par exercice.
+
+- **Texte au strict utile** : méthode et consigne d'un exercice passent derrière « ? » (ouvert à la première visite). L'élève lit « étape » ; « couloir » reste le nom technique dans les contenus JSON (`enEtapes` traduit « couloirs 2, 3 et 5 » dans les conseils).
+- **Mascotte** : `js/util/mascotte.js` (dessin original, humeurs content, joie, oups, pense). Décorative, toujours `aria-hidden`.
+- **Accessoires** : `js/progression/tenue.js`, débloqués à 3, 8, 15, 24, 35, 50 et 70 étoiles. Choix gardé sur l'appareil (`hop-tenue:<id>`), pas encore synchronisé.
+- **Pictogrammes des matières** : `js/util/pictos.js`.
+- **Styles** : `css/ludique.css`, chargé en dernier. La classe `monde-mare` (posée sur `<body>` par `js/app.js`) donne la couleur d'eau à l'élève et aux pages publiques ; parent et admin gardent le tartan.
+- Animations coupées avec `prefers-reduced-motion`. Captures : `docs/captures/interface-ludique/`.

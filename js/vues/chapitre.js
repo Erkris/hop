@@ -1,8 +1,9 @@
 // =============================================================================
 // Hop · vues Chapitre et Couloir
 // -----------------------------------------------------------------------------
-// Chapitre : la piste d'athlétisme, un couloir par exercice.
-// Couloir  : l'exercice en cours, sa méthode, et le passage au couloir suivant.
+// Chapitre : la mare, un nénuphar par exercice, la grenouille sur celui à faire.
+// Couloir  : l'exercice en cours ; méthode et consigne derrière le bouton « ? ».
+// (« couloir » est le nom d'un exercice dans les contenus ; l'élève lit « étape ».)
 // =============================================================================
 
 import { h, riche, svg } from '../util/dom.js';
@@ -18,10 +19,14 @@ import { monterBilan } from '../couloirs/bilan.js';
 import { monterConjugaison } from '../couloirs/conjugaison.js';
 import { monterExperience } from '../couloirs/experience.js';
 import { ProgressionLocale } from '../progression/locale.js';
-import { etatChapitre, ETOILES_MAX } from '../progression/etoiles.js';
+import { etatChapitre, etoiles as etoilesCouloir, ETOILES_MAX } from '../progression/etoiles.js';
 import { REPONSES_POUR_TERMINER } from '../progression/serie.js';
 import { icone, etoile, eclair, iconeCouloir } from '../util/icones.js';
-import { aujourdhui, fileDuJour, prochaineDate, nombreARevoirLe, dateEnClair, passeEnClair } from '../progression/leitner.js';
+import { mascotte, nenuphar } from '../util/mascotte.js';
+import { pictoMatiere } from '../util/pictos.js';
+import { gagnes } from '../progression/tenue.js';
+import { contenusCopies } from '../contenu/charger.js';
+import { fileDuJour, prochaineDate, nombreARevoirLe, dateEnClair } from '../progression/leitner.js';
 import { ecranFin } from '../couloirs/fin.js';
 import { resumeSeance } from '../progression/seance.js';
 import { serieJours } from '../progression/serie.js';
@@ -53,112 +58,98 @@ const rangeeEtoiles = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-la
 /** Barre « X / N » : couloirs terminés sur couloirs hors bilan (vide à 0). */
 function barreAvancement(e) {
   return h('div', { class: 'avancement-ligne' },
-    h('div', { class: 'avancement-barre', role: 'progressbar', 'aria-label': 'Couloirs terminés',
-      'aria-valuemin': 0, 'aria-valuemax': e.total, 'aria-valuenow': e.faits, 'aria-valuetext': `${e.faits} couloirs terminés sur ${e.total}` },
+    h('div', { class: 'avancement-barre', role: 'progressbar', 'aria-label': 'Étapes terminées',
+      'aria-valuemin': 0, 'aria-valuemax': e.total, 'aria-valuenow': e.faits, 'aria-valuetext': `${e.faits} étapes terminées sur ${e.total}` },
     h('span', { style: `--p: ${e.total ? (100 * e.faits) / e.total : 0}%` })),
     h('strong', { class: 'compteur', 'aria-hidden': 'true' }, `${e.faits} / ${e.total}`));
 }
 
-const texteMinutes = (e) => (e.minutes ? `≈ ${e.minutes} min restante${e.minutes > 1 ? 's' : ''}` : 'Chapitre terminé !');
-
-/** Pastilles de l'en-tête : couloirs, minutes restantes, étoiles (en jaune). */
-function pastillesChapitre(e) {
-  return h('ul', { class: 'pastilles-chapitre' },
-    h('li', {}, `${e.total} couloir${e.total > 1 ? 's' : ''}`),
-    h('li', {}, texteMinutes(e)),
-    h('li', { class: 'etoiles-gagnees' }, `${e.etoiles} ★ sur ${e.etoilesMax}`,
-      h('span', { class: 'visuellement-cache' }, ' étoiles')));
-}
+const texteMinutes = (e) => (e.minutes ? `≈ ${e.minutes} min` : 'Chapitre terminé !');
 
 /** Anneau de progression du panneau « Mon chapitre » (ordinateur). */
 function anneau(e) {
   const r = 42; const tour = 2 * Math.PI * r; const part = e.total ? e.faits / e.total : 0;
   return svg('svg', { class: 'anneau', width: 104, height: 104, viewBox: '0 0 104 104', role: 'img',
-    'aria-label': `${e.faits} couloir${e.faits > 1 ? 's' : ''} sur ${e.total} terminé${e.faits > 1 ? 's' : ''}` },
+    'aria-label': `${e.faits} étape${e.faits > 1 ? 's' : ''} sur ${e.total}` },
   svg('circle', { class: 'fond-anneau', cx: 52, cy: 52, r, fill: 'none', 'stroke-width': 12 }),
   part > 0 ? svg('circle', { class: 'plein-anneau', cx: 52, cy: 52, r, fill: 'none', 'stroke-width': 12, 'stroke-linecap': 'round',
     'stroke-dasharray': `${(part * tour).toFixed(1)} ${tour.toFixed(1)}`, transform: 'rotate(-90 52 52)' }) : null,
   svg('text', { x: 52, y: 59, 'text-anchor': 'middle' }, `${e.faits}/${e.total}`));
 }
 
-/** Dernier passage dans un couloir du chapitre (date locale AAAA-MM-JJ), ou null. */
-function dernierPassage(couloirs, progression) {
-  const t = couloirs.map((c) => progression.couloir(c.id)?.dernier_passage).filter(Boolean).sort().pop();
-  return t ? aujourdhui(new Date(t)) : null;
-}
-
-/** Phrase des cartes mémoire du panneau : combien à revoir, et quand. */
+/** Cartes mémoire du panneau : combien à revoir, et quand. */
 function phraseCartes(couloirs, progression) {
   const cartes = couloirs.filter((c) => c.type === 'cartes').flatMap((c) => c.cartes ?? []);
   if (!cartes.length) return null;
   const etats = progression.etatsCartes();
-  const s = (n) => (n > 1 ? 's' : '');
   const duJour = fileDuJour(cartes, etats).length;
-  if (duJour) {
-    return [h('b', {}, 'Aujourd\'hui : '), `${duJour} carte${s(duJour)} mémoire à revoir. Fais-les pour monter de boîte.`];
-  }
-  const date = prochaineDate(cartes, etats);
-  const n = nombreARevoirLe(cartes, etats, date);
-  const quand = dateEnClair(date);
-  return [h('b', {}, `${quand[0].toUpperCase()}${quand.slice(1)} : `), `${n} carte${s(n)} mémoire à revoir. Reviens les faire pour monter de boîte.`];
+  const date = duJour ? null : prochaineDate(cartes, etats);
+  const n = duJour || nombreARevoirLe(cartes, etats, date);
+  return [h('b', {}, `${n} carte${n > 1 ? 's' : ''}`), ` à revoir ${duJour ? 'aujourd\'hui' : dateEnClair(date)}`];
+}
+
+// Parcours : une étape tous les 136 px, tantôt à gauche, tantôt à droite.
+const PAS = 136;
+const GAUCHE = 20;
+const DROITE = 80;
+const xEtape = (i) => (i % 2 ? DROITE : GAUCHE);
+
+/** Chemin en pointillés d'une étape à l'autre ; la partie déjà faite est pleine. */
+function chemin(n, faites) {
+  const y = (i) => i * PAS + PAS / 2;
+  const trace = (jusqua) => {
+    let d = `M${xEtape(0)} ${y(0)}`;
+    for (let i = 1; i <= jusqua; i++) d += `C${xEtape(i - 1)} ${y(i) - PAS / 2 + 10} ${xEtape(i)} ${y(i - 1) + PAS / 2 - 10} ${xEtape(i)} ${y(i)}`;
+    return d;
+  };
+  return svg('svg', { class: 'chemin', viewBox: `0 0 100 ${n * PAS}`, preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' },
+    svg('path', { d: trace(n - 1), class: 'a-venir', 'vector-effect': 'non-scaling-stroke' }),
+    faites > 0 ? svg('path', { d: trace(faites), class: 'parcouru', 'vector-effect': 'non-scaling-stroke' }) : null);
 }
 
 /**
- * Vue Chapitre : en-tête (titre court, pastilles, barre « X / N »), la piste
- * (ligne de départ, un couloir par exercice, arrivée en damier) et, sur
- * ordinateur, le panneau « Mon chapitre ».
+ * Vue Chapitre : la mare. Un nénuphar par exercice, la grenouille sur celui à
+ * faire, l'arrivée (bilan) au bout ; sur ordinateur, le panneau « Mon chapitre ».
  *   contenu : { id, donnees }   base : préfixe des liens (ex. « #/demo/vitesse »)
  */
 export function vueChapitre(contenu, base) {
   const d = contenu.donnees;
   const progression = new ProgressionLocale(contenu.id);
   const etat = etatChapitre(d.couloirs, progression);
-  const LIBELLES = { termine: 'terminé', 'en-cours': 'à faire maintenant', commence: 'commencé', 'a-faire': 'pas commencé' };
+  const LIBELLES = { termine: 'terminée', 'en-cours': 'à faire maintenant', commence: 'commencée', 'a-faire': 'pas commencée' };
   const lien = (c) => `${base}/${encodeURIComponent(c.id)}`;
   let n = 0;
   const numeros = d.couloirs.map((c) => (c.type === 'bilan' ? null : ++n));
   const iCourant = etat.couloirs.findIndex((e) => e.etat === 'en-cours');
   const courant = d.couloirs[iCourant];
 
-  const couloir = (c, i) => {
+  const etape = (c, i) => {
     const e = etat.couloirs[i];
+    const arrivee = c.type === 'bilan';
     const enCours = e.etat === 'en-cours';
-    // Commencé plus tard dans l'ordre : rempli, mais pas estompé.
     const classe = e.etat === 'a-faire' && e.remplissage > 0 ? 'commence' : e.etat;
-    const reponses = Math.round(e.remplissage * REPONSES_POUR_TERMINER);
-    const sous = c.sous_titre ?? c.methode ?? METHODES[c.type];
-    return h('a', {
-      class: `lane ${classe}`, href: lien(c), style: `--p: ${e.remplissage}`,
-      'aria-current': enCours ? 'step' : false,
-    },
-    h('span', { class: 'fond', 'aria-hidden': 'true' }),
-    h('b', { 'aria-hidden': 'true' }, String(numeros[i])),
-    h('span', { class: 'couloir-texte' },
-      h('span', { class: 'icone-couloir' }, iconeCouloir(c)),
-      h('span', { class: 'titres' },
-        h('span', { class: 'visuellement-cache' }, `Couloir ${numeros[i]} : `),
-        h('span', { class: 'titre' }, titreDe(c)),
-        h('small', {}, sous ? `${sous} · ≈ ${e.minutes} min` : `≈ ${e.minutes} min`),
-        h('span', { class: 'visuellement-cache' },
-          ` (${LIBELLES[classe]}${(enCours || classe === 'commence') && reponses && c.type !== 'cartes' ? `, ${reponses} réponses sur ${REPONSES_POUR_TERMINER}` : ''})`))),
-    e.etat === 'termine' ? rangeeEtoiles(e.etoiles)
-      : enCours ? h('span', { class: 'reprendre', 'aria-hidden': 'true' }, e.remplissage > 0 ? 'Reprendre' : 'C\'est parti')
-        : h('span', {}),
-    enCours ? h('i', { class: 'coureur', 'aria-hidden': 'true' }) : null);
+    return h('li', { class: `etape ${classe} ${i % 2 ? 'droite' : 'gauche'}${arrivee ? ' arrivee' : ''}`, style: `--i: ${i}` },
+      h('a', { href: lien(c), 'aria-current': enCours ? 'step' : false },
+        h('span', { class: 'plateau' },
+          nenuphar({ fleur: e.etat === 'termine' && e.etoiles === ETOILES_MAX }),
+          h('span', { class: 'jeton', style: `--p: ${e.etat === 'termine' ? 0 : e.remplissage}` },
+            arrivee ? icone('drapeau', { taille: 30 }) : iconeCouloir(c, { taille: 32 })),
+          numeros[i] ? h('span', { class: 'numero', 'aria-hidden': 'true' }, String(numeros[i])) : null),
+        h('span', { class: 'titres' },
+          numeros[i] ? h('span', { class: 'visuellement-cache' }, `Étape ${numeros[i]} : `) : null,
+          h('span', { class: 'titre' }, arrivee ? 'Bilan' : titreDe(c)),
+          h('span', { class: 'visuellement-cache' }, ` (${LIBELLES[classe]})`),
+          e.etat === 'termine' ? rangeeEtoiles(e.etoiles)
+            : enCours ? h('span', { class: 'reprendre', 'aria-hidden': 'true' }, e.remplissage > 0 ? 'Continuer' : 'C\'est parti !') : null)));
   };
 
-  const arrivee = (c, i) => {
-    const e = etat.couloirs[i];
-    return h('a', { class: `lane arrivee ${e.etat}`, href: lien(c), 'aria-current': e.etat === 'en-cours' ? 'step' : false },
-      h('span', { class: 'damier', 'aria-hidden': 'true' }),
-      etoile({ pleine: true, taille: 26 }),
-      h('span', { class: 'titres' },
-        h('span', { class: 'titre' }, 'Arrivée : bilan'),
-        h('small', {}, 'Tes scores et des conseils pour réviser')));
-  };
+  // La grenouille arrive en sautant depuis l'étape précédente.
+  const grenouille = iCourant >= 0 ? h('div', {
+    class: `grenouille-parcours${iCourant > 0 ? ' arrive' : ''}`, 'aria-hidden': 'true',
+    style: `--x: ${xEtape(iCourant)}%; --y: ${iCourant * PAS + PAS / 2}px; --dx: ${xEtape(iCourant - 1) - xEtape(iCourant)}cqw; --dy: ${-PAS}px`,
+  }, mascotte({ humeur: courant.type === 'bilan' ? 'joie' : 'content', taille: 70 })) : null;
 
   const cartes = phraseCartes(d.couloirs, progression);
-  const passage = dernierPassage(d.couloirs, progression);
   const panneau = h('aside', { class: 'panneau-chapitre', 'aria-labelledby': 'titre-mon-chapitre' },
     h('h2', { id: 'titre-mon-chapitre' }, 'Mon chapitre'),
     h('div', { class: 'resume-chapitre' },
@@ -166,24 +157,28 @@ export function vueChapitre(contenu, base) {
       h('div', {},
         h('p', {}, h('b', { class: 'jaune' }, `${etat.etoiles} ★`), ` sur ${etat.etoilesMax}`,
           h('span', { class: 'visuellement-cache' }, ' étoiles')),
-        h('p', {}, texteMinutes(etat)),
-        h('p', { class: 'discret' }, passage ? `Dernier passage : ${passeEnClair(passage)}` : 'Pas encore commencé'))),
+        h('p', {}, texteMinutes(etat)))),
     courant ? h('a', { class: 'btn jaune gros', href: lien(courant) },
-      courant.type === 'bilan' ? 'Voir mon bilan'
-        : `${etat.couloirs[iCourant].remplissage > 0 ? 'Reprendre' : 'Commencer'} : couloir ${numeros[iCourant]}`) : null,
+      courant.type === 'bilan' ? 'Voir mon bilan' : etat.couloirs[iCourant].remplissage > 0 ? 'Continuer' : 'C\'est parti !') : null,
     cartes ? h('p', { class: 'cartes-a-revoir' }, cartes) : null);
 
   return h('div', { class: `page-chapitre ${classeMatiere(d.matiere)}` },
-    h('header', { class: 'band hero piste' },
+    h('header', { class: 'band hero tete-chapitre' },
       h('div', { class: 'wrap' },
-        h('p', { class: 'fil' }, h('a', { href: '#/' }, 'Hop'), ` · ${d.matiere} · ${d.niveau === '6e' ? '6ème' : d.niveau}`),
-        h('h1', {}, titreCourt(d.titre)),
-        pastillesChapitre(etat),
-        barreAvancement(etat))),
+        h('div', { class: 'ligne-titre' },
+          h('a', { class: 'retour-rond', href: '#/', 'aria-label': 'Retour aux chapitres' }, icone('retour')),
+          h('h1', {}, h('span', { class: 'visuellement-cache' }, `${d.matiere} : `), titreCourt(d.titre)),
+          h('span', { class: 'picto-tete' }, pictoMatiere(d.matiere, { taille: 52 }))),
+        h('div', { class: 'ligne-avancement' },
+          barreAvancement(etat),
+          h('span', { class: 'etoiles-gagnees' }, String(etat.etoiles), etoile({ taille: 16 }),
+            h('span', { class: 'visuellement-cache' }, ` étoiles sur ${etat.etoilesMax}`))))),
     h('div', { class: 'corps-chapitre' },
-      h('nav', { class: 'track', 'aria-label': 'Couloirs d\'exercices' },
-        h('span', { class: 'depart', 'aria-hidden': 'true' }, 'DÉPART'),
-        d.couloirs.map((c, i) => (c.type === 'bilan' ? arrivee(c, i) : couloir(c, i)))),
+      h('nav', { class: 'mare', 'aria-label': 'Étapes du chapitre' },
+        h('div', { class: 'parcours' },
+          chemin(d.couloirs.length, iCourant < 0 ? 0 : iCourant),
+          h('ol', {}, d.couloirs.map(etape)),
+          grenouille)),
       panneau));
 }
 
@@ -193,14 +188,14 @@ export function vueChapitre(contenu, base) {
  * gris : à venir ; la séance compte 5 réponses) et compteur « ×N » dès 2 bonnes
  * réponses d'affilée.
  */
-function barreCouloir(ctx, co, retourVers, titreChapitre) {
+function barreCouloir(ctx, co, retourVers, titreChapitre, bAide) {
   const quitter = h('button', {
-    type: 'button', class: 'quitter', 'aria-label': 'Quitter le couloir', title: `Retour à « ${titreChapitre} »`,
+    type: 'button', class: 'quitter', 'aria-label': 'Quitter l\'étape', title: `Retour à « ${titreChapitre} »`,
     onclick: () => { location.hash = retourVers; },
   }, icone('croix'));
   if (co.type === 'bilan') return h('div', { class: 'barre-couloir' }, quitter);
   const cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
-  const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement du couloir',
+  const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement de l\'étape',
     'aria-valuemin': 0, 'aria-valuemax': REPONSES_POUR_TERMINER }, cases);
   const serie = h('span', { class: 'serie-couloir', hidden: true });
   const maj = (s) => {
@@ -227,7 +222,19 @@ function barreCouloir(ctx, co, retourVers, titreChapitre) {
   };
   maj(ctx.seance);
   ctx.surReponse = maj;
-  return h('div', { class: 'barre-couloir' }, quitter, segments, serie);
+  return h('div', { class: 'barre-couloir' }, quitter, segments, serie, bAide);
+}
+
+/**
+ * Accessoires de la grenouille gagnés pendant la séance : étoiles de tous les
+ * chapitres maintenant, comparées à ce qu'elles étaient avant (record du couloir).
+ * Seulement pour un élève connecté (pas en démo ni en aperçu admin).
+ */
+function cadeauxGagnes(contenuId, co, ctx, base) {
+  if (!base.startsWith('#/chapitre/')) return [];
+  const total = contenusCopies().reduce((n, c) => n + etatChapitre(c.donnees.couloirs, new ProgressionLocale(c.id)).etoiles, 0);
+  const gain = etoilesCouloir(co, ctx.progression.couloir(co.id)) - (ctx.seance.record?.etoiles ?? 0);
+  return gagnes(total - gain, total);
 }
 
 /** Vue Couloir. */
@@ -237,7 +244,6 @@ export function vueCouloir(contenu, couloirId, base) {
   if (index < 0) return vueChapitre(contenu, base);
   const co = d.couloirs[index];
   const suivant = d.couloirs[index + 1];
-  const numero = d.couloirs.slice(0, index + 1).filter((c) => c.type !== 'bilan').length;
   const ctx = creerContexte(d, contenu.id, co);
   // Couloir déjà terminé : on le rejoue de zéro pour battre son record.
   const ligneRecord = h('p', { class: 'ligne-record' });
@@ -245,23 +251,34 @@ export function vueCouloir(contenu, couloirId, base) {
     const r = ctx.seance.record;
     ligneRecord.hidden = !r?.termine;
     if (!r?.termine) return;
-    ligneRecord.replaceChildren('Ton record : ', rangeeEtoiles(r.etoiles),
-      r.score >= 100 ? ' · 100\u00a0%, sans faute !' : ' · Vise 100\u00a0% !');
+    ligneRecord.replaceChildren('Record ', rangeeEtoiles(r.etoiles));
   };
   majRecord();
 
+  // Aide : méthode et consigne. Ouverte à la première visite, puis derrière « ? ».
+  const aide = co.type === 'bilan' ? null : h('div', { class: 'aide-couloir', id: 'aide-couloir' },
+    mascotte({ humeur: 'pense', taille: 64 }),
+    h('div', {},
+      h('strong', {}, co.methode ?? METHODES[co.type]),
+      co.consigne ? h('p', {}, riche(co.consigne)) : null));
+  const bAide = aide ? h('button', { type: 'button', class: 'bouton-aide', 'aria-label': 'Aide', 'aria-controls': 'aide-couloir',
+    onclick: () => montrerAide(aide.hidden) }, '?') : null;
+  function montrerAide(oui) {
+    aide.hidden = !oui;
+    bAide.setAttribute('aria-expanded', String(oui));
+  }
+  if (aide) montrerAide(Boolean(co.consigne) && !ctx.progression.couloir(co.id));
+
   const section = h('section', { class: `band couloir type-${co.type}` },
     h('div', { class: 'wrap' },
-      barreCouloir(ctx, co, base, d.titre),
-      h('h2', {}, co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`),
-      ligneRecord,
-      h('span', { class: 'meth' }, co.methode ?? METHODES[co.type]),
-      co.consigne ? h('p', {}, riche(co.consigne)) : null,
+      barreCouloir(ctx, co, base, d.titre, bAide),
+      h('div', { class: 'titre-couloir' },
+        h('span', { class: 'icone-titre' }, co.type === 'bilan' ? icone('drapeau') : iconeCouloir(co, { taille: 24 })),
+        h('h2', {}, co.type === 'bilan' ? 'Bilan' : titreDe(co)),
+        ligneRecord),
+      aide,
       MONTEURS[co.type](co, ctx),
-      h('nav', { class: 'row suite-couloirs', 'aria-label': 'Navigation entre couloirs' },
-        h('a', { class: 'btn', href: base }, 'Tous les couloirs'),
-        suivant ? h('a', { class: 'btn p', href: `${base}/${encodeURIComponent(suivant.id)}` }, `${titreDe(suivant)} →`) : null,
-      ),
+      co.type === 'bilan' ? h('div', { class: 'row suite-couloirs' }, h('a', { class: 'btn p', href: base }, 'Retour à la mare')) : null,
     ),
   );
 
@@ -271,11 +288,11 @@ export function vueCouloir(contenu, couloirId, base) {
     .filter((k) => k.si_erreur).map((k) => [k.si_erreur, k.texte]));
   // Bandeau pendant « Revoir mon erreur » : la question affichée est une reprise.
   const bandeauReprise = h('p', { class: 'bandeau-reprise', role: 'status', hidden: true });
-  section.querySelector('.meth')?.after(bandeauReprise);
+  aide?.after(bandeauReprise);
   ctx.surQuestion = (enReprise, nombre) => {
     bandeauReprise.hidden = !enReprise;
     if (enReprise) {
-      bandeauReprise.textContent = `Tu revois une erreur de ta séance${nombre > 1 ? ` (encore ${nombre - 1} après celle-ci)` : ''}. Elle ne change pas ton score.`;
+      bandeauReprise.textContent = `On revoit ton erreur${nombre > 1 ? ` (encore ${nombre - 1})` : ''}`;
     }
   };
   // Sortir de l'écran de fin : croix, Échap, retour du navigateur, liens (js/couloirs/sortie-fin.js).
@@ -286,7 +303,8 @@ export function vueCouloir(contenu, couloirId, base) {
     const couloirEnCours = [...section.childNodes];
     sortie.ouvrir();
     const ecran = ecranFin({
-      titre: co.type === 'bilan' ? titreDe(co) : `${numero}. ${titreDe(co)}`,
+      titre: titreDe(co),
+      cadeaux: cadeauxGagnes(contenu.id, co, ctx, base),
       resume: resumeSeance(co, ctx.seance, conseils),
       jours: serieJours(joursActifs()),
       suivant: suivant ? { href: `${base}/${encodeURIComponent(suivant.id)}`, titre: titreDe(suivant) } : null,

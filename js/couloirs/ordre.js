@@ -58,7 +58,7 @@ export function monterOrdre(co, ctx) {
       bouton.classList.remove('shake');
       void bouton.offsetWidth;
       bouton.classList.add('shake');
-      if (co.aides) retour(fb, false, 'Pas encore. ', riche(co.aides[attendu]));
+      if (co.aides) retour(fb, false, riche(co.aides[attendu]));
       return;
     }
     liste.append(h('li', {}, co.noms_etapes ? h('em', {}, co.noms_etapes[i]) : null, seq.etapes[i]));
@@ -70,7 +70,7 @@ export function monterOrdre(co, ctx) {
     const ok = erreurs === 0;
     ctx.noter(ok, co.explication_erreur, seq);
     retour(fb, ok, ok
-      ? `Parfait, sans erreur !${co.remarque_reussite ? ` ${co.remarque_reussite}` : ''}`
+      ? `Sans erreur.${co.remarque_reussite ? ` ${co.remarque_reussite}` : ''}`
       : `Terminé avec ${erreurs} erreur${erreurs > 1 ? 's' : ''}. ${co.explication_erreur ?? ''}`);
     if (co.suite) remplacer(suite, exercice(preparerExercice(co.suite), ctx, { essais: 1, indices: false, aRevoir: false }));
     if (sequences.length > 1) {

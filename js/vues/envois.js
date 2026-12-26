@@ -17,6 +17,7 @@ import { cadre } from './cadre.js';
 import { chargerContenu } from '../contenu/charger.js';
 import { classeMatiere } from '../util/matiere.js';
 import { icone } from '../util/icones.js';
+import { mascotte } from '../util/mascotte.js';
 import { etatEnvoi, avancementFrise, quandEnvoye, resumeContenu } from '../envois/etapes.js';
 
 export const MATIERES = [
@@ -181,7 +182,7 @@ function frise(etapes) {
 
 /**
  * Carte d'un envoi (aussi utilisée dans le bilan vu par le parent).
- *   resume : « 16 couloirs et 30 cartes » du chapitre publié, s'il est connu
+ *   resume : « 16 étapes et 30 cartes » du chapitre publié, s'il est connu
  */
 export function carteEnvoi(e, { lienChapitre = true, resume = null } = {}) {
   const etat = etatEnvoi(e.statut);
@@ -208,11 +209,11 @@ export function carteEnvoi(e, { lienChapitre = true, resume = null } = {}) {
 const carteEnvoyer = () => h('a', { class: 'carte-envoyer', href: '#/envoyer' },
   h('span', { class: 'tete' },
     h('span', { class: 'pastille', 'aria-hidden': 'true' }, icone('photo', { taille: 30 })),
-    h('span', {}, h('strong', {}, 'Envoyer un cours'), h('span', {}, 'Prends ta fiche en photo, page par page'))),
+    h('span', {}, h('strong', {}, 'Envoyer un cours'), h('span', {}, 'Une photo par page'))),
   h('ol', { class: 'trois-etapes' },
-    ['Je photographie', 'Hop prépare', 'Je révise'].map((t, i) => h('li', {}, h('b', {}, String(i + 1)), t))));
+    [['photo', 'Je photographie'], ['etincelles', 'Hop prépare'], ['livre', 'Je révise']].map(([ic, t]) => h('li', {}, icone(ic), t))));
 
-/** « 16 couloirs et 30 cartes » d'un chapitre publié (copie locale ou base), sinon null. */
+/** « 16 étapes et 30 cartes » d'un chapitre publié (copie locale ou base), sinon null. */
 async function resumeChapitre(id) {
   try { return resumeContenu((await chargerContenu(id)).donnees); } catch { return null; }
 }
@@ -242,9 +243,8 @@ export async function vueMesEnvois(profil) {
 
   // En-tête et liste dans le même conteneur centré.
   return cadre(profil, '#/envois',
-    h('header', { class: 'band hero entete-cours' }, h('div', { class: 'wrap etroit' },
-      h('h1', {}, 'Mes cours'),
-      h('p', {}, 'Ta fiche de cours devient des cartes et des exercices.'))),
+    h('header', { class: 'band hero entete-cours eau' }, h('div', { class: 'wrap etroit' },
+      h('div', { class: 'titre-mascotte' }, h('h1', {}, 'Mes cours'), mascotte({ taille: 84 })))),
     h('div', { class: 'band corps-cours' }, h('div', { class: 'wrap etroit' },
       bandeau, carteEnvoyer(), h('h2', {}, 'Mes envois'), liste)),
   );
