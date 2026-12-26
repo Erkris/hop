@@ -60,6 +60,7 @@ export function creerContexte(contenu, contenuId, couloir) {
     ctx.finEnAttente = true;
     ctx.surFin?.();
   };
+  let repriseNotee = false;
   const ctx = {
     contenu,
     contenuId,
@@ -78,11 +79,16 @@ export function creerContexte(contenu, contenuId, couloir) {
     // Chaque couloir passe à noter() l'élément raté (question, verbe, exercice…) et
     // tire sa question suivante avec prendre(). Après l'écran de fin, lancerReprise()
     // remet les éléments ratés en tête : ils sont reposés tels quels, sans compter
-    // dans le score de la séance ni dans le meilleur score du couloir.
+    // dans le score de la séance ni dans le meilleur score du couloir. Une fois tous
+    // corrigés, un écran « Erreurs corrigées ! » termine la reprise.
     /** Éléments ratés à reposer, dans l'ordre. */
     reprise: [],
     /** La question affichée est-elle une reprise d'erreur ? */
     questionReprise: false,
+    /** Avancement de la reprise : { total, corrigees } (total à 0 : pas de reprise). */
+    revision: { total: 0, corrigees: 0 },
+    /** L'écran de fin en attente est-il celui de la reprise ? */
+    finReprise: false,
     /** Appelée à chaque nouvelle question : enReprise (bandeau « Tu revois… »). */
     surQuestion: null,
     /** Passe à la question suivante ; chaque couloir la fournit. */
@@ -90,7 +96,8 @@ export function creerContexte(contenu, contenuId, couloir) {
     /** Prochain élément : un élément raté à revoir d'abord, sinon tirer(). */
     prendre(tirer) {
       ctx.questionReprise = ctx.reprise.length > 0;
-      ctx.surQuestion?.(ctx.questionReprise, ctx.reprise.length);
+      ctx.surQuestion?.(ctx.questionReprise);
+      repriseNotee = false;
       return ctx.questionReprise ? ctx.reprise.shift() : tirer();
     },
     /** « M'entraîner encore » : nouvelle séance dans ce couloir, comme en le rouvrant. */
@@ -98,12 +105,15 @@ export function creerContexte(contenu, contenuId, couloir) {
       Object.assign(stats, demarrer());
       ctx.finEnAttente = false;
       ctx.reprise = [];
+      ctx.revision = { total: 0, corrigees: 0 };
       ctx.surReponse?.(stats);
     },
     /** Met les éléments ratés de la séance en tête ; renvoie leur nombre. */
     lancerReprise() {
       ctx.reprise = [...new Set(stats.ratees)];
       stats.ratees = [];
+      ctx.revision = { total: ctx.reprise.length, corrigees: 0 };
+      if (ctx.reprise.length) ctx.surReponse?.(stats);
       return ctx.reprise.length;
     },
 
@@ -111,13 +121,25 @@ export function creerContexte(contenu, contenuId, couloir) {
      * Enregistre une réponse juste ou fausse.
      *   rappel : explication à retenir si la réponse est fausse (écran de fin).
      *   element : ce qui a été raté (question, verbe…), pour « Revoir mon erreur ».
+     *   trouve : bonne réponse donnée, même avec un indice ou au 2e essai (défaut : ok).
      */
-    noter(ok, rappel, element) {
+    noter(ok, rappel, element, { trouve = ok } = {}) {
       avantReponse();
       if (ctx.questionReprise) {
         // Reprise d'une erreur : compte pour l'entraînement, pas pour le score.
         progression.noter(couloir.id, { ok });
+        // Une seule réponse compte par élément (la remise en ordre pose une question de plus).
+        if (repriseNotee) return;
+        repriseNotee = true;
+        // Corrigée : elle est faite. Encore ratée : elle repasse à la fin.
+        if (trouve || element === undefined) ctx.revision.corrigees++;
+        else ctx.reprise.push(element);
         ctx.surReponse?.(stats);
+        if (!ctx.reprise.length) {
+          ctx.finReprise = true;
+          ctx.finEnAttente = true;
+          ctx.surFin?.();
+        }
         return;
       }
       if (!ok && element !== undefined) stats.ratees.push(element);

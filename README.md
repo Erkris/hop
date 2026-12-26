@@ -1,6 +1,6 @@
 # Hop
 
-Application web de révision pour les élèves de 6ème : https://hop.rubs.ovh
+Application web de révision pour les élèves : https://hop.rubs.ovh
 
 - Cahier des charges : [docs/cahier-des-charges.md](docs/cahier-des-charges.md)
 - Page modèle (style et couloirs) : [docs/modele-vitesse.html](docs/modele-vitesse.html)
@@ -99,9 +99,17 @@ seulement les photos du cours, la matière, le titre du chapitre et les consigne
 
 Modèles d'e-mails en français : `supabase/templates` (installés en production par l'API de gestion).
 
-Régénérer les icônes : `node outils/generer-icones.mjs`.
+Régénérer les icônes : `npm install --no-save --no-package-lock @resvg/resvg-js` puis `node outils/generer-icones.mjs`.
 
 À chaque déploiement qui modifie des fichiers du site, augmenter `VERSION` dans `sw.js`.
+
+## Classement de la classe
+
+Écran `#/classe` (élève) : podium et classement, cette semaine (étoiles gagnées depuis lundi) ou au total.
+
+- **Fermé par défaut** : l'admin l'ouvre dans la page d'une classe, après avoir prévenu les familles (message à copier).
+- **Refus** : le parent décoche « Montrer dans le classement de la classe » (table `refus_classement`). L'enfant n'apparaît plus et ne voit plus les autres.
+- Tout est calculé par la base (`classement_classe()`), qui ne donne que pseudo, grenouille, étoiles et trophées. Les étoiles sont datées par un déclencheur (`etoiles_gagnees`) ; la règle est la même que `js/progression/etoiles.js`, les trophées que `js/progression/trophees.js` : modifier les deux ensemble.
 
 ## Espace admin
 

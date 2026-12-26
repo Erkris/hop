@@ -118,7 +118,7 @@ export function exercice(ex, ctx, { essais = 2, indices = true, texteSuivant, su
       marquerJuste(champ);
       retour(fb, true, `${fmt(ex.reponse)}${unite}.`, conseil);
       correction();
-      ctx.noter(sansAide, undefined, element);
+      ctx.noter(sansAide, undefined, element, { trouve: true });
       return terminer();
     }
     const diag = diagnostiquer(ex, x);

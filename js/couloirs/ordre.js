@@ -32,7 +32,9 @@ export function monterOrdre(co, ctx) {
 
   /** nouvelle = true : passe à une autre séquence (sans répétition avant d'avoir tout vu). */
   function demarrer(nouvelle) {
-    if (nouvelle || !seq) {
+    // Erreur en cours de correction, encore ratée : « Recommencer » la repose.
+    const finie = seq && attendu === seq.etapes.length;
+    if (nouvelle || !seq || (finie && ctx.reprise.length)) {
       seq = ctx.prendre(() => {
         if (!file.length) file = melanger(sequences);
         return file.shift();
@@ -72,7 +74,7 @@ export function monterOrdre(co, ctx) {
     retour(fb, ok, ok
       ? `Sans erreur.${co.remarque_reussite ? ` ${co.remarque_reussite}` : ''}`
       : `Terminé avec ${erreurs} erreur${erreurs > 1 ? 's' : ''}. ${co.explication_erreur ?? ''}`);
-    if (co.suite) remplacer(suite, exercice(preparerExercice(co.suite), ctx, { essais: 1, indices: false, aRevoir: false }));
+    if (co.suite && !ctx.questionReprise) remplacer(suite, exercice(preparerExercice(co.suite), ctx, { essais: 1, indices: false, aRevoir: false }));
     if (sequences.length > 1) {
       bAutre.hidden = false;
       bAutre.focus();

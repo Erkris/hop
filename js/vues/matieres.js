@@ -11,6 +11,8 @@ import { serieJours, semaine } from '../progression/serie.js';
 import { etatChapitre } from '../progression/etoiles.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
+import { lienClasse } from './classe.js';
+import { synchroniserTenue } from '../progression/tenue-sync.js';
 import { classeMatiere, titreCourt } from '../util/matiere.js';
 import { flamme, etoile } from '../util/icones.js';
 import { mascotte, nenuphar } from '../util/mascotte.js';
@@ -111,11 +113,15 @@ export async function vueMatieres(profil) {
     });
   }
 
+  // Grenouille changée sur un autre appareil : l'écran se redessine (js/app.js).
+  synchroniserTenue(profil).then((change) => { if (change) window.dispatchEvent(new CustomEvent('hop:recu')); }).catch(() => {});
+
   return cadre(profil, '#/matieres',
     bandeauSerie(profil),
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
       rappelInstallation(),
       liste.length ? carteARevoir(resumes) : null,
+      lienClasse(profil),
       h('h2', { class: 'visuellement-cache' }, 'Mes chapitres'),
       liste.length ? h('ul', { class: 'tuiles-chapitres' }, resumes.map(tuileChapitre)) : h('p', { class: 'card' },
         navigator.onLine ? 'Aucun chapitre n\'est encore publié. Reviens bientôt !' : 'Connecte-toi à internet une première fois pour télécharger les chapitres.'))),

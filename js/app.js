@@ -22,6 +22,7 @@ import { vueChapitre, vueCouloir } from './vues/chapitre.js';
 import { vueMatieres } from './vues/matieres.js';
 import { vueMonBilan } from './vues/mon-bilan.js';
 import { vueMoi } from './vues/moi.js';
+import { vueClasse } from './vues/classe.js';
 import { cadre } from './vues/cadre.js';
 import { vueParent, vueBilanEnfant } from './vues/parent.js';
 import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
@@ -51,6 +52,7 @@ const ROUTES = [
   ['/chapitre/:id', async ({ id }, profil) => cadre(profil, '#/matieres', vueChapitre(await chargerContenu(id), `#/chapitre/${id}`)), ELEVE],
   ['/chapitre/:id/:couloir', async ({ id, couloir }, profil) => cadre(profil, '#/matieres', vueCouloir(await chargerContenu(id), couloir, `#/chapitre/${id}`)), ELEVE],
   ['/bilan', (_, profil) => vueMonBilan(profil), ELEVE],
+  ['/classe', (_, profil) => vueClasse(profil), ELEVE],
   ['/envois', (_, profil) => vueMesEnvois(profil), ELEVE],
   ['/envoyer', (_, profil, query) => vueEnvoyer(profil, query), ELEVE],
   ['/moi', (_, profil) => vueMoi(profil), TOUS],

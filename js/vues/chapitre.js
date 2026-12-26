@@ -209,6 +209,11 @@ function barrePaquet(ctx) {
     }
     avant = faites;
   };
+  // « Revoir mes erreurs » : le paquet est celui des cartes ratées.
+  ctx.surReponse = () => {
+    const { total, corrigees } = ctx.revision;
+    if (total) ctx.surPaquet(total - corrigees, total);
+  };
   return bloc;
 }
 
@@ -225,11 +230,26 @@ function barreCouloir(ctx, co, retourVers, titreChapitre, bAide) {
   }, icone('croix'));
   if (co.type === 'bilan') return h('div', { class: 'barre-couloir' }, quitter);
   if (co.type === 'cartes') return h('div', { class: 'barre-couloir' }, quitter, barrePaquet(ctx), bAide);
-  const cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
+  let cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
   const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement de l\'étape',
     'aria-valuemin': 0, 'aria-valuemax': REPONSES_POUR_TERMINER }, cases);
   const serie = h('span', { class: 'serie-couloir', hidden: true });
   const maj = (s) => {
+    // « Revoir mes erreurs » : un segment par erreur, vert une fois corrigée.
+    const { total, corrigees } = ctx.revision;
+    const longueur = total || REPONSES_POUR_TERMINER;
+    if (cases.length !== longueur) {
+      cases = Array.from({ length: longueur }, () => h('span', {}));
+      segments.replaceChildren(...cases);
+      segments.setAttribute('aria-valuemax', String(longueur));
+    }
+    if (total) {
+      cases.forEach((c, i) => { c.className = i < corrigees ? 'juste' : i === corrigees ? 'en-cours' : ''; });
+      segments.setAttribute('aria-valuenow', String(corrigees));
+      segments.setAttribute('aria-valuetext', `${corrigees} erreur${corrigees > 1 ? 's' : ''} corrigée${corrigees > 1 ? 's' : ''} sur ${total}`);
+      serie.hidden = true;
+      return;
+    }
     const n = Math.min(s.tentatives, REPONSES_POUR_TERMINER);
     const reponses = s.reponses ?? [];
     cases.forEach((c, i) => { c.className = i < n ? (reponses[i] === false ? 'faux' : 'juste') : i === n ? 'en-cours' : ''; });
@@ -320,22 +340,25 @@ export function vueCouloir(contenu, couloirId, base) {
   // Bandeau pendant « Revoir mon erreur » : la question affichée est une reprise.
   const bandeauReprise = h('p', { class: 'bandeau-reprise', role: 'status', hidden: true });
   aide?.after(bandeauReprise);
-  ctx.surQuestion = (enReprise, nombre) => {
+  ctx.surQuestion = (enReprise) => {
     bandeauReprise.hidden = !enReprise;
     if (enReprise) {
-      bandeauReprise.textContent = `On revoit ton erreur${nombre > 1 ? ` (encore ${nombre - 1})` : ''}`;
+      bandeauReprise.textContent = ctx.revision.total > 1 ? 'On corrige tes erreurs' : 'On corrige ton erreur';
     }
   };
   // Sortir de l'écran de fin : croix, Échap, retour du navigateur, liens (js/couloirs/sortie-fin.js).
   const sortie = sortieEcranFin(base);
   const montrerFin = () => {
+    const reprise = ctx.finReprise ? ctx.revision.total : 0;
     ctx.finEnAttente = false;
+    ctx.finReprise = false;
     ctx.seance.finVue = true;
     const couloirEnCours = [...section.childNodes];
     sortie.ouvrir();
     const ecran = ecranFin({
       titre: titreDe(co),
-      cadeaux: cadeauxGagnes(contenu.id, co, ctx, base),
+      reprise,
+      cadeaux: reprise ? [] : cadeauxGagnes(contenu.id, co, ctx, base),
       resume: resumeSeance(co, ctx.seance, conseils),
       jours: serieJours(joursActifs()),
       suivant: suivant ? { href: `${base}/${encodeURIComponent(suivant.id)}`, titre: titreDe(suivant) } : null,

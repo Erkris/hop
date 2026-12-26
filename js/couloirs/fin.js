@@ -35,16 +35,17 @@ function confettis() {
  *   retourChapitre : adresse du chapitre · revoir : fonction (revenir au couloir)
  *   aRevoir : nombre d'éléments ratés que « Revoir mon erreur » va reposer
  *   cadeaux : accessoires débloqués pendant la séance (js/progression/tenue.js)
+ *   reprise : nombre d'erreurs corrigées, à la fin de « Revoir mes erreurs » (écran allégé)
  *   fermer : croix en haut à gauche (retour à la piste du chapitre)
  */
-export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir, fermer, aRevoir = 0, cadeaux = [] }) {
+export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir, fermer, aRevoir = 0, cadeaux = [], reprise = 0 }) {
   const r = resume;
-  const titreFin = h('h2', { tabindex: '-1' }, r.sansFaute ? 'Sans faute !' : 'Étape réussie !');
+  const titreFin = h('h2', { tabindex: '-1' }, reprise ? (reprise > 1 ? 'Erreurs corrigées !' : 'Erreur corrigée !') : r.sansFaute ? 'Sans faute !' : 'Étape réussie !');
   const el = h('div', { class: 'ecran-fin' },
     confettis(),
     fermer ? h('button', { type: 'button', class: 'fermer-fin', 'aria-label': 'Fermer et revenir à la mare', onclick: fermer }, icone('croix')) : null,
-    mascotte({ humeur: r.etoiles || r.sansFaute ? 'joie' : 'content', taille: 132, classe: 'fete' }),
-    h('div', { class: 'fin-etoiles', role: 'img', 'aria-label': `${r.etoiles} étoile${r.etoiles > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
+    mascotte({ humeur: reprise || r.etoiles || r.sansFaute ? 'joie' : 'content', taille: 132, classe: 'fete' }),
+    reprise ? null : h('div', { class: 'fin-etoiles', role: 'img', 'aria-label': `${r.etoiles} étoile${r.etoiles > 1 ? 's' : ''} sur ${ETOILES_MAX}` },
       Array.from({ length: ETOILES_MAX }, (_, i) => {
         const e = etoile({ pleine: i < r.etoiles, taille: i === 1 ? 76 : 56 });
         e.style.setProperty('--i', i);
@@ -53,20 +54,20 @@ export function ecranFin({ titre, resume, jours, suivant, retourChapitre, revoir
       })),
     titreFin,
     h('p', { class: 'fin-couloir-nom' }, titre),
-    r.nouveauRecord
+    !reprise && r.nouveauRecord
       ? h('p', { class: 'nouveau-record', role: 'status' }, 'Nouveau record !',
         r.etoilesGagnees.length ? h('span', { class: 'visuellement-cache' },
           ` Tu gagnes ${r.etoilesGagnees.length} étoile${r.etoilesGagnees.length > 1 ? 's' : ''}.`) : null)
       : null,
     // Chiffre au-dessus de son libellé (ordre visuel inversé en CSS ; dt reste avant dd).
-    h('dl', { class: 'fin-chiffres' },
+    reprise ? null : h('dl', { class: 'fin-chiffres' },
       h('div', {}, h('dt', {}, 'justes'), h('dd', {}, `${r.bonnes}/${r.total}`)),
       h('div', {}, h('dt', {}, 'à la suite'), h('dd', {}, eclair({ taille: 20 }), String(r.meilleureSerie))),
       h('div', { class: 'jours' }, h('dt', {}, `jour${jours > 1 ? 's' : ''}`), h('dd', {}, flamme(), String(jours)))),
     cadeaux.map((c) => h('a', { class: 'cadeau', href: '#/moi', role: 'status' },
       h('span', { class: 'dessin' }, dessinAccessoire(c.id)),
       h('span', {}, h('strong', {}, `${c.nom} gagné${FEMININS.includes(c.id) ? 'e' : ''}${c.nom.endsWith('s') ? 's' : ''} !`), h('small', {}, 'Habille ta grenouille')))),
-    r.aRetenir?.texte ? h('section', { class: 'a-retenir', 'aria-labelledby': 'titre-a-retenir' },
+    !reprise && r.aRetenir?.texte ? h('section', { class: 'a-retenir', 'aria-labelledby': 'titre-a-retenir' },
       h('h3', { id: 'titre-a-retenir' }, 'À retenir'),
       h('p', {}, riche(r.aRetenir.texte))) : null,
     h('div', { class: 'fin-actions' },

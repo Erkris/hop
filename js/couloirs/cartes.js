@@ -135,6 +135,7 @@ export function monterCartes(co, ctx) {
       ctx.progression.enregistrerCarte(cur.id, etats[cur.id]);
     }
     ctx.noter(true);
+    if (ctx.finReprise) return; // dernière erreur corrigée : écran de fin
     suivante();
   });
 
@@ -143,8 +144,8 @@ export function monterCartes(co, ctx) {
       etats[cur.id] = repondre(etats[cur.id], false);
       ctx.progression.enregistrerCarte(cur.id, etats[cur.id]);
     }
-    // La carte revient vite : deux cartes plus loin.
-    file.splice(Math.min(2, file.length), 0, cur);
+    // La carte revient vite : deux cartes plus loin (en reprise, ctx.noter la repose).
+    if (!ctx.questionReprise) file.splice(Math.min(2, file.length), 0, cur);
     ctx.noter(false, `${cur.recto} → ${cur.verso}`, cur);
     suivante();
   });
