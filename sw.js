@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v40';
+const VERSION = 'hop-v41';
 
 const COQUILLE = [
   './',
@@ -97,6 +97,7 @@ const COQUILLE = [
   './js/vues/mon-bilan.js',
   './js/vues/parent.js',
   './js/vues/presentation.js',
+  './js/vues/verification.js',
   './video/presentation.jpg',
   './contenus/6e/physique-chimie/vitesse.json',
 ];

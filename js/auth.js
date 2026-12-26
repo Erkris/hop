@@ -129,6 +129,8 @@ export async function choisirMotDePasse(motDePasse) {
   const client = await sb();
   const { data, error } = await client.auth.updateUser({ password: motDePasse });
   if (error) {
+    // Admin avec double vérification : Supabase demande le code avant de changer le mot de passe.
+    if (error.code === 'insufficient_aal') throw Object.assign(new Error('Entrez d\'abord le code de votre téléphone.'), { codeDemande: true });
     if (error.code === 'same_password') throw new Error('Choisissez un mot de passe différent de l\'ancien.');
     if (error.code === 'weak_password') throw new Error('Ce mot de passe est trop simple.');
     throw new Error('Le mot de passe n\'a pas pu être enregistré. Réessayez.');
@@ -144,6 +146,74 @@ export async function demanderNouveauMotDePasse(email) {
   const { error } = await client.auth.resetPasswordForEmail(e);
   // Même message que l'adresse existe ou non : on ne révèle pas qui est inscrit.
   if (error && error.status === 429) throw new Error('Trop de demandes. Attendez quelques minutes.');
+}
+
+// --- Double vérification (administrateur) ------------------------------------------
+
+/** Message lisible pour une erreur du code à usage unique. */
+function erreurCode(error) {
+  if (error.code === 'mfa_verification_failed' || /invalid totp|invalid code/i.test(error.message)) return new Error('Ce code ne marche pas. Attendez le suivant et réessayez.');
+  if (error.code === 'mfa_totp_enroll_not_enabled' || error.code === 'mfa_totp_verify_not_enabled') return new Error('La double vérification est désactivée dans Supabase (Authentication, Multi-Factor).');
+  if (error.code === 'insufficient_aal') return new Error('Reconnectez-vous avec le code de votre téléphone, puis réessayez.');
+  if (error.status === 429) return new Error('Trop d\'essais. Attendez quelques minutes.');
+  return new Error('Ça n\'a pas marché. Vérifiez votre connexion et réessayez.');
+}
+
+/** Facteurs « code à usage unique » du compte : { confirmes, enAttente }. */
+async function facteurs(client) {
+  const { data, error } = await client.auth.mfa.listFactors();
+  if (error) throw erreurCode(error);
+  const totp = data.all.filter((f) => f.factor_type === 'totp');
+  return { confirmes: totp.filter((f) => f.status === 'verified'), enAttente: totp.filter((f) => f.status !== 'verified') };
+}
+
+/** Mot de passe donné, mais code pas encore demandé ? (Hors connexion : non, rien n'est accessible.) */
+export async function verificationRequise() {
+  if (!navigator.onLine) return false;
+  try {
+    const { data } = await (await sb()).auth.mfa.getAuthenticatorAssuranceLevel();
+    return data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2';
+  } catch { return false; }
+}
+
+/** Valide le code après le mot de passe : la session passe au niveau « aal2 ». */
+export async function validerCode(code) {
+  const client = await sb();
+  const [f] = (await facteurs(client)).confirmes;
+  if (!f) throw new Error('La double vérification n\'est pas activée sur ce compte.');
+  const { error } = await client.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+  if (error) throw erreurCode(error);
+}
+
+export async function doubleVerificationActive() {
+  if (!navigator.onLine) throw new Error('Pas de connexion internet.');
+  return (await facteurs(await sb())).confirmes.length > 0;
+}
+
+/** Commence l'activation : { id, uri, secret, qr }. Rien n'est exigé avant la confirmation. */
+export async function preparerDoubleVerification() {
+  const client = await sb();
+  // Activation abandonnée en route : on repart de zéro.
+  for (const f of (await facteurs(client)).enAttente) await client.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Hop', issuer: 'Hop' });
+  if (error) throw erreurCode(error);
+  return { id: data.id, uri: data.totp.uri, secret: data.totp.secret, qr: data.totp.qr_code };
+}
+
+export async function confirmerDoubleVerification(id, code) {
+  const { error } = await (await sb()).auth.mfa.challengeAndVerify({ factorId: id, code });
+  if (error) throw erreurCode(error);
+}
+
+/** Retire la double vérification, seulement avec un code valable. */
+export async function retirerDoubleVerification(code) {
+  await validerCode(code);
+  const client = await sb();
+  for (const f of (await facteurs(client)).confirmes) {
+    const { error } = await client.auth.mfa.unenroll({ factorId: f.id });
+    if (error) throw erreurCode(error);
+  }
+  await client.auth.refreshSession();
 }
 
 /** Écran d'accueil de chaque rôle. */

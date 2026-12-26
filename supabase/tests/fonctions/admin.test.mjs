@@ -153,10 +153,14 @@ test('nettoyer-photos : refuse les appels sans le bon secret', async () => {
   assert.equal((await fonction('nettoyer-photos', jetons.admin)).status, 401, 'un jeton d\'admin ne suffit pas');
 });
 
-test('nettoyage : seulement les envois publiés depuis plus de 30 jours', async () => {
+test('nettoyage : envois publiés depuis plus de 30 jours, et refusés envoyés depuis plus de 30 jours', async () => {
   const vieux = await envoiAvecPhotos(2, 'Vieux');
   const recent = await envoiAvecPhotos(1, 'Récent');
   const nonPublie = await envoiAvecPhotos(1, 'Pas publié');
+  const refuse = await envoiAvecPhotos(1, 'Refusé');
+  await rest(jetons.admin, `envois?id=eq.${refuse.id}`, { method: 'PATCH', body: JSON.stringify({ statut: 'refuse' }) });
+  // Sans le déclencheur, qui garde la date d'envoi d'origine.
+  psql(`set session_replication_role = replica; update public.envois set cree_le = now() - interval '31 days' where id = '${refuse.id}'`);
   await rest(jetons.admin, `envois?id=in.(${vieux.id},${recent.id})`, { method: 'PATCH', body: JSON.stringify({ statut: 'publie' }) });
   psql(`update public.envois set publie_le = now() - interval '31 days' where id = '${vieux.id}'`);
   psql(`update public.envois set cree_le = now() - interval '60 days' where id = '${nonPublie.id}'`);
@@ -167,6 +171,7 @@ test('nettoyage : seulement les envois publiés depuis plus de 30 jours', async 
   assert.ok(bilan.envois >= 1 && bilan.photos >= 2, JSON.stringify(bilan));
 
   for (const c of vieux.photos) assert.equal(await existe(c), false, `${c} supprimée`);
+  assert.equal(await existe(refuse.photos[0]), false, 'refusé depuis longtemps : supprimée');
   assert.equal(await existe(recent.photos[0]), true, 'publié récemment : gardée');
   assert.equal(await existe(nonPublie.photos[0]), true, 'pas publié : gardée');
   const ligne = psql(`select cardinality(photos) || '|' || (photos_supprimees_le is not null) || '|' || statut from public.envois where id = '${vieux.id}'`);

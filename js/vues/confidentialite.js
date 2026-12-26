@@ -55,7 +55,7 @@ export function vueConfidentialite() {
       section('Combien de temps ?',
         liste(
           'Les comptes et la progression sont gardés tant que le compte existe.',
-          'Les photos de cours sont supprimées une fois l\'envoi traité (chapitre publié ou envoi refusé).',
+          'Les photos de cours sont supprimées 30 jours après la publication du chapitre, ou 30 jours après l\'envoi s\'il est refusé.',
           'La suppression d\'un compte efface immédiatement et définitivement sa progression, ses envois et ses photos.',
         )),
 

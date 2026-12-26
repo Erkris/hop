@@ -77,6 +77,17 @@ function repondreErreur(e: unknown) {
 }
 
 /**
+ * Admin qui a activé la double vérification : son mot de passe seul ne suffit
+ * pas (même règle que prive.est_admin dans la base). En cas de doute, on refuse.
+ */
+async function exigerDoubleVerification(admin: SupabaseClient, appelant: string, niveau: unknown) {
+  if (niveau === 'aal2') return;
+  const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: appelant });
+  if (error) throw error;
+  if (data.factors.some((f) => f.status === 'verified')) throw new ErreurHop(403, 'Reconnectez-vous avec le code de votre téléphone.');
+}
+
+/**
  * Déclare un point d'accès réservé à certains rôles.
  * Le corps JSON est passé au traitement ; sa réponse est renvoyée en JSON.
  */
@@ -87,6 +98,7 @@ export function pointDAcces(roles: Role[], traitement: (corps: Record<string, un
       const appelant = ctx.jwtClaims?.sub;
       const role = (ctx.jwtClaims?.app_metadata as { role?: Role } | undefined)?.role;
       if (!appelant || !role || !roles.includes(role)) throw new ErreurHop(403, 'Accès refusé.');
+      if (role === 'admin') await exigerDoubleVerification(ctx.supabaseAdmin, appelant, ctx.jwtClaims?.aal);
       const corps = await lireCorps(req);
       const resultat = await traitement(corps, { appelant, role, supabase: ctx.supabase, admin: ctx.supabaseAdmin, ip: ipDe(req) });
       return Response.json(resultat ?? { ok: true });

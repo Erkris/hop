@@ -775,3 +775,8 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .corrections-attente { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--tar2); }
 .corrections-attente p { margin: 0 0 8px; }
 .verif-ia h2, .ajout-ia h2 { font-size: 22px; margin-top: 0; }
+
+/* --- Double vérification (administrateur) ---------------------------------------- */
+.code-verification { font-size: 26px; font-weight: 700; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; }
+.qr-verification { display: block; margin: 10px auto; padding: 8px; border-radius: 12px; background: #fff; }
+.cle-verification { font-weight: 700; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }

@@ -21,6 +21,7 @@ import { tropheesEleve } from '../progression/trophees.js';
 import { synchroniserTenue, tenueChangee, oublierTenue } from '../progression/tenue-sync.js';
 import { sb } from '../supabase.js';
 import { cadre, texteSync } from './cadre.js';
+import { blocDoubleVerification } from './verification.js';
 import { appeler } from '../fonctions.js';
 import { lireTheme, choisirTheme } from '../util/theme.js';
 
@@ -185,6 +186,7 @@ export async function vueMoi(profil) {
       moi?.blocs,
       blocApparence(eleve ? etat : null),
       profil.role === 'parent' ? blocSuppression(profil) : null,
+      profil.role === 'admin' ? blocDoubleVerification() : null,
       h('div', { class: 'pied-moi' },
         bDeconnexion,
         h('p', { class: 'small' },
