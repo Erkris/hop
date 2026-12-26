@@ -8,7 +8,7 @@
 // =============================================================================
 
 import { h, remplacer } from '../util/dom.js';
-import { accueilDuRole, deconnecter, validerCode, doubleVerificationActive, preparerDoubleVerification, confirmerDoubleVerification, retirerDoubleVerification } from '../auth.js';
+import { accueilDuRole, deconnecter, validerCode, doubleVerificationActive, activationEnCours, preparerDoubleVerification, confirmerDoubleVerification, retirerDoubleVerification } from '../auth.js';
 
 const champCode = () => h('input', {
   id: 'code-verification', inputmode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9 ]*', maxlength: 7, required: true, class: 'code-verification',
@@ -60,14 +60,20 @@ export function blocDoubleVerification() {
   const erreur = (e) => remplacer(zone, h('div', { class: 'fb ko', role: 'alert' }, e.message), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: afficher }, 'Réessayer')));
 
   async function afficher() {
-    try { (await doubleVerificationActive()) ? active() : inactive(); } catch (e) { erreur(e); }
+    try {
+      if (await doubleVerificationActive()) { active(); return; }
+      const commencee = await activationEnCours();
+      if (commencee) activation(commencee); else inactive();
+    } catch (e) { erreur(e); }
   }
+  /** Nouvelle clé : le code déjà ajouté dans l'app, s'il y en a un, ne marche plus. */
+  const commencer = async (e) => {
+    e.currentTarget.disabled = true;
+    try { activation(await preparerDoubleVerification()); } catch (err) { erreur(err); }
+  };
   const inactive = () => remplacer(zone,
     h('p', {}, 'Votre compte voit tout. Avec un code de votre téléphone en plus du mot de passe, un mot de passe volé ne suffit plus.'),
-    h('div', { class: 'row' }, h('button', { class: 'btn p', type: 'button', onclick: async (e) => {
-      e.currentTarget.disabled = true;
-      try { activation(await preparerDoubleVerification()); } catch (err) { erreur(err); }
-    } }, 'Activer')));
+    h('div', { class: 'row' }, h('button', { class: 'btn p', type: 'button', onclick: commencer }, 'Activer')));
 
   function activation({ id, uri, secret, qr }) {
     const { el } = formulaireCode('3. Recopiez le code à 6 chiffres', 'Confirmer', async (code) => { await confirmerDoubleVerification(id, code); active(true); });
@@ -84,7 +90,10 @@ export function blocDoubleVerification() {
           try { await navigator.clipboard.writeText(secret); copie.textContent = 'Clé copiée.'; } catch { copie.textContent = 'Sélectionnez la clé pour la copier.'; }
         } }, 'Copier la clé'), copie)),
       h('p', {}, h('strong', {}, '2. Ajoutez-y Hop, '), 'l\'app affiche alors un code qui change toutes les 30 secondes.'),
-      el);
+      el,
+      h('details', {}, h('summary', {}, 'Le code ne marche pas'),
+        h('p', {}, 'Si Hop apparaît déjà dans votre app de codes, supprimez l\'ancien code, puis recommencez avec une nouvelle clé.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn petit', type: 'button', onclick: commencer }, 'Recommencer'))));
   }
   const active = (nouvelle = false) => {
     const zoneRetrait = h('div', {});

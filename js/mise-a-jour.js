@@ -18,7 +18,7 @@ export function installerServiceWorker() {
   // Toute première visite : la page vient déjà du réseau, rien à recharger.
   const dejaInstallee = Boolean(sw.controller);
   let attendue = false;
-  const recharger = () => { if (attendue && ecranSur(location.hash) && !document.querySelector('video')) { attendue = false; location.reload(); } };
+  const recharger = () => { if (attendue && ecranSur(location.hash) && !document.querySelector('video, .code-verification')) { attendue = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => {
     if (!dejaInstallee) return;
     attendue = true;

@@ -109,6 +109,7 @@ export async function deconnecter() {
     await client.auth.signOut({ scope: 'local' });
   } catch { /* hors connexion : la session locale est quand même oubliée ci-dessous */ }
   localStorage.removeItem('hop-session');
+  noterActivation(null);
   garderProfil(null);
 }
 
@@ -190,6 +191,31 @@ export async function doubleVerificationActive() {
   return (await facteurs(await sb())).confirmes.length > 0;
 }
 
+/*
+ * Activation commencée : gardée le temps d'aller dans l'app de codes et de
+ * revenir (l'iPhone peut recharger la page). Sans cela, une nouvelle clé serait
+ * créée et le code déjà ajouté au téléphone ne marcherait plus.
+ * Dans cet onglet seulement, 30 minutes au plus, effacée une fois confirmée.
+ */
+const CLE_ACTIVATION = 'hop-double-verification';
+const DUREE_ACTIVATION = 30 * 60 * 1000;
+function noterActivation(a) {
+  try {
+    if (a) sessionStorage.setItem(CLE_ACTIVATION, JSON.stringify({ ...a, le: Date.now() }));
+    else sessionStorage.removeItem(CLE_ACTIVATION);
+  } catch { /* stockage indisponible : l'activation ne sera pas reprise */ }
+}
+
+/** Activation commencée dans cet onglet et toujours valable côté serveur, sinon null. */
+export async function activationEnCours() {
+  let a = null;
+  try { a = JSON.parse(sessionStorage.getItem(CLE_ACTIVATION)); } catch { /* illisible */ }
+  if (!a) return null;
+  if (Date.now() - a.le < DUREE_ACTIVATION && (await facteurs(await sb())).enAttente.some((f) => f.id === a.id)) return a;
+  noterActivation(null);
+  return null;
+}
+
 /** Commence l'activation : { id, uri, secret, qr }. Rien n'est exigé avant la confirmation. */
 export async function preparerDoubleVerification() {
   const client = await sb();
@@ -197,12 +223,15 @@ export async function preparerDoubleVerification() {
   for (const f of (await facteurs(client)).enAttente) await client.auth.mfa.unenroll({ factorId: f.id });
   const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Hop', issuer: 'Hop' });
   if (error) throw erreurCode(error);
-  return { id: data.id, uri: data.totp.uri, secret: data.totp.secret, qr: data.totp.qr_code };
+  const activation = { id: data.id, uri: data.totp.uri, secret: data.totp.secret, qr: data.totp.qr_code };
+  noterActivation(activation);
+  return activation;
 }
 
 export async function confirmerDoubleVerification(id, code) {
   const { error } = await (await sb()).auth.mfa.challengeAndVerify({ factorId: id, code });
   if (error) throw erreurCode(error);
+  noterActivation(null);
 }
 
 /** Retire la double vérification, seulement avec un code valable. */
