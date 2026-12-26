@@ -1,6 +1,6 @@
 # Hop
 
-Application web de révision pour les élèves de 6ème : https://hop.rubs.ovh
+Application web de révision pour les élèves : https://hop.rubs.ovh
 
 - Cahier des charges : [docs/cahier-des-charges.md](docs/cahier-des-charges.md)
 - Page modèle (style et couloirs) : [docs/modele-vitesse.html](docs/modele-vitesse.html)
