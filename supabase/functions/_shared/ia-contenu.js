@@ -11,8 +11,13 @@
 //   2. couloir : un appel par couloir du plan, JSON validé par valider.js,
 //                renvoyé au modèle avec ses erreurs (2 corrections au plus) ;
 //   3. retouche: un couloir refait selon une demande en langage naturel.
+// Le plan signale aussi les erreurs repérées sur la fiche (« remarques_fiche ») :
+// l'admin les voit dans l'aperçu, elles n'entrent jamais dans le chapitre.
+// Chaque couloir est écrit en ayant sous les yeux ceux déjà faits, comme si le
+// chapitre était écrit d'une traite.
 // Cache : système (consignes, format, exemple) puis photos + infos du chapitre,
-// puis le plan : ces préfixes sont identiques d'un appel à l'autre.
+// puis le plan, puis les couloirs faits : ces préfixes sont identiques d'un
+// appel à l'autre.
 // =============================================================================
 
 import { valider, TYPES } from './commun/contenu/valider.js';
@@ -26,6 +31,9 @@ On te donne les photos d'une fiche de cours. Tu produis du JSON au format Hop d�
 
 Consignes pédagogiques :
 - Respecte le programme de 6e et le vocabulaire exact de la fiche : mêmes mots, mêmes définitions, mêmes exemples quand c'est possible. N'invente pas de notion absente du cours.
+- Relis la fiche d'un œil critique : elle a souvent été remplie à la main par un élève. Une réponse fausse, une définition mal recopiée, un calcul ou une unité faux, une faute d'orthographe : ne les reprends JAMAIS dans le chapitre, utilise la version juste. Elles sont signalées à l'enseignant à l'étape du plan, pas à l'élève.
+- Ne fais pas les devoirs à la place de l'élève : si la fiche contient des exercices ou des questions sans réponse, entraîne aux mêmes notions avec d'autres données, sans donner leurs réponses.
+- Donne des retours précis sur les erreurs fréquentes (unité oubliée ou fausse, opération inverse, confusion entre deux mots proches…) : dis ce qui ne va pas et comment corriger, jamais seulement « faux ».
 - Chaque couloir suit une méthode d'apprentissage :
   · cartes mémoire (type « cartes », répétition espacée de Leitner) : une notion par carte, recto court (une question), verso précis ;
   · questions mélangées (type « qcm ») : une seule bonne réponse, des distracteurs plausibles tirés des erreurs fréquentes, une explication courte ;
@@ -71,10 +79,24 @@ export function blocsCours({ photos = [], texte = null, niveau, matiere, chapitr
 export const SCHEMA_PLAN = {
   type: 'object',
   additionalProperties: false,
-  required: ['titre', 'intro', 'couloirs'],
+  required: ['titre', 'intro', 'remarques_fiche', 'couloirs'],
   properties: {
     titre: { type: 'string', description: 'Titre du chapitre, ex. « La vitesse : je m\'entraîne »' },
     intro: { type: 'string', description: 'Une ou deux phrases pour l\'élève : ce qu\'il va faire et en combien de temps' },
+    remarques_fiche: {
+      type: 'array',
+      description: 'Erreurs ou doutes repérés sur la fiche, pour l\'enseignant. Liste vide si tout est juste et lisible.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['passage', 'probleme', 'correction'],
+        properties: {
+          passage: { type: 'string', description: 'Ce qui est écrit sur la fiche, et où (page, question)' },
+          probleme: { type: 'string', description: 'Ce qui est faux, douteux ou illisible, en une phrase' },
+          correction: { type: 'string', description: 'La version juste utilisée dans le chapitre, ou ce qu\'il faut vérifier' },
+        },
+      },
+    },
     couloirs: {
       type: 'array',
       items: {
@@ -94,7 +116,12 @@ export const SCHEMA_PLAN = {
 
 export const demandePlan = () => `Étape 1 : propose le plan du chapitre, de 4 à 8 couloirs dont le dernier est le bilan (type « bilan »).
 Commence en général par des cartes mémoire sur le vocabulaire et les définitions, puis des questions, puis des exercices ou les types adaptés au cours.
+Dans « remarques_fiche », signale chaque erreur que tu remarques sur la fiche, même petite, et chaque passage illisible qui compte pour le cours. Ne signale pas une question restée sans réponse.
 Réponds avec le plan seulement.`;
+
+/** Remarques sur la fiche (textes non vides, 20 au plus), pour l'aperçu de l'admin. */
+export const remarquesFiche = (plan) => (Array.isArray(plan?.remarques_fiche) ? plan.remarques_fiche : [])
+  .filter((r) => typeof r?.probleme === 'string' && r.probleme.trim()).slice(0, 20);
 
 /** Erreurs d'un plan (liste vide si correct). */
 export function verifierPlan(plan) {
@@ -116,7 +143,11 @@ export function verifierPlan(plan) {
 
 /** Texte du plan, joint aux appels suivants (préfixe en cache). */
 export function textePlan(plan) {
-  return `Plan du chapitre « ${plan.titre} » :\n${plan.couloirs.map((x, i) => `${i + 1}. [${x.type}] ${x.id} — ${x.titre} : ${x.objectif}`).join('\n')}`;
+  const etapes = `Plan du chapitre « ${plan.titre} » :\n${plan.couloirs.map((x, i) => `${i + 1}. [${x.type}] ${x.id} — ${x.titre} : ${x.objectif}`).join('\n')}`;
+  const remarques = remarquesFiche(plan);
+  return remarques.length
+    ? `${etapes}\n\nErreurs repérées sur la fiche, à ne pas reprendre :\n${remarques.map((r) => `- ${r.passage} : ${r.probleme} → ${r.correction}`).join('\n')}`
+    : etapes;
 }
 
 // --- Couloirs ------------------------------------------------------------------------
@@ -138,8 +169,9 @@ export function demandeCouloir(entree, faits = []) {
     bilan
       ? `C'est le bilan : 4 à 8 conseils. Codes d'erreurs utilisés dans les couloirs : ${codes.length ? codes.join(', ') : 'aucun'} ; fais un conseil « si_erreur » pour chacun, plus des conseils « si_score_inferieur » et des conseils généraux.`
       : 'Contenu attendu : assez riche pour 3 à 5 minutes de travail (par exemple 10 à 20 cartes, 8 à 15 questions, 3 à 6 gabarits).',
+    faits.length ? 'Reste cohérent avec les couloirs déjà écrits ci-dessus : mêmes mots, mêmes notations, difficulté qui monte, et pas deux fois la même question.' : null,
     `Réponds UNIQUEMENT par l'objet JSON de ce couloir (avec "id": "${entree.id}" et "type": "${entree.type}"), sans texte autour ni bloc de code.`,
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 export const demandeCorrection = (erreurs) => `Ce JSON a des erreurs de format :\n${erreurs.map((e) => `- ${e}`).join('\n')}\nRenvoie le couloir complet corrigé, UNIQUEMENT l'objet JSON.`;
@@ -151,11 +183,15 @@ export const demandeRetouche = (couloir, demande) => `Voici le couloir actuel «
 
 /**
  * Messages d'un appel « couloir » (ou retouche) : le cours, le plan (en cache),
- * la demande, puis les tentatives précédentes et leurs erreurs.
+ * les couloirs déjà écrits (en cache, 4e et dernier point de cache permis), la demande, puis les tentatives précédentes et leurs erreurs.
  *   tentatives : [{ reponse: texte du modèle, erreurs: [...] }]
+ *   faits      : couloirs déjà écrits, un bloc chacun (préfixe stable d'un appel à l'autre)
  */
-export function messagesCouloir(cours, plan, demande, tentatives = []) {
-  const messages = [{ role: 'user', content: [...cours, { type: 'text', text: textePlan(plan), cache_control: CACHE }, { type: 'text', text: demande }] }];
+export function messagesCouloir(cours, plan, demande, tentatives = [], faits = []) {
+  const ecrits = faits.map((c, i) => ({
+    type: 'text', text: `Couloir déjà écrit « ${c.id} » :\n${JSON.stringify(c)}`, ...(i === faits.length - 1 ? { cache_control: CACHE } : {}),
+  }));
+  const messages = [{ role: 'user', content: [...cours, { type: 'text', text: textePlan(plan), cache_control: CACHE }, ...ecrits, { type: 'text', text: demande }] }];
   for (const t of tentatives) {
     messages.push({ role: 'assistant', content: [{ type: 'text', text: t.reponse }] });
     messages.push({ role: 'user', content: [{ type: 'text', text: demandeCorrection(t.erreurs) }] });

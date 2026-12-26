@@ -87,7 +87,7 @@ async function executer(admin: SupabaseClient, gen: Generation) {
       let demande = demandeRetouche(actuel, gen.retouche.demande);
       const original = complement ? await chapitreDepart(admin, gen) : null;
       if (original) demande += '\nCe chapitre est déjà publié : les éléments qui existaient avant les ajouts doivent rester exactement identiques et à la même place ; ne modifie que les éléments ajoutés.';
-      const nouveau = await produireCouloir(admin, commun, cours, plan, entree, demande, gen, 'retouche');
+      const nouveau = await produireCouloir(admin, commun, cours, plan, entree, demande, gen, 'retouche', couloirs.filter((c) => c.id !== actuel.id));
       const liste = couloirs.map((c) => (c.id === nouveau.id ? nouveau : c));
       const brouillon = original ? { ...gen.brouillon, couloirs: liste } : assembler(gen, plan, liste);
       if (original) {
@@ -99,7 +99,7 @@ async function executer(admin: SupabaseClient, gen: Generation) {
     }
 
     const entree = plan.couloirs[etape.index];
-    const nouveau = await produireCouloir(admin, commun, cours, plan, entree, demandeCouloir(entree, couloirs), gen, 'couloir');
+    const nouveau = await produireCouloir(admin, commun, cours, plan, entree, demandeCouloir(entree, couloirs), gen, 'couloir', couloirs);
     const liste = [...couloirs.filter((c) => c.id !== nouveau.id), nouveau];
     const brouillon = assembler(gen, plan, liste);
     const suite = prochaineEtape({ ...gen, brouillon });
@@ -122,13 +122,13 @@ async function executer(admin: SupabaseClient, gen: Generation) {
 /** Un couloir validé : appel, puis jusqu'à 2 corrections avec la liste des erreurs. */
 async function produireCouloir(
   admin: SupabaseClient, commun: Record<string, any>, cours: unknown[], plan: Generation, entree: Generation, // deno-lint-ignore no-explicit-any
-  demande: string, gen: Generation, type: 'couloir' | 'retouche',
+  demande: string, gen: Generation, type: 'couloir' | 'retouche', faits: Generation[],
 ) {
   const tentatives: { reponse: string; erreurs: string[] }[] = [];
   for (let i = 0; i <= CORRECTIONS_MAX; i++) {
     const { message } = await appelerClaude(admin, {
       ...commun, type: i === 0 ? type : 'correction', maxSortie: SORTIE_COULOIR,
-      messages: messagesCouloir(cours, plan, demande, tentatives),
+      messages: messagesCouloir(cours, plan, demande, tentatives, faits),
     } as never);
     const reponse = texteReponse(message);
     let couloir: unknown = null;

@@ -64,7 +64,7 @@ select throws_ok($$ select * from public.appels_ia $$, '42501', null, 'Anonyme :
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-0000-0000-000000000012","role":"authenticated","app_metadata":{"role":"admin"}}', true);
 select is((select budget_mensuel_eur from public.reglages_ia), 5.00::numeric, 'Ni l''élève ni le parent n''ont changé le budget');
-select is((select count(*)::int from public.prix_modeles), 3, 'L''admin voit les prix');
+select is((select count(*)::int from public.prix_modeles), 4, 'L''admin voit les prix');
 select results_eq($$ select budget_eur, depense_eur from public.budget_ia() $$, $$ values (5.00::numeric, 4.5000::numeric) $$,
   'L''admin lit budget et dépense du mois');
 select lives_ok($$ update public.reglages_ia set budget_mensuel_eur = 20, modele_verification = 'claude-sonnet-5-5', effort_creation = 'xhigh' $$,

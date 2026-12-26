@@ -780,3 +780,8 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .code-verification { font-size: 26px; font-weight: 700; letter-spacing: .25em; text-align: center; font-variant-numeric: tabular-nums; }
 .qr-verification { display: block; margin: 10px auto; padding: 8px; border-radius: 12px; background: #fff; }
 .cle-verification { font-weight: 700; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+
+/* --- Création par IA : erreurs repérées sur la fiche ----------------------------- */
+.remarques-fiche { background: var(--warnb, var(--card)); }
+.remarques-fiche ul { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
+.remarques-fiche .corrige { color: var(--ok); font-weight: 700; }

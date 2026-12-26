@@ -194,7 +194,7 @@ test('modeles-ia : API en panne → liste de secours (table des prix)', async ()
     const r = await fonction('modeles-ia', jetons.admin);
     assert.equal(r.statut, 200, r.texte);
     assert.equal(r.corps.secours, true);
-    assert.deepEqual(r.corps.modeles.map((m) => m.modele).slice(0, 3), ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']);
+    assert.deepEqual(r.corps.modeles.map((m) => m.modele).slice(0, 3), ['claude-opus-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5']);
     assert.ok(!r.texte.includes(CLE));
   } finally {
     enPanne = false;
