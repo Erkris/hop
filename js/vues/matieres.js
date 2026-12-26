@@ -12,6 +12,7 @@ import { etatChapitre } from '../progression/etoiles.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
 import { lienClasse } from './classe.js';
+import { presentation } from './presentation.js';
 import { synchroniserTenue } from '../progression/tenue-sync.js';
 import { classeMatiere, titreCourt } from '../util/matiere.js';
 import { flamme, etoile } from '../util/icones.js';
@@ -120,10 +121,12 @@ export async function vueMatieres(profil) {
     bandeauSerie(profil),
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
       rappelInstallation(),
+      presentation('haut'),
       liste.length ? carteARevoir(resumes) : null,
       lienClasse(profil),
       h('h2', { class: 'visuellement-cache' }, 'Mes chapitres'),
       liste.length ? h('ul', { class: 'tuiles-chapitres' }, resumes.map(tuileChapitre)) : h('p', { class: 'card' },
-        navigator.onLine ? 'Aucun chapitre n\'est encore publié. Reviens bientôt !' : 'Connecte-toi à internet une première fois pour télécharger les chapitres.'))),
+        navigator.onLine ? 'Aucun chapitre n\'est encore publié. Reviens bientôt !' : 'Connecte-toi à internet une première fois pour télécharger les chapitres.'),
+      presentation('bas'))),
   );
 }

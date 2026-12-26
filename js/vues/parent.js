@@ -17,6 +17,7 @@ import { resumeChapitre } from './matieres.js';
 import { texteCouloir } from '../progression/bilan.js';
 import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
+import { presentation } from './presentation.js';
 import { carteEnvoi } from './envois.js';
 import { classeChoisie, oublierClasseChoisie, champCodeClasse, codeNet } from './rejoindre.js';
 
@@ -102,8 +103,10 @@ export async function vueParent(profil) {
       h('h1', {}, 'Mes enfants'),
       h('p', {}, 'Créez le compte de votre enfant, suivez ses révisions, changez son code s\'il l\'oublie.'))),
     h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
+      presentation('haut'),
       zone,
       ajout,
+      presentation('bas'),
       h('p', { class: 'small' },
         'Hop ne garde de votre enfant que son pseudo et sa classe. ',
         h('a', { href: '#/confidentialite' }, 'En savoir plus'), '.'))),

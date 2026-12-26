@@ -3,7 +3,7 @@
 // -----------------------------------------------------------------------------
 // Une nouvelle version (VERSION dans sw.js) s'installe en arrière-plan, puis
 // prend la main : la page est alors rechargée pour ne jamais mélanger l'ancienne
-// et la nouvelle. Pas de rechargement pendant un exercice ou une saisie : on
+// et la nouvelle. Pas de rechargement pendant un exercice, une saisie ou une vidéo : on
 // attend que l'utilisateur revienne sur un écran de consultation.
 // =============================================================================
 
@@ -18,7 +18,7 @@ export function installerServiceWorker() {
   // Toute première visite : la page vient déjà du réseau, rien à recharger.
   const dejaInstallee = Boolean(sw.controller);
   let attendue = false;
-  const recharger = () => { if (attendue && ecranSur(location.hash)) { attendue = false; location.reload(); } };
+  const recharger = () => { if (attendue && ecranSur(location.hash) && !document.querySelector('video')) { attendue = false; location.reload(); } };
   sw.addEventListener('controllerchange', () => {
     if (!dejaInstallee) return;
     attendue = true;
