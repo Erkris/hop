@@ -41,7 +41,7 @@ jobs:
           node-version: 22
 
       - name: Tests
-        run: node --test tests/
+        run: node --test 'tests/*.test.mjs'
 
       - name: Mise en ligne
         env:
