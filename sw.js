@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v38';
+const VERSION = 'hop-v39';
 
 const COQUILLE = [
   './',
@@ -95,6 +95,8 @@ const COQUILLE = [
   './js/vues/moi.js',
   './js/vues/mon-bilan.js',
   './js/vues/parent.js',
+  './js/vues/presentation.js',
+  './video/presentation.jpg',
   './contenus/6e/physique-chimie/vitesse.json',
 ];
 
@@ -131,6 +133,9 @@ self.addEventListener('fetch', (e) => {
 
   // Tout autre domaine (API Supabase en particulier) : le navigateur s'en charge.
   if (url.origin !== self.location.origin) return;
+
+  // Vidéo : lue par morceaux (iPhone) et trop lourde pour le cache, le navigateur s'en charge.
+  if (url.pathname.endsWith('.mp4')) return;
 
   // L'appli elle-même : la page en cache, de la même version que ses scripts. Une
   // nouvelle version arrive avec le service worker (js/mise-a-jour.js recharge).

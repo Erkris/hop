@@ -172,6 +172,7 @@ window.addEventListener('hashchange', () => router());
 // (accueil, piste d'un chapitre, bilan), jamais un couloir en cours.
 const ECRANS_DE_PROGRESSION = /^#\/(matieres|bilan|chapitre\/[^/?]+)$/;
 window.addEventListener('hop:recu', () => {
+  if (document.querySelector('video')) return; // vidéo ouverte : on ne la coupe pas
   if (ECRANS_DE_PROGRESSION.test(location.hash)) router({ rafraichir: true });
 });
 
