@@ -13,7 +13,7 @@
 import { h } from '../util/dom.js';
 import { verifierLien, choisirMotDePasse, demanderNouveauMotDePasse, accueilDuRole } from '../auth.js';
 
-const LONGUEUR_MIN = 10;
+const LONGUEUR_MIN = 6;
 
 function entete(titre, texte) {
   return h('header', { class: 'band hero' }, h('div', { class: 'wrap' },

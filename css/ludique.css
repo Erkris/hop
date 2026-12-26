@@ -365,3 +365,18 @@
   .encart-parent { display: block; }
   .encart-parent .row .btn { flex: 0 0 auto; width: auto; }
 }
+
+/* Cartes mémoire : la grenouille avance vers la fin du paquet. */
+.avancement-paquet { flex: 1; display: flex; align-items: center; gap: 14px; }
+.avancement-paquet.vide { visibility: hidden; }
+.piste-paquet { --p: 0; position: relative; flex: 1; height: 14px; border-radius: 99px; background: light-dark(#d5dbe0, #3a4354); }
+.piste-paquet .fait {
+  position: absolute; left: 0; top: 0; bottom: 0; width: calc(17px + (100% - 34px) * var(--p)); border-radius: inherit; background: var(--ok);
+  transition: width .5s cubic-bezier(.3, .8, .3, 1);
+}
+.piste-paquet .marcheuse { position: absolute; left: calc((100% - 34px) * var(--p)); bottom: 3px; width: 34px; transition: left .5s cubic-bezier(.3, .8, .3, 1); }
+.piste-paquet.saute .mascotte { transform-origin: 50% 100%; animation: petit-bond .5s ease-out; }
+@keyframes petit-bond { 45% { transform: translateY(-11px) scale(.95, 1.08); } 80% { transform: scale(1.1, .86); } }
+.reste-cartes { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 18px; color: var(--ink); }
+.reste-cartes .icone { color: var(--soft); }
+.flash > .small[hidden] + .q { margin-top: auto; }
