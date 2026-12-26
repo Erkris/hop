@@ -36,11 +36,8 @@ const mareAccueil = () => h('div', { class: 'mare-accueil', 'aria-hidden': 'true
   nenuphar({ classe: 'n1' }), nenuphar({ classe: 'n2', fleur: true }), nenuphar({ classe: 'n3' }),
   h('div', { class: 'sauteuse' }, mascotte({ humeur: 'content', taille: 104, tenue: [], teinte: 'vert' })));
 
-/** Petit logo « H » (comme icons/favicon.svg), décoratif. */
-const logo = () => svg('svg', { class: 'logo', width: 24, height: 24, viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
-  svg('rect', { width: 100, height: 100, rx: 24, fill: '#fff' }),
-  svg('path', { fill: 'currentColor', d: 'M22 28h12v50H22zM50 28h12v50H50zM34 48h16v10H34z' }),
-  svg('circle', { cx: 74, cy: 26, r: 10, fill: '#ffc93c' }));
+/** Petit logo : l'icône de l'appli, décoratif. */
+const logo = () => h('img', { class: 'logo', src: 'icons/favicon.svg', width: 28, height: 28, alt: '' });
 
 export function vueAccueil() {
   return h('div', { class: 'accueil-public' },

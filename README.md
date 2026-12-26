@@ -99,7 +99,7 @@ seulement les photos du cours, la matière, le titre du chapitre et les consigne
 
 Modèles d'e-mails en français : `supabase/templates` (installés en production par l'API de gestion).
 
-Régénérer les icônes : `node outils/generer-icones.mjs`.
+Régénérer les icônes : `npm install --no-save --no-package-lock @resvg/resvg-js` puis `node outils/generer-icones.mjs`.
 
 À chaque déploiement qui modifie des fichiers du site, augmenter `VERSION` dans `sw.js`.
 
