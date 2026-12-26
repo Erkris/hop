@@ -15,11 +15,15 @@ import { fileDuJour, repondre, compterBoites, prochaineDate, aujourdhui, dateEnC
 // Un mot par boîte, de la boîte 1 (à apprendre) à la boîte 5 (acquise).
 const NOMS_BOITES = ['apprendre', 'presque', 'en route', 'sue', 'acquise'];
 
+/** Pas de coupure de ligne au trait d'union (« peut-on ») ni avant « ? », « : », « ! ». */
+const insecable = (t) => String(t ?? '').replace(/(?<=\p{L})-(?=\p{L})/gu, '\u2060-\u2060').replace(/ (?=[?!:;»])/g, '\u00a0');
+
 export function monterCartes(co, ctx) {
   const cartes = co.cartes;
   let etats = ctx.progression.etatsCartes();
   let file = fileDuJour(cartes, etats, melanger);
   let libre = false;
+  let total = file.length; // taille du paquet, pour la barre du haut (ctx.surPaquet)
   let cur = null;
 
   // --- Éléments ---
@@ -59,17 +63,22 @@ export function monterCartes(co, ctx) {
   function suivante() {
     afficherCompteurs();
     if (!file.length && !ctx.reprise.length) {
-      if (libre) file = melanger(cartes).sort((a, b) => (etats[a.id]?.boite ?? 1) - (etats[b.id]?.boite ?? 1));
-      else {
+      if (libre) {
+        file = melanger(cartes).sort((a, b) => (etats[a.id]?.boite ?? 1) - (etats[b.id]?.boite ?? 1));
+        total = file.length;
+      } else {
         // File du jour vidée après au moins une réponse : session de cartes terminée.
         if (cur) ctx.terminer();
         return finDuJour();
       }
     }
     cur = ctx.prendre(() => file.shift());
-    num.textContent = libre ? 'Entraînement libre' : `Encore ${file.length + 1}`;
-    remplacer(recto, riche(cur.recto));
-    remplacer(verso, riche(cur.verso));
+    // Carte ratée reposée (« Revoir mon erreur ») : hors du paquet.
+    if (!ctx.questionReprise) ctx.surPaquet?.(file.length + 1, total);
+    num.textContent = libre ? 'Entraînement libre' : '';
+    num.hidden = !libre;
+    remplacer(recto, riche(insecable(cur.recto)));
+    remplacer(verso, riche(insecable(cur.verso)));
     verso.hidden = true;
     zoneCarte.classList.remove('retournee');
     entrer(zoneCarte);
@@ -78,6 +87,7 @@ export function monterCartes(co, ctx) {
   }
 
   function finDuJour() {
+    ctx.surPaquet?.(0, total);
     const date = prochaineDate(cartes, etats);
     const quand = date && date > aujourdhui() ? `Prochaine révision : ${dateEnClair(date)}.` : '';
     const bLibre = h('button', { class: 'btn', type: 'button', onclick: passerEnLibre }, 'M\'entraîner quand même');

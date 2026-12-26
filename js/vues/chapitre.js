@@ -183,6 +183,36 @@ export function vueChapitre(contenu, base) {
 }
 
 /**
+ * Barre du haut des cartes mémoire : la grenouille avance vers la fin du paquet.
+ * Une carte sue la fait avancer ; une carte « à revoir » revient dans le paquet,
+ * donc elle attend. À droite, le nombre de cartes qui restent.
+ */
+function barrePaquet(ctx) {
+  const nombre = h('strong', {});
+  const reste = h('span', { class: 'reste-cartes', 'aria-hidden': 'true' }, iconeCouloir({ type: 'cartes' }, { taille: 18 }), nombre);
+  const piste = h('div', { class: 'piste-paquet', role: 'progressbar', 'aria-label': 'Avancement du paquet', 'aria-valuemin': 0 },
+    h('span', { class: 'fait' }), h('span', { class: 'marcheuse' }, mascotte({ taille: 34 })));
+  const bloc = h('div', { class: 'avancement-paquet' }, piste, reste);
+  let avant = null;
+  ctx.surPaquet = (restantes, total) => {
+    bloc.classList.toggle('vide', !total);
+    const faites = total - restantes;
+    piste.style.setProperty('--p', total ? faites / total : 0);
+    piste.setAttribute('aria-valuemax', String(total));
+    piste.setAttribute('aria-valuenow', String(faites));
+    piste.setAttribute('aria-valuetext', `${restantes} carte${restantes > 1 ? 's' : ''} restante${restantes > 1 ? 's' : ''}`);
+    nombre.textContent = String(restantes);
+    if (avant !== null && faites > avant) {
+      piste.classList.remove('saute');
+      void piste.offsetWidth;
+      piste.classList.add('saute');
+    }
+    avant = faites;
+  };
+  return bloc;
+}
+
+/**
  * Barre du haut d'un couloir : croix pour quitter, segments de la séance
  * (vert : juste du premier coup sans indice, rouge : sinon, jaune : la suivante,
  * gris : à venir ; la séance compte 5 réponses) et compteur « ×N » dès 2 bonnes
@@ -194,6 +224,7 @@ function barreCouloir(ctx, co, retourVers, titreChapitre, bAide) {
     onclick: () => { location.hash = retourVers; },
   }, icone('croix'));
   if (co.type === 'bilan') return h('div', { class: 'barre-couloir' }, quitter);
+  if (co.type === 'cartes') return h('div', { class: 'barre-couloir' }, quitter, barrePaquet(ctx), bAide);
   const cases = Array.from({ length: REPONSES_POUR_TERMINER }, () => h('span', {}));
   const segments = h('div', { class: 'segments', role: 'progressbar', 'aria-label': 'Avancement de l\'étape',
     'aria-valuemin': 0, 'aria-valuemax': REPONSES_POUR_TERMINER }, cases);
