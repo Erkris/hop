@@ -58,6 +58,7 @@ export function vueLien(query, type) {
         const profil = await choisirMotDePasse(mdp.value);
         location.replace(accueilDuRole(profil.role));
       } catch (err) {
+        if (err.codeDemande) return location.replace('#/verification?suite=mdp');
         erreur(err.message);
         bouton.disabled = false;
       }

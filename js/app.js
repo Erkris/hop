@@ -12,7 +12,7 @@
 
 import './installer.js'; // en premier : ne pas manquer beforeinstallprompt
 import { $, h, remplacer } from './util/dom.js';
-import { profilLocal, verifierSession, accueilDuRole } from './auth.js';
+import { profilLocal, verifierSession, accueilDuRole, verificationRequise } from './auth.js';
 import { installerServiceWorker } from './mise-a-jour.js';
 import { demarrerSynchronisation } from './progression/sync.js';
 import { chargerDemo, chargerContenu } from './contenu/charger.js';
@@ -26,6 +26,7 @@ import { vueClasse } from './vues/classe.js';
 import { cadre } from './vues/cadre.js';
 import { vueParent, vueBilanEnfant } from './vues/parent.js';
 import { vueLien, vueMotDePasseOublie } from './vues/lien.js';
+import { vueVerification } from './vues/verification.js';
 import { vueConfidentialite } from './vues/confidentialite.js';
 import { vueRejoindreLien, vueRejoindreCode } from './vues/rejoindre.js';
 import { vueEnvoyer, vueMesEnvois } from './vues/envois.js';
@@ -66,6 +67,8 @@ const ROUTES = [
   // Liens reçus par e-mail : accessibles même déjà connecté (autre compte sur l'appareil).
   ['/bienvenue', (_, __, query) => vueLien(query, 'invite')],
   ['/nouveau-mot-de-passe', (_, __, query) => vueLien(query, 'recovery')],
+  // Code du téléphone, après le mot de passe (public : aussi depuis un lien « mot de passe oublié »).
+  ['/verification', (_, profil, query) => vueVerification(profil, query)],
   ['/admin', (_, profil, query) => vueAdminEnvois(profil, query), ADMIN],
   ['/admin/envoi/:id', ({ id }, profil) => vueAdminEnvoi(profil, id), ADMIN],
   ['/admin/contenus', (_, profil, query) => vueAdminContenus(profil, query), ADMIN],
@@ -148,6 +151,8 @@ async function router({ rafraichir = false } = {}) {
 
   if (roles && !profil) return rediriger('#/connexion');
   if (roles && !roles.includes(profil.role)) return rediriger(accueilDuRole(profil.role));
+  // Admin : mot de passe donné, mais pas encore le code du téléphone.
+  if (roles && profil.role === 'admin' && await verificationRequise()) return numero === rendu ? rediriger('#/verification') : undefined;
 
   try {
     const contenu = await vue(params, profil, query);

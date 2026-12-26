@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   systeme, blocsCours, verifierPlan, textePlan, messagesCouloir, demandeCouloir, extraireJson,
-  validerCouloir, prochaineEtape, assembler, codesErreurs, libelleEtape, CONSIGNES,
+  validerCouloir, prochaineEtape, assembler, codesErreurs, libelleEtape, remarquesFiche, SCHEMA_PLAN, CONSIGNES,
 } from '../supabase/functions/_shared/ia-contenu.js';
 
 const vitesse = JSON.parse(readFileSync('contenus/6e/physique-chimie/vitesse.json', 'utf8'));
@@ -105,4 +105,29 @@ test('assemblage : couloirs dans l\'ordre du plan, chapitre complet valide', asy
   assert.equal(d.titre, 'La vitesse');
   assert.equal(d.schema, 1);
   assert.deepEqual(valider(d).erreurs, []);
+});
+
+test('fiche avec erreurs : signalées dans le plan, rappelées aux couloirs, jamais dans le chapitre', () => {
+  const avec = { ...plan, remarques_fiche: [{ passage: 'Question 2 : v = d × t', probleme: 'Formule fausse.', correction: 'v = d ÷ t' }, { passage: 'vide', probleme: ' ', correction: '' }] };
+  assert.ok(SCHEMA_PLAN.required.includes('remarques_fiche'));
+  assert.equal(remarquesFiche(avec).length, 1);
+  assert.deepEqual(remarquesFiche(plan), [], 'anciens plans sans remarques');
+  assert.deepEqual(verifierPlan(avec), []);
+  assert.match(textePlan(avec), /à ne pas reprendre[\s\S]*v = d × t[\s\S]*v = d ÷ t/);
+  assert.doesNotMatch(textePlan(plan), /à ne pas reprendre/);
+  const d = assembler(gen, avec, plan.couloirs.map((c) => couloirDe(c.id)));
+  assert.doesNotMatch(JSON.stringify(d), /remarques_fiche|Formule fausse/);
+});
+
+test('couloirs déjà écrits : joints à la demande, préfixe stable, 4 points de cache au plus', () => {
+  const cours = blocsCours({ photos: [], texte: 'Le cours.', ...gen });
+  const faits = [couloirDe('cartes-vitesse'), couloirDe('calculer-vitesse')];
+  const un = messagesCouloir(cours, plan, 'A', [], faits.slice(0, 1))[0].content;
+  const deux = messagesCouloir(cours, plan, 'B', [], faits)[0].content;
+  assert.equal(un.at(-2).text, deux.at(-3).text, 'le préfixe ne change pas quand un couloir s\'ajoute');
+  assert.match(deux.at(-2).text, /calculer-vitesse/);
+  const points = systeme('F', 'E').concat(deux).filter((b) => b.cache_control).length;
+  assert.equal(points, 4);
+  assert.match(demandeCouloir(plan.couloirs[1], faits.slice(0, 1)), /cohérent avec les couloirs déjà écrits/);
+  assert.doesNotMatch(demandeCouloir(plan.couloirs[0], []), /cohérent|null/);
 });

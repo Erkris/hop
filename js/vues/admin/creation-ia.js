@@ -177,7 +177,7 @@ export async function vueCreation(profil, id) {
     else if (gen.statut === 'erreur') remplacer(corps, fb, blocErreur(gen, fb), gen.brouillon?.couloirs?.length ? blocApercu(gen, client, fb, dessiner) : null);
     else if (gen.statut === 'a_relire') {
       const enregistrer = enregistreur(gen, client, fb, dessiner);
-      remplacer(corps, fb, blocActions(gen, client, classes, cout, fb),
+      remplacer(corps, fb, blocRemarques(gen), blocActions(gen, client, classes, cout, fb),
         blocVerification({
           cle: `generation:${gen.id}`, cible: { generation_id: gen.id }, chapitre: () => gen.brouillon, appliquer: enregistrer,
           // Complément : seulement les couloirs qui ont des ajouts.
@@ -206,6 +206,17 @@ export async function vueCreation(profil, id) {
   // Une action (retouche, régénération) remet la création en cours : le suivi la reprend.
   vue.addEventListener('hop:creation', async () => { gen = (await lire()) ?? gen; derniere = `${gen.statut}|${gen.etape}`; dessiner(); });
   return vue;
+}
+
+/** Erreurs que l'IA a repérées sur la fiche photographiée (elles ne sont pas dans le chapitre). */
+function blocRemarques(gen) {
+  if (gen.type === 'complement' || !Array.isArray(gen.plan?.remarques_fiche)) return null;
+  const r = gen.plan.remarques_fiche.filter((x) => x?.probleme);
+  if (!r.length) return h('p', { class: 'fb ok' }, 'Aucune erreur repérée sur la fiche.');
+  return h('section', { class: 'card remarques-fiche' },
+    h('h2', {}, `À vérifier sur la fiche (${r.length})`),
+    h('p', { class: 'small' }, 'L\'IA a remarqué ceci sur les photos. Elle a utilisé la version corrigée dans le chapitre ; elle peut se tromper.'),
+    h('ul', {}, r.map((x) => h('li', {}, h('strong', {}, x.passage), h('br', {}), x.probleme, x.correction ? [h('br', {}), h('span', { class: 'corrige' }, `→ ${x.correction}`)] : null))));
 }
 
 /** Relance le suivi après une action qui remet la création « en cours ». */

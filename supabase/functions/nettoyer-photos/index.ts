@@ -1,7 +1,8 @@
 // =============================================================================
 // Hop · nettoyer-photos
 // Appelée chaque nuit par la base (pg_cron + pg_net) : supprime du stockage
-// les photos des envois publiés depuis plus de 30 jours, puis vide la liste
+// les photos des envois publiés depuis plus de 30 jours, et celles des envois
+// refusés, 30 jours après leur envoi. Puis elle vide la liste
 // de photos de l'envoi et note la date (photos_supprimees_le).
 //
 // Pas de jeton utilisateur (verify_jwt = false) : l'appel est authentifié par
@@ -20,19 +21,24 @@ export default {
     if (!appelInterne(req)) return Response.json({ erreur: 'Accès refusé.' }, { status: 401 });
 
     const limite = new Date(Date.now() - JOURS * 24 * 3600 * 1000).toISOString();
-    const { data: envois, error } = await ctx.supabaseAdmin
-      .from('envois')
-      .select('id, photos')
-      .eq('statut', 'publie')
-      .lt('publie_le', limite)
-      .neq('photos', '{}')
-      .order('publie_le')
-      .limit(PAR_PASSAGE);
-    if (error) { console.error(error); return Response.json({ erreur: 'Lecture impossible.' }, { status: 500 }); }
+    // [statut, date qui fait foi]
+    const envois: { id: string; photos: string[] }[] = [];
+    for (const [statut, date] of [['publie', 'publie_le'], ['refuse', 'cree_le']]) {
+      const { data, error } = await ctx.supabaseAdmin
+        .from('envois')
+        .select('id, photos')
+        .eq('statut', statut)
+        .lt(date, limite)
+        .neq('photos', '{}')
+        .order(date)
+        .limit(PAR_PASSAGE);
+      if (error) { console.error(error); return Response.json({ erreur: 'Lecture impossible.' }, { status: 500 }); }
+      envois.push(...data);
+    }
 
     let nettoyes = 0;
     let photos = 0;
-    for (const e of envois ?? []) {
+    for (const e of envois) {
       const { error: e1 } = await ctx.supabaseAdmin.storage.from('envois').remove(e.photos);
       if (e1) { console.error(`envoi ${e.id} : suppression des photos impossible`, e1); continue; }
       const { error: e2 } = await ctx.supabaseAdmin.from('envois')

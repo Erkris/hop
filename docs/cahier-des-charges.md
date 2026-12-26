@@ -113,7 +113,7 @@ Les étapes 4 et 5 peuvent se faire sans quitter Hop : « Créer le chapitre ave
 « Créer un chapitre » avec des photos déposées par l'admin.
 
 - La fonction `generer-contenu` envoie les photos, le format des contenus et les consignes pédagogiques
-  à Claude (Opus 5.5 par défaut, réglable), une étape par appel : plan, puis chaque couloir, validé par le
+  à Claude (Opus 5.6 par défaut, réglable), une étape par appel : plan, puis chaque couloir, validé par le
   même validateur que l'application (2 corrections au plus).
 - L'admin relit un aperçu lisible, sans JSON : il modifie un texte, supprime un élément ou demande une
   retouche en langage naturel pour un couloir.
