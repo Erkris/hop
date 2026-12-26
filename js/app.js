@@ -13,6 +13,7 @@
 import './installer.js'; // en premier : ne pas manquer beforeinstallprompt
 import { $, h, remplacer } from './util/dom.js';
 import { profilLocal, verifierSession, accueilDuRole } from './auth.js';
+import { installerServiceWorker } from './mise-a-jour.js';
 import { demarrerSynchronisation } from './progression/sync.js';
 import { chargerDemo, chargerContenu } from './contenu/charger.js';
 import { vueAccueil } from './vues/accueil.js';
@@ -183,6 +184,4 @@ Promise.race([verifierSession(), delai(6000)]).catch(() => {}).finally(() => {
 });
 
 // Service worker : révision hors connexion et installation sur l'écran d'accueil.
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker non installé', e));
-}
+installerServiceWorker();

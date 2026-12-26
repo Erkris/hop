@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v33';
+const VERSION = 'hop-v34';
 
 const COQUILLE = [
   './',
@@ -58,6 +58,7 @@ const COQUILLE = [
   './js/envois/photos.js',
   './js/formule.js',
   './js/installer.js',
+  './js/mise-a-jour.js',
   './js/conjugaison.js',
   './js/gabarits.js',
   './js/progression/leitner.js',
@@ -99,7 +100,8 @@ const CDN_SUPABASE = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(COQUILLE);
+    // « reload » : fichiers pris sur le serveur, pas dans le cache du navigateur (10 min).
+    await cache.addAll(COQUILLE.map((u) => new Request(u, { cache: 'reload' })));
     // Requête CORS pour que la vérification d'intégrité (SRI) reste possible.
     try { await cache.add(new Request(CDN_SUPABASE, { mode: 'cors' })); } catch { /* réessayé au prochain chargement */ }
     await self.skipWaiting();
@@ -127,15 +129,23 @@ self.addEventListener('fetch', (e) => {
   // Tout autre domaine (API Supabase en particulier) : le navigateur s'en charge.
   if (url.origin !== self.location.origin) return;
 
-  // Navigation : réseau d'abord, la page en cache si hors connexion.
+  // L'appli elle-même : la page en cache, de la même version que ses scripts. Une
+  // nouvelle version arrive avec le service worker (js/mise-a-jour.js recharge).
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('./index.html')));
+    const racine = new URL('./', self.registration.scope).pathname;
+    const appli = [racine, `${racine}index.html`].includes(url.pathname);
+    e.respondWith(appli ? pageAppli(req) : fetch(req).catch(() => caches.match('./index.html')));
     return;
   }
 
   // Fichiers du site : réponse immédiate depuis le cache, mise à jour en arrière-plan.
   e.respondWith(cachePuisReseau(e, req));
 });
+
+async function pageAppli(req) {
+  const page = await (await caches.open(VERSION)).match('./index.html');
+  return page ?? fetch(req);
+}
 
 async function cacheDabord(req) {
   const enCache = await caches.match(req);
@@ -148,7 +158,7 @@ async function cacheDabord(req) {
 async function cachePuisReseau(e, req) {
   const cache = await caches.open(VERSION);
   const enCache = await cache.match(req);
-  const reseau = fetch(req).then((rep) => {
+  const reseau = fetch(req, { cache: 'no-cache' }).then((rep) => {
     if (rep.ok) cache.put(req, rep.clone());
     return rep;
   });
