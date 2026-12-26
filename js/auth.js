@@ -47,12 +47,14 @@ function messageErreur(error) {
 /** Lit le profil en base et le garde sur l'appareil. */
 export async function chargerProfil(user) {
   const client = await sb();
-  const { data } = await client.from('profils').select('id, role, pseudo, classe_id, classes(nom)').eq('id', user.id).maybeSingle();
+  const { data } = await client.from('profils').select('id, role, pseudo, nom, classe_id, classes(nom)').eq('id', user.id).maybeSingle();
   const role = data?.role ?? user.app_metadata?.role ?? null;
   const p = {
     id: user.id,
     role,
     pseudo: data?.pseudo ?? null,
+    // Nom affiché d'un professeur (« Mme Martin »).
+    nom: data?.nom ?? null,
     // Classe de l'élève (nom affiché dans « Moi ») ; null pour les autres rôles.
     classe_id: data?.classe_id ?? null,
     classe: data?.classes?.nom ?? null,
@@ -218,5 +220,5 @@ export async function retirerDoubleVerification(code) {
 
 /** Écran d'accueil de chaque rôle. */
 export function accueilDuRole(role) {
-  return { eleve: '#/matieres', parent: '#/parent', admin: '#/admin' }[role] ?? '#/';
+  return { eleve: '#/matieres', parent: '#/parent', admin: '#/admin', professeur: '#/prof' }[role] ?? '#/';
 }

@@ -26,8 +26,8 @@ export const blocMessage = () => h('div', { class: 'fb', role: 'status', 'aria-l
 /** Redessine l'écran courant (le routeur écoute hashchange). */
 export const redessiner = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
-/** L'espace admin a besoin du réseau. */
-export const horsLigne = () => h('p', { class: 'card' }, 'Pas de connexion internet : l\'espace admin a besoin du réseau.');
+/** Écrans admin et professeur : rien sans réseau. */
+export const horsLigne = () => h('p', { class: 'card' }, 'Pas de connexion internet : cet écran a besoin du réseau.');
 
 /** Texte sans accents, en minuscules (comparaisons souples). */
 export const simplifier = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

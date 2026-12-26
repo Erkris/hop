@@ -4,7 +4,8 @@
 //   création d'une classe.
 // - #/admin/classe/<id> : invitation (code lisible, lien à copier ou
 //   partager, renouvellement), réglages (nom, niveau, année, inscriptions
-//   ouvertes ou fermées), cours de la classe (cases à cocher par matière),
+//   ouvertes ou fermées), professeurs (inviter, ajouter, retirer), cours de la
+//   classe (cases à cocher par matière),
 //   élèves et familles (changer un élève de classe).
 // Le code et le jeton ne sont lisibles que par le serveur : tout ce qui les
 // touche passe par la fonction gerer-classe. Les cours cochés passent par la
@@ -100,12 +101,13 @@ export async function vueAdminClasse(profil, id) {
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
 
   const client = await sb();
-  const [detail, liste, contenus, liens, classement] = await Promise.all([
+  const [detail, liste, contenus, liens, classement, profs] = await Promise.all([
     appeler('gerer-classe', { action: 'detail', classe_id: id }),
     client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom'),
     client.from('contenus').select('id, matiere, chapitre, titre, publie, commun, classe_origine_id').order('matiere').order('chapitre'),
     client.from('classe_contenus').select('contenu_id').eq('classe_id', id),
     client.from('classes').select('classement_actif').eq('id', id).maybeSingle(),
+    appeler('gerer-professeur', { action: 'lister' }).catch(() => null),
   ]);
   const c = detail.classe;
   remplacer(titre, c.nom);
@@ -118,6 +120,7 @@ export async function vueAdminClasse(profil, id) {
     fb,
     blocInvitation(c, fb),
     blocReglages(c),
+    blocProfesseurs(c, profs?.professeurs ?? null),
     classement.data ? blocClassement(c, classement.data.classement_actif, client) : null,
     blocCours(c, contenus.data ?? [], new Set((liens.data ?? []).map((l) => l.contenu_id)), liste.data ?? [], client),
     blocEleves(c, detail.eleves, liste.data ?? []));
@@ -204,6 +207,57 @@ function blocReglages(c) {
   }, c.inscriptions_ouvertes ? 'Fermer les inscriptions' : 'Rouvrir les inscriptions')),
   fb,
   h('p', { class: 'small' }, `Créée le ${dateCourte(c.cree_le)}.`));
+}
+
+/** Professeurs de la classe : plusieurs possibles. Prévenir les familles avant le premier. */
+function blocProfesseurs(c, professeurs) {
+  const fb = blocMessage();
+  if (!professeurs) return h('section', { class: 'card' }, h('h2', {}, 'Professeurs'), h('p', { class: 'erreur' }, 'Impossible de charger les professeurs.'));
+  const dans = professeurs.filter((p) => p.classes.includes(c.id));
+  const autres = professeurs.filter((p) => !p.classes.includes(c.id));
+  const texteFamilles = `Bonjour,\n\nLes professeurs de la classe « ${c.nom} » vont pouvoir utiliser Hop : ils proposeront des cours et verront, pour chaque élève, son pseudo, ses résultats sur les cours de la classe et le jour de sa dernière révision. Ils ne voient ni votre adresse e-mail, ni les autres classes.\n\nPour toute question, répondez à ce message. Le détail est ici : https://hop.rubs.ovh/#/confidentialite`;
+  const agir = async (corps, bouton, texte) => {
+    bouton.disabled = true;
+    try {
+      await appeler('gerer-professeur', { classe_id: c.id, ...corps });
+      sessionStorage.setItem('hop-admin-message', texte);
+      redessiner();
+    } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
+  };
+  const prevenues = () => dans.length > 0 || confirm(`Donner à un professeur l'accès à « ${c.nom} » ?\nIl verra le pseudo et les résultats de chaque élève sur les cours de la classe. Les familles sont-elles prévenues ?`);
+
+  const nom = h('input', { id: 'prof-nom', required: true, maxlength: 60, placeholder: 'ex. Mme Martin', autocomplete: 'off' });
+  const email = h('input', { id: 'prof-email', type: 'email', required: true, maxlength: 254, inputmode: 'email', autocomplete: 'off', placeholder: 'prof@exemple.fr' });
+  const bInviter = h('button', { class: 'btn p', type: 'submit' }, 'Inviter');
+  const choix = h('select', { id: 'prof-existant' }, h('option', { value: '' }, 'Choisir…'), autres.map((p) => h('option', { value: p.id }, `${p.nom} (${p.email ?? '?'})`)));
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Professeurs'),
+    dans.length ? h('ul', { class: 'liste-eleves-classe' }, dans.map((p) => h('li', { class: 'eleve-classe' },
+      h('span', {}, h('strong', {}, p.nom), h('span', { class: 'small' }, ` · ${p.email ?? '?'}${p.en_attente ? ' · invitation en attente' : ''}`)),
+      h('span', { class: 'row' },
+        p.en_attente ? h('button', { type: 'button', class: 'btn petit', onclick: (e) => agir({ action: 'renvoyer', professeur_id: p.id }, e.currentTarget, `Invitation renvoyée à ${p.nom}.`) }, 'Renvoyer') : null,
+        h('button', { type: 'button', class: 'btn petit danger', onclick: (e) => {
+          if (confirm(`Retirer ${p.nom} de « ${c.nom} » ?\nIl ne verra plus les élèves et ne modifiera plus ses cours de cette classe. Ses cours publiés restent.`)) agir({ action: 'retirer', professeur_id: p.id }, e.currentTarget, `${p.nom} n'a plus accès à cette classe.`);
+        } }, 'Retirer')))))
+      : h('p', {}, 'Aucun pour l\'instant. Préviens les familles avant d\'en ajouter un.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: async () => {
+      try { await navigator.clipboard.writeText(texteFamilles); message(fb, true, 'Message copié.'); } catch { message(fb, false, 'Copie impossible.'); }
+    } }, 'Copier le message aux familles')),
+    autres.length ? [h('label', { for: 'prof-existant' }, 'Ajouter un professeur déjà inscrit'), choix,
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn', onclick: (e) => {
+        const p = autres.find((x) => x.id === choix.value);
+        if (!p) { message(fb, false, 'Choisis un professeur.'); return; }
+        if (prevenues()) agir({ action: 'ajouter', professeur_id: p.id }, e.currentTarget, `${p.nom} a maintenant accès à cette classe.`);
+      } }, 'Ajouter'))] : null,
+    h('form', { onsubmit: (e) => {
+      e.preventDefault();
+      if (prevenues()) agir({ action: 'inviter', nom: nom.value, email: email.value.trim() }, bInviter, `Invitation envoyée à ${email.value.trim()}. Le lien est valable 1 heure.`);
+    } },
+    h('h3', {}, 'Inviter un nouveau professeur'),
+    h('label', { for: 'prof-nom' }, 'Nom affiché'), nom,
+    h('label', { for: 'prof-email' }, 'E-mail'), email,
+    h('div', { class: 'row' }, bInviter)),
+    fb);
 }
 
 /** Classement des élèves : ouvert ou fermé, et message à envoyer aux familles avant. */

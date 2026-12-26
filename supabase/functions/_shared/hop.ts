@@ -23,7 +23,7 @@ const CORS = {
   Vary: 'Origin',
 };
 
-export type Role = 'parent' | 'eleve' | 'admin';
+export type Role = 'parent' | 'eleve' | 'admin' | 'professeur';
 
 /** Erreur « normale » renvoyée à l'appli avec un message en français. */
 export class ErreurHop extends Error {

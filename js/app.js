@@ -37,11 +37,14 @@ import { vueAdminClasses, vueAdminClasse } from './vues/admin/classes.js';
 import { vueAdminIA } from './vues/admin/ia.js';
 import { vueCreerChapitre, vueCreation } from './vues/admin/creation-ia.js';
 import { vueRelireContenu } from './vues/admin/relire-ia.js';
+import { vueProf, vueProfClasse } from './vues/prof/classes.js';
+import { vueProfCours, vueProfRelire, vueProfApercu } from './vues/prof/cours.js';
 
 const ELEVE = ['eleve'];
 const PARENT = ['parent'];
 const ADMIN = ['admin'];
-const TOUS = ['eleve', 'parent', 'admin'];
+const PROF = ['professeur'];
+const TOUS = ['eleve', 'parent', 'admin', 'professeur'];
 
 // [motif, vue(params, profil, query), rôles autorisés (absent = public)]
 const ROUTES = [
@@ -55,8 +58,14 @@ const ROUTES = [
   ['/bilan', (_, profil) => vueMonBilan(profil), ELEVE],
   ['/classe', (_, profil) => vueClasse(profil), ELEVE],
   ['/envois', (_, profil) => vueMesEnvois(profil), ELEVE],
-  ['/envoyer', (_, profil, query) => vueEnvoyer(profil, query), ELEVE],
+  ['/envoyer', (_, profil, query) => vueEnvoyer(profil, query), [...ELEVE, ...PROF]],
   ['/moi', (_, profil) => vueMoi(profil), TOUS],
+  ['/prof', (_, profil) => vueProf(profil), PROF],
+  ['/prof/classe/:id', ({ id }, profil) => vueProfClasse(profil, id), PROF],
+  ['/prof/cours', (_, profil) => vueProfCours(profil), PROF],
+  ['/prof/cours/:id', ({ id }, profil) => vueProfRelire(profil, id), PROF],
+  ['/prof/apercu/:id', ({ id }, profil) => vueProfApercu(profil, id), PROF],
+  ['/prof/apercu/:id/:couloir', ({ id, couloir }, profil) => vueProfApercu(profil, id, couloir), PROF],
   ['/parent', (_, profil) => vueParent(profil), PARENT],
   ['/parent/enfant/:id', ({ id }, profil) => vueBilanEnfant(profil, id), PARENT],
   ['/confidentialite', () => vueConfidentialite()],

@@ -30,12 +30,15 @@ async function demarrer(admin: SupabaseClient, corps: Record<string, unknown>) {
     const { data: existante } = await admin.from('generations').select('id').eq('envoi_id', envoiId)
       .in('statut', ['en_cours', 'a_relire', 'erreur']).order('cree_le', { ascending: false }).limit(1).maybeSingle();
     if (existante) return existante.id as string;
-    const { data: e, error } = await admin.from('envois').select('id, matiere, chapitre, photos, texte, statut').eq('id', envoiId).maybeSingle();
+    const { data: e, error } = await admin.from('envois').select('id, matiere, chapitre, photos, texte, statut, classes(niveau)').eq('id', envoiId).maybeSingle();
     if (error) throw error;
     if (!e) throw new ErreurHop(404, 'Envoi introuvable.');
     if (!e.photos.length && !e.texte) throw new ErreurHop(400, 'Cet envoi n\'a plus de photos ni de texte.');
-    // Seulement le cours : pas d'eleve_id, pas de pseudo.
+    // Seulement le cours : pas d'eleve_id, pas de pseudo ni de nom.
     ligne = { envoi_id: e.id, matiere: e.matiere, chapitre: e.chapitre, photos: e.photos.map((p: string) => `envois/${p}`), texte: e.texte };
+    // Envoi d'un professeur : le niveau de la classe visée.
+    const niveau = (e.classes as unknown as { niveau: string } | null)?.niveau;
+    if (niveau) ligne.niveau = niveau;
     if (e.statut === 'recu') await admin.from('envois').update({ statut: 'en_cours' }).eq('id', e.id);
   } else {
     const photos = photosDeposees(corps.photos);

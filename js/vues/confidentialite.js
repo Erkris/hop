@@ -26,6 +26,8 @@ export function vueConfidentialite() {
           '**Parent** : adresse e-mail et mot de passe (enregistré chiffré, illisible même pour l\'administrateur).',
           '**Élève** : un **pseudo** et une **classe**, rien d\'autre. Pas de nom, pas de prénom, pas d\'adresse e-mail, pas de photo de profil. Le dessin de sa grenouille (couleur, accessoires) est aussi gardé.',
           '**Classe** : son nom, son niveau et son année scolaire. Le parent connaît la classe de son enfant ; l\'administrateur voit quels élèves (pseudos) et quelles familles (adresses e-mail) sont dans chaque classe. Les autres familles ne voient pas ces informations.',
+          '**Professeur** : adresse e-mail, mot de passe et nom affiché (ex. « Mme Martin »). Les familles et les autres professeurs de ses classes voient ce nom.',
+          '**Professeurs de la classe** : quand l\'administrateur rattache des professeurs à une classe, ils voient pour chaque élève son **pseudo**, ses **résultats** et ses erreurs fréquentes sur les cours de cette classe, et le jour de sa dernière révision. Ni l\'adresse e-mail des parents, ni les cours envoyés par les élèves, ni les autres classes.',
           '**Classement de la classe** : quand l\'administrateur l\'ouvre, les élèves d\'une même classe voient entre eux leur **pseudo**, leur grenouille, leur nombre d\'**étoiles** et de **trophées**. Ni les notes, ni les erreurs, ni les dates. Le parent peut retirer son enfant à tout moment : il n\'apparaît plus, et ne voit plus le classement.',
           '**Rejoindre une classe** : pour limiter les essais de codes au hasard, l\'adresse IP qui saisit un code ou ouvre un lien est comptée, puis effacée dans la journée.',
           '**Progression** : cartes sues, réponses justes ou fausses, erreurs fréquentes, dates de révision.',
@@ -36,6 +38,7 @@ export function vueConfidentialite() {
         liste(
           'Permettre à l\'élève de réviser et de reprendre là où il s\'était arrêté, sur n\'importe quel appareil.',
           'Permettre au parent de suivre les révisions de son enfant.',
+          'Permettre aux professeurs d\'une classe de proposer des cours et de voir ce qui est à retravailler.',
           'Créer de nouveaux chapitres à partir des cours envoyés.',
         ),
         h('p', {}, 'Aucune donnée n\'est vendue, partagée à des fins commerciales ni utilisée pour de la publicité. Il n\'y a ni mesure d\'audience ni pistage.')),
@@ -63,7 +66,7 @@ export function vueConfidentialite() {
         h('p', {}, 'Vous pouvez consulter, corriger ou supprimer vos données et celles de votre enfant :'),
         liste(
           'depuis l\'espace parent : retirer votre enfant du classement de sa classe, changer la classe (avec le code de la nouvelle classe), supprimer le compte d\'un enfant ;',
-          'depuis l\'onglet « Moi » : supprimer votre compte parent (et ceux de vos enfants) ;',
+          'depuis l\'onglet « Moi » : supprimer votre compte parent (et ceux de vos enfants), ou votre compte professeur ;',
           'ou en écrivant à l\'adresse ci-dessus.',
         ),
         h('p', {}, 'Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).')),

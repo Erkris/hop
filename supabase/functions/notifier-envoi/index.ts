@@ -39,7 +39,7 @@ export default {
 
     const { data: e, error } = await ctx.supabaseAdmin
       .from('envois')
-      .select('id, matiere, chapitre, texte, photos, cree_le, profils(pseudo, classes(nom))')
+      .select('id, matiere, chapitre, texte, photos, cree_le, classes(nom), profils(pseudo, nom, classes(nom))')
       .eq('id', envoiId)
       .maybeSingle();
     if (error) { console.error(error); return Response.json({ erreur: 'Lecture impossible.' }, { status: 500 }); }
@@ -50,14 +50,16 @@ export default {
       return Response.json({ envoye: false });
     }
 
-    const eleve = e.profils as unknown as { pseudo: string; classes: { nom: string } | null } | null;
+    const auteur = e.profils as unknown as { pseudo: string | null; nom: string | null; classes: { nom: string } | null } | null;
+    // Professeur : la classe visée par l'envoi ; élève : la sienne.
+    const classe = (e.classes as unknown as { nom: string } | null) ?? auteur?.classes;
     const n = e.photos.length;
     const texte = [
       'Un nouveau cours vient d\'être envoyé sur Hop.',
       '',
       `Matière : ${e.matiere}`,
       `Chapitre : ${e.chapitre}`,
-      `Élève : ${eleve?.pseudo ?? '?'} (${eleve?.classes?.nom ?? '?'})`,
+      `${auteur?.nom ? 'Professeur' : 'Élève'} : ${auteur?.nom ?? auteur?.pseudo ?? '?'} (${classe?.nom ?? '?'})`,
       `Contenu : ${n} photo${n > 1 ? 's' : ''}${e.texte ? ` et ${e.texte.length} caractères de texte` : ''}`,
       '',
       `Pour le traiter : ${SITE}/#/admin`,

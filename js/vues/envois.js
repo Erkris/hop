@@ -1,5 +1,5 @@
 // =============================================================================
-// Hop · envoi de cours (élève)
+// Hop · envoi de cours (élève ; #/envoyer sert aussi au professeur, avec la classe visée)
 // - #/envoyer : matière, titre du chapitre, photos (10 au plus) et/ou texte.
 //   Les photos sont compressées sur le téléphone, déposées dans le stockage
 //   privé (dossier de l'élève), puis la ligne « envois » est créée.
@@ -27,6 +27,7 @@ export const MATIERES = [
 ];
 export const PHOTOS_MAX = 10;
 export const ENVOIS_PAR_SEMAINE = 5;
+export const ENVOIS_PAR_SEMAINE_PROF = 10;
 
 const ilYAUneSemaine = () => new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
 
@@ -38,7 +39,12 @@ async function envoisCetteSemaine(client, eleveId) {
 }
 
 /** Message lisible pour une erreur d'envoi. */
-function messageErreur(e) {
+function messageErreur(e, prof = false) {
+  if (prof) {
+    if (e?.hint === 'limite_envois') return `Vous avez déjà envoyé ${ENVOIS_PAR_SEMAINE_PROF} cours cette semaine. Vous pourrez en envoyer d'autres dans quelques jours.`;
+    if (!navigator.onLine) return 'Pas de connexion internet. Réessayez quand le réseau est revenu.';
+    return 'L\'envoi n\'a pas marché. Réessayez dans un instant.';
+  }
   if (e?.hint === 'limite_envois') return `Tu as déjà envoyé ${ENVOIS_PAR_SEMAINE} cours cette semaine. Tu pourras en envoyer d'autres dans quelques jours.`;
   if (!navigator.onLine) return 'Pas de connexion internet. Réessaie quand le réseau est revenu.';
   return e?.messagePourEleve ?? 'L\'envoi n\'a pas marché. Réessaie dans un instant.';
@@ -47,12 +53,17 @@ function messageErreur(e) {
 // --- Envoyer un cours ------------------------------------------------------------------
 
 export async function vueEnvoyer(profil, query = new URLSearchParams()) {
+  const prof = profil.role === 'professeur';
+  const retour = prof ? '#/prof/cours' : '#/envois';
+  const maximum = prof ? ENVOIS_PAR_SEMAINE_PROF : ENVOIS_PAR_SEMAINE;
+  /** Tutoiement pour l'élève, vouvoiement pour le professeur. */
+  const dire = (eleve, professeur) => (prof ? professeur : eleve);
   const entete = h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
-    h('p', { class: 'fil' }, h('a', { href: '#/envois' }, '← Mes cours envoyés')),
-    h('h1', {}, 'Envoyer un cours'),
-    h('p', {}, 'Ton cours deviendra des cartes et des exercices pour toute la classe.')));
+    h('p', { class: 'fil' }, h('a', { href: retour }, dire('← Mes cours envoyés', '← Cours'))),
+    h('h1', {}, dire('Envoyer un cours', 'Proposer un cours')),
+    h('p', {}, dire('Ton cours deviendra des cartes et des exercices pour toute la classe.', 'Il devient des cartes et des exercices. Vous les relisez avant que les élèves les voient.'))));
   const corps = h('div', { class: 'wrap etroit' });
-  const vue = cadre(profil, '#/envois', entete, h('div', { class: 'band' }, corps));
+  const vue = cadre(profil, retour, entete, h('div', { class: 'band' }, corps));
 
   if (!navigator.onLine) {
     remplacer(corps, h('p', { class: 'card' }, 'Il faut être connecté à internet pour envoyer un cours.'));
@@ -60,19 +71,26 @@ export async function vueEnvoyer(profil, query = new URLSearchParams()) {
   }
   const client = await sb();
   const deja = await envoisCetteSemaine(client, profil.id);
-  if (deja >= ENVOIS_PAR_SEMAINE) {
-    remplacer(corps, h('p', { class: 'card' }, messageErreur({ hint: 'limite_envois' })));
+  if (deja >= maximum) {
+    remplacer(corps, h('p', { class: 'card' }, messageErreur({ hint: 'limite_envois' }, prof)));
+    return vue;
+  }
+  const classes = prof ? (await client.from('classes').select('id, nom').order('nom')).data ?? [] : [];
+  if (prof && !classes.length) {
+    remplacer(corps, h('p', { class: 'card' }, 'Vous n\'êtes rattaché à aucune classe pour l\'instant.'));
     return vue;
   }
 
   // Champs
+  const classe = prof ? h('select', { id: 'classe', required: true },
+    classes.length > 1 ? h('option', { value: '' }, 'Choisir…') : null, classes.map((c) => h('option', { value: c.id }, c.nom))) : null;
   const matiere = h('select', { id: 'matiere', required: true },
-    h('option', { value: '' }, 'Choisis…'), MATIERES.map((m) => h('option', { value: m, selected: m === query.get('matiere') }, m)));
+    h('option', { value: '' }, dire('Choisis…', 'Choisir…')), MATIERES.map((m) => h('option', { value: m, selected: m === query.get('matiere') }, m)));
   // « Reprendre les photos » d'un envoi refusé : matière et titre déjà remplis.
   const chapitre = h('input', { id: 'chapitre', maxlength: 120, required: true, placeholder: 'ex. Les fractions', value: (query.get('chapitre') ?? '').slice(0, 120) || false });
   const choix = h('input', { id: 'photos', type: 'file', accept: 'image/*', multiple: true, class: 'cache-visuel' });
   const vignettes = h('div', { class: 'vignettes' });
-  const texte = h('textarea', { id: 'texte', rows: 5, maxlength: 20000, placeholder: 'Tu peux aussi recopier ou compléter ton cours ici.' });
+  const texte = h('textarea', { id: 'texte', rows: 5, maxlength: 20000, placeholder: dire('Tu peux aussi recopier ou compléter ton cours ici.', 'Vous pouvez aussi coller votre cours ici, ou préciser ce que vous attendez.') });
   const cache = h('input', { id: 'cache', type: 'checkbox' });
   const fb = h('div', { class: 'fb', role: 'alert' });
   const progression = h('p', { class: 'small', role: 'status' });
@@ -114,11 +132,12 @@ export async function vueEnvoyer(profil, query = new URLSearchParams()) {
     onsubmit: async (e) => {
       e.preventDefault();
       fb.className = 'fb';
-      if (!matiere.value) return erreur('Choisis la matière.');
-      if (!chapitre.value.trim()) return erreur('Écris le titre du chapitre.');
-      if (!photos.length && !texte.value.trim()) return erreur('Ajoute au moins une photo ou du texte.');
-      if (photos.length && !cache.checked) return erreur('Vérifie que ton nom n\'apparaît pas sur les photos, puis coche la case.');
-      if (!navigator.onLine) return erreur(messageErreur());
+      if (prof && !classe.value) return erreur('Choisissez la classe.');
+      if (!matiere.value) return erreur(dire('Choisis la matière.', 'Choisissez la matière.'));
+      if (!chapitre.value.trim()) return erreur(dire('Écris le titre du chapitre.', 'Écrivez le titre du chapitre.'));
+      if (!photos.length && !texte.value.trim()) return erreur(dire('Ajoute au moins une photo ou du texte.', 'Ajoutez au moins une photo ou du texte.'));
+      if (photos.length && !cache.checked) return erreur(dire('Vérifie que ton nom n\'apparaît pas sur les photos, puis coche la case.', 'Vérifiez qu\'aucun nom d\'élève n\'apparaît sur les photos, puis cochez la case.'));
+      if (!navigator.onLine) return erreur(messageErreur(null, prof));
 
       bouton.disabled = true;
       try {
@@ -133,32 +152,35 @@ export async function vueEnvoyer(profil, query = new URLSearchParams()) {
         }
         progression.textContent = 'Dernière étape…';
         const { error } = await client.from('envois').insert({
-          id, matiere: matiere.value, chapitre: chapitre.value.trim(), texte: texte.value.trim() || null, photos: chemins,
+          id, matiere: matiere.value, chapitre: chapitre.value.trim(), texte: texte.value.trim() || null, photos: chemins, ...(prof ? { classe_id: classe.value } : {}),
         });
         if (error) throw error;
         photos.forEach((p) => URL.revokeObjectURL(p.url));
-        sessionStorage.setItem('hop-envoi-ok', '1');
-        location.hash = '#/envois';
+        if (prof) sessionStorage.setItem('hop-prof-message', 'Cours envoyé. Vous recevrez un e-mail quand il sera prêt à relire.');
+        else sessionStorage.setItem('hop-envoi-ok', '1');
+        location.hash = retour;
       } catch (err) {
         console.warn(err);
-        erreur(messageErreur(err));
+        erreur(messageErreur(err, prof));
         progression.textContent = '';
         bouton.disabled = false;
       }
     },
   },
+  prof ? [h('label', { for: 'classe' }, 'Classe'), classe] : null,
   h('label', { for: 'matiere' }, 'Matière'), matiere,
   h('label', { for: 'chapitre' }, 'Titre du chapitre'), chapitre,
   h('div', { class: 'consigne' },
     h('strong', {}, 'Avant la photo : '),
-    'cache ton nom et ton prénom (avec ta main ou un papier). Photographie seulement ton cours, bien à plat et bien éclairé.'),
+    dire('cache ton nom et ton prénom (avec ta main ou un papier). Photographie seulement ton cours, bien à plat et bien éclairé.',
+      'aucun nom d\'élève ne doit être visible. Photographiez seulement le cours, bien à plat et bien éclairé.')),
   h('label', {}, 'Photos (10 au plus)'),
   choix, vignettes, h('div', { class: 'row' }, boutonPhotos), progression,
-  h('label', { class: 'case', for: 'cache' }, cache, h('span', {}, 'Mon nom n\'apparaît sur aucune photo.')),
+  h('label', { class: 'case', for: 'cache' }, cache, h('span', {}, dire('Mon nom n\'apparaît sur aucune photo.', 'Aucun nom d\'élève n\'apparaît sur les photos.'))),
   h('label', { for: 'texte' }, 'Texte (facultatif)'), texte,
   fb,
   h('div', { class: 'row' }, bouton),
-  h('p', { class: 'small' }, `Encore ${ENVOIS_PAR_SEMAINE - deja} envoi${ENVOIS_PAR_SEMAINE - deja > 1 ? 's' : ''} possible${ENVOIS_PAR_SEMAINE - deja > 1 ? 's' : ''} cette semaine.`));
+  h('p', { class: 'small' }, `Encore ${maximum - deja} envoi${maximum - deja > 1 ? 's' : ''} possible${maximum - deja > 1 ? 's' : ''} cette semaine.`));
 
   remplacer(corps, formulaire);
   return vue;

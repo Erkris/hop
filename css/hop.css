@@ -785,3 +785,15 @@ ul.facons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .remarques-fiche { background: var(--warnb, var(--card)); }
 .remarques-fiche ul { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
 .remarques-fiche .corrige { color: var(--ok); font-weight: 700; }
+
+/* --- Espace professeur ------------------------------------------------------ */
+.liste-simple { margin: 8px 0 0; padding-left: 20px; }
+.liste-simple li + li { margin-top: 6px; }
+.difficultes { list-style: none; margin: 8px 0 0; padding: 0; }
+.difficultes li, .eleve-prof summary { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; }
+.difficultes li + li { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.difficultes .small, .eleve-prof summary .small { grid-column: 1 / -1; }
+.difficultes .part, .eleve-prof .part { font-weight: 700; font-variant-numeric: tabular-nums; }
+.eleve-prof summary { cursor: pointer; min-height: 44px; align-content: center; list-style: none; }
+.eleve-prof summary::-webkit-details-marker { display: none; }
+.eleve-prof[open] summary { margin-bottom: 12px; }

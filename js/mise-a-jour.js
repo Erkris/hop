@@ -7,7 +7,7 @@
 // attend que l'utilisateur revienne sur un écran de consultation.
 // =============================================================================
 
-const ECRANS_SURS = /^(#\/?|#\/(matieres|classe|bilan|moi|envois|parent|admin|admin\/contenus|confidentialite|(chapitre|demo)\/[^/?]+))?$/;
+const ECRANS_SURS = /^(#\/?|#\/(matieres|classe|bilan|moi|envois|parent|prof|prof\/cours|admin|admin\/contenus|confidentialite|(chapitre|demo)\/[^/?]+))?$/;
 
 /** Peut-on recharger cet écran sans rien faire perdre ? */
 export const ecranSur = (hash) => ECRANS_SURS.test(hash);
