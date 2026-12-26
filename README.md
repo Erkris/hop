@@ -103,6 +103,14 @@ Régénérer les icônes : `npm install --no-save --no-package-lock @resvg/resvg
 
 À chaque déploiement qui modifie des fichiers du site, augmenter `VERSION` dans `sw.js`.
 
+## Classement de la classe
+
+Écran `#/classe` (élève) : podium et classement, cette semaine (étoiles gagnées depuis lundi) ou au total.
+
+- **Fermé par défaut** : l'admin l'ouvre dans la page d'une classe, après avoir prévenu les familles (message à copier).
+- **Refus** : le parent décoche « Montrer dans le classement de la classe » (table `refus_classement`). L'enfant n'apparaît plus et ne voit plus les autres.
+- Tout est calculé par la base (`classement_classe()`), qui ne donne que pseudo, grenouille, étoiles et trophées. Les étoiles sont datées par un déclencheur (`etoiles_gagnees`) ; la règle est la même que `js/progression/etoiles.js`, les trophées que `js/progression/trophees.js` : modifier les deux ensemble.
+
 ## Espace admin
 
 Connecté avec un compte admin, l'application ouvre quatre onglets :

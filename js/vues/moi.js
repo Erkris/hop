@@ -18,6 +18,7 @@ import { synchroniser } from '../progression/sync.js';
 import { nombreAEnvoyer, effacer, oublierSessions, ProgressionLocale, joursActifs } from '../progression/locale.js';
 import { listerContenus, chargerContenu, oublierContenus } from '../contenu/charger.js';
 import { tropheesEleve } from '../progression/trophees.js';
+import { synchroniserTenue, tenueChangee, oublierTenue } from '../progression/tenue-sync.js';
 import { sb } from '../supabase.js';
 import { cadre, texteSync } from './cadre.js';
 import { appeler } from '../fonctions.js';
@@ -53,7 +54,8 @@ function habillage(profil, etoiles) {
     mascotte({ taille: 132, humeur, tenue: lireTenue(profil.id), classe: humeur === 'joie' ? 'saute' : '' }));
   dessiner();
 
-  const couleurs = choixTeinte('Couleur de ma grenouille', () => dessiner('joie'));
+  const enregistrer = () => { tenueChangee(profil.id); synchroniserTenue(profil).catch(() => {}); };
+  const couleurs = choixTeinte('Couleur de ma grenouille', () => { dessiner('joie'); enregistrer(); });
 
   const armoire = h('ul', { class: 'armoire' });
   const ranger = () => remplacer(armoire, ACCESSOIRES.map((a) => {
@@ -67,6 +69,7 @@ function habillage(profil, etoiles) {
         ranger();
         armoire.children[ACCESSOIRES.indexOf(a)].firstElementChild.focus({ preventScroll: true });
         dessiner('joie');
+        enregistrer();
       },
     }, dessinAccessoire(a.id), h('span', { class: 'prix', 'aria-hidden': 'true' }, ouvert ? a.nom : [String(a.etoiles), etoile({ taille: 14 })])));
   }));
@@ -149,6 +152,7 @@ export async function vueMoi(profil) {
       bDeconnexion.disabled = true;
       // On envoie d'abord ce qui reste, pour ne rien perdre.
       await synchroniser().catch(() => {});
+      await synchroniserTenue(profil).catch(() => {});
       const n = nombreAEnvoyer(profil.id);
       if (n && !confirm(`${n} réponse${n > 1 ? 's' : ''} n'${n > 1 ? 'ont' : 'a'} pas encore été envoyée${n > 1 ? 's' : ''} (pas de réseau). Te déconnecter quand même et les perdre ?`)) {
         bDeconnexion.disabled = false;
@@ -157,6 +161,7 @@ export async function vueMoi(profil) {
       await deconnecter();
       // Appareil partagé : on ne laisse rien de personnel derrière soi.
       effacer(profil.id);
+      oublierTenue(profil.id);
       oublierSessions();
       oublierContenus();
       location.hash = '#/';
@@ -165,6 +170,8 @@ export async function vueMoi(profil) {
 
   const eleve = profil.role === 'eleve';
   const nom = profil.pseudo ?? profil.email ?? 'Mon compte';
+  // Grenouille changée sur un autre appareil ; réseau lent : on n'attend pas plus de 2 s.
+  if (eleve) await Promise.race([synchroniserTenue(profil).catch(() => {}), new Promise((ok) => { setTimeout(ok, 2000); })]);
   const moi = eleve ? await blocsEleve(profil) : null;
   const rond = moi ? null : avatar(nom);
   return cadre(profil, '#/moi',

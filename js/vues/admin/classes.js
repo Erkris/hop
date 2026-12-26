@@ -100,11 +100,12 @@ export async function vueAdminClasse(profil, id) {
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
 
   const client = await sb();
-  const [detail, liste, contenus, liens] = await Promise.all([
+  const [detail, liste, contenus, liens, classement] = await Promise.all([
     appeler('gerer-classe', { action: 'detail', classe_id: id }),
     client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom'),
     client.from('contenus').select('id, matiere, chapitre, titre, publie, commun, classe_origine_id').order('matiere').order('chapitre'),
     client.from('classe_contenus').select('contenu_id').eq('classe_id', id),
+    client.from('classes').select('classement_actif').eq('id', id).maybeSingle(),
   ]);
   const c = detail.classe;
   remplacer(titre, c.nom);
@@ -117,6 +118,7 @@ export async function vueAdminClasse(profil, id) {
     fb,
     blocInvitation(c, fb),
     blocReglages(c),
+    classement.data ? blocClassement(c, classement.data.classement_actif, client) : null,
     blocCours(c, contenus.data ?? [], new Set((liens.data ?? []).map((l) => l.contenu_id)), liste.data ?? [], client),
     blocEleves(c, detail.eleves, liste.data ?? []));
   return vue;
@@ -202,6 +204,30 @@ function blocReglages(c) {
   }, c.inscriptions_ouvertes ? 'Fermer les inscriptions' : 'Rouvrir les inscriptions')),
   fb,
   h('p', { class: 'small' }, `Créée le ${dateCourte(c.cree_le)}.`));
+}
+
+/** Classement des élèves : ouvert ou fermé, et message à envoyer aux familles avant. */
+function blocClassement(c, ouvert, client) {
+  const fb = blocMessage();
+  const texte = `Bonjour,\n\nDans Hop, la classe « ${c.nom} » aura bientôt un classement : chaque élève y verra le pseudo, la grenouille, les étoiles et les trophées de ses camarades. Aucun nom, aucune note, aucune erreur n'est montré.\n\nSi vous préférez que votre enfant n'y apparaisse pas, décochez « Montrer dans le classement de la classe » dans votre espace parent : https://hop.rubs.ovh/#/parent`;
+  const basculer = async (e) => {
+    if (!ouvert && !confirm(`Ouvrir le classement de « ${c.nom} » ?\nLes élèves verront le pseudo, la grenouille, les étoiles et les trophées de leurs camarades. Les familles sont-elles prévenues ?`)) return;
+    e.currentTarget.disabled = true;
+    const { data, error } = await client.from('classes').update({ classement_actif: !ouvert }).eq('id', c.id).select('classement_actif');
+    if (error || !data.length) { message(fb, false, 'Impossible de changer le classement. Réessaie.'); redessiner(); return; }
+    sessionStorage.setItem('hop-admin-message', ouvert ? 'Classement fermé.' : 'Classement ouvert.');
+    redessiner();
+  };
+  return h('section', { class: 'card' },
+    h('h2', {}, 'Classement'),
+    h('p', {}, ouvert ? 'Ouvert : les élèves voient le podium et le classement de la classe.'
+      : 'Fermé. Préviens les familles avant de l\'ouvrir : chaque parent peut retirer son enfant.'),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn', onclick: async () => {
+        try { await navigator.clipboard.writeText(texte); message(fb, true, 'Message copié.'); } catch { message(fb, false, 'Copie impossible.'); }
+      } }, 'Copier le message aux familles'),
+      h('button', { type: 'button', class: `btn ${ouvert ? 'danger' : 'p'}`, onclick: basculer }, ouvert ? 'Fermer le classement' : 'Ouvrir le classement')),
+    fb);
 }
 
 /** Cours de la classe : une case par contenu, regroupés par matière. */

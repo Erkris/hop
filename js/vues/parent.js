@@ -72,9 +72,11 @@ export async function vueParent(profil) {
       return;
     }
     const client = await sb();
-    const [enfants, activite] = await Promise.all([
+    const [enfants, activite, classes, refus] = await Promise.all([
       client.from('profils').select('id, pseudo, classe_id, classes(nom), cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
       client.from('progression_couloirs').select('eleve_id, dernier_passage').order('dernier_passage', { ascending: false }).limit(500),
+      client.from('classes').select('id, classement_actif'),
+      client.from('refus_classement').select('eleve_id'),
     ]);
     if (enfants.error) {
       remplacer(liste, h('p', { class: 'card erreur' }, 'Impossible de charger vos enfants. Réessayez dans un instant.'));
@@ -82,8 +84,13 @@ export async function vueParent(profil) {
     }
     const dernier = {};
     for (const a of activite.data ?? []) dernier[a.eleve_id] ??= a.dernier_passage;
+    // Classement de la classe : ouvert ou non, refusé ou non (null : information indisponible).
+    const classement = (e) => (classes.error || refus.error ? null : {
+      ouvert: Boolean(classes.data.find((c) => c.id === e.classe_id)?.classement_actif),
+      refuse: refus.data.some((r) => r.eleve_id === e.id),
+    });
     remplacer(liste, enfants.data.length
-      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir))
+      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir, classement(e)))
       : h('p', { class: 'card' }, 'Aucun compte enfant pour l\'instant. Créez-le ci-dessous : votre enfant pourra se connecter tout de suite.'));
   }
 
@@ -104,7 +111,7 @@ export async function vueParent(profil) {
 }
 
 /** Carte d'un enfant, avec ses actions. */
-function carteEnfant(enfant, dernierPassage, rafraichir) {
+function carteEnfant(enfant, dernierPassage, rafraichir, classement) {
   const fb = h('div', { class: 'fb', role: 'alert' });
   const zoneForm = h('div', {});
 
@@ -175,12 +182,36 @@ function carteEnfant(enfant, dernierPassage, rafraichir) {
       h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
       h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
       h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe')),
+    classement ? choixClassement(enfant, classement, fb) : null,
     zoneForm,
     fb,
     // Action destructive à part, en bas de la carte.
     h('div', { class: 'row zone-danger' },
       h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
   );
+}
+
+/** « Montrer dans le classement de la classe » : coché sauf refus du parent. */
+function choixClassement(enfant, { ouvert, refuse }, fb) {
+  const id = `classement-${enfant.id}`;
+  const entree = h('input', { id, type: 'checkbox', checked: !refuse });
+  entree.addEventListener('change', async () => {
+    entree.disabled = true;
+    const table = (await sb()).from('refus_classement');
+    const { error } = entree.checked ? await table.delete().eq('eleve_id', enfant.id) : await table.insert({ eleve_id: enfant.id });
+    entree.disabled = false;
+    if (error) {
+      entree.checked = !entree.checked;
+      return retour(fb, false, 'Le choix n\'a pas pu être enregistré. Réessayez dans un instant.');
+    }
+    retour(fb, true, entree.checked ? `${enfant.pseudo} apparaît dans le classement de sa classe.`
+      : `${enfant.pseudo} n'apparaît plus dans le classement, et ne le voit plus.`);
+  });
+  return h('div', { class: 'choix-classement' },
+    h('label', { class: 'case', for: id }, entree, h('span', {}, 'Montrer dans le classement de la classe')),
+    h('p', { class: 'small' }, ouvert
+      ? 'Ses camarades voient son pseudo, sa grenouille, ses étoiles et ses trophées. Rien d\'autre.'
+      : 'Pas encore ouvert dans cette classe. Ses camarades verraient son pseudo, sa grenouille, ses étoiles et ses trophées.'));
 }
 
 /**
@@ -280,6 +311,7 @@ async function formulaireAjout(profil, rafraichir) {
   h('label', { class: 'case', for: 'accord' }, accord,
     h('span', {}, 'Je suis le parent ou le responsable légal de cet enfant et j\'accepte la création de son compte, conformément à la ',
       h('a', { href: '#/confidentialite' }, 'politique de confidentialité'), '.')),
+  h('p', { class: 'small' }, 'Si sa classe a un classement, ses camarades y voient son pseudo, sa grenouille, ses étoiles et ses trophées. Vous pouvez l\'en retirer à tout moment, ici.'),
   fb,
   h('div', { class: 'row' }, bouton));
   return form;

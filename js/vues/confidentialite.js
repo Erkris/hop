@@ -24,8 +24,9 @@ export function vueConfidentialite() {
       section('Quelles données ?',
         liste(
           '**Parent** : adresse e-mail et mot de passe (enregistré chiffré, illisible même pour l\'administrateur).',
-          '**Élève** : un **pseudo** et une **classe**, rien d\'autre. Pas de nom, pas de prénom, pas d\'adresse e-mail, pas de photo de profil.',
-          '**Classe** : son nom, son niveau et son année scolaire. Le parent connaît la classe de son enfant ; l\'administrateur voit quels élèves (pseudos) et quelles familles (adresses e-mail) sont dans chaque classe. Les autres familles ne voient rien de ces informations.',
+          '**Élève** : un **pseudo** et une **classe**, rien d\'autre. Pas de nom, pas de prénom, pas d\'adresse e-mail, pas de photo de profil. Le dessin de sa grenouille (couleur, accessoires) est aussi gardé.',
+          '**Classe** : son nom, son niveau et son année scolaire. Le parent connaît la classe de son enfant ; l\'administrateur voit quels élèves (pseudos) et quelles familles (adresses e-mail) sont dans chaque classe. Les autres familles ne voient pas ces informations.',
+          '**Classement de la classe** : quand l\'administrateur l\'ouvre, les élèves d\'une même classe voient entre eux leur **pseudo**, leur grenouille, leur nombre d\'**étoiles** et de **trophées**. Ni les notes, ni les erreurs, ni les dates. Le parent peut retirer son enfant à tout moment : il n\'apparaît plus, et ne voit plus le classement.',
           '**Rejoindre une classe** : pour limiter les essais de codes au hasard, l\'adresse IP qui saisit un code ou ouvre un lien est comptée, puis effacée dans la journée.',
           '**Progression** : cartes sues, réponses justes ou fausses, erreurs fréquentes, dates de révision.',
           '**Cours envoyés** par l\'élève : photos ou texte, pour créer de nouveaux exercices. L\'élève est invité à masquer son nom avant d\'envoyer.',
@@ -61,7 +62,7 @@ export function vueConfidentialite() {
       section('Vos droits',
         h('p', {}, 'Vous pouvez consulter, corriger ou supprimer vos données et celles de votre enfant :'),
         liste(
-          'depuis l\'espace parent : changer la classe (avec le code de la nouvelle classe), supprimer le compte d\'un enfant ;',
+          'depuis l\'espace parent : retirer votre enfant du classement de sa classe, changer la classe (avec le code de la nouvelle classe), supprimer le compte d\'un enfant ;',
           'depuis l\'onglet « Moi » : supprimer votre compte parent (et ceux de vos enfants) ;',
           'ou en écrivant à l\'adresse ci-dessus.',
         ),

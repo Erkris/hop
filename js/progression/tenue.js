@@ -3,7 +3,8 @@
 // (règles pures testées dans tests/tenue.test.mjs)
 // -----------------------------------------------------------------------------
 // Les étoiles ne baissent jamais : un accessoire débloqué le reste. Le choix est
-// gardé sur l'appareil (clé hop-tenue:<id de l'élève>), comme la couleur (hop-avatar).
+// gardé sur l'appareil (clé hop-tenue:<id de l'élève>), comme la couleur (hop-avatar),
+// et en ligne (js/progression/tenue-sync.js).
 // Une seule pièce par emplacement (tete, yeux, cou).
 // =============================================================================
 

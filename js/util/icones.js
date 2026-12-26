@@ -31,6 +31,8 @@ const TRACES = {
   corbeille: [['path', { d: 'M4 7h16M10 11v6M14 11v6' }], ['path', { d: 'M6 7l1 13h10l1-13M9 7V4h6v3' }]],
   // Étincelles : création par IA
   etincelles: [['path', { d: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z' }], ['path', { d: 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z' }]],
+  // Coupe : trophées
+  coupe: [['path', { d: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6' }]],
   // Flèche vers la gauche : retour
   retour: [['path', { d: 'M15 5l-7 7 7 7' }]],
   // Croix : quitter un couloir
