@@ -38,9 +38,13 @@ node --test --test-concurrency=1 supabase/tests/fonctions/
 # Appliquer les migrations sur le projet
 npx supabase db push --remote
 
-# Déployer les fonctions serveur
+# Déployer les fonctions serveur à la main (sinon automatique, voir ci-dessous)
 npx supabase functions deploy --remote --use-api
 ```
+
+À chaque fusion dans `main` qui modifie `supabase/functions/`, GitHub lance les tests puis met les
+fonctions en ligne (`.github/workflows/fonctions-serveur.yml`, secret `SUPABASE_ACCESS_TOKEN`).
+Les migrations restent à appliquer à la main, **avant** de fusionner.
 
 En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 `ORIGINE_AUTORISEE=http://localhost:8080`. En production, l'origine autorisée est
