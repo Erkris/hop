@@ -89,7 +89,7 @@ function question(q, ctx, surSuivant) {
     if (r.ok) {
       marquerJuste(champ);
       retour(fb, true, `${complet} !${nbIndices ? ' Refais le suivant sans indice.' : ''}`);
-      ctx.noter(nbIndices === 0 && nbEssais === 1, undefined, q);
+      ctx.noter(nbIndices === 0 && nbEssais === 1, undefined, q, { trouve: true });
       return terminer();
     }
     if (r.code) ctx.signalerErreur(r.code, r.message);
