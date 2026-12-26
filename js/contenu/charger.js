@@ -98,6 +98,11 @@ export async function chargerContenu(id) {
   return { id: c.id, donnees: c.donnees };
 }
 
+/** Chapitres copiés sur l'appareil, sans réseau : [{ id, donnees }]. */
+export function contenusCopies() {
+  return (lireJson(CLE_LISTE) ?? []).map((c) => lireJson(PREFIXE + c.id)).filter(Boolean).map(({ id, donnees }) => ({ id, donnees }));
+}
+
 /** Oublie tous les contenus copiés (déconnexion). */
 export function oublierContenus() {
   localStorage.removeItem(CLE_LISTE);

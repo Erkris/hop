@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v32';
+const VERSION = 'hop-v33';
 
 const COQUILLE = [
   './',
@@ -19,6 +19,7 @@ const COQUILLE = [
   './manifest.webmanifest',
   './css/hop.css',
   './css/couloirs.css',
+  './css/ludique.css',
   './fonts/lexend-latin-wght.woff2',
   './icons/favicon.svg',
   './icons/icon-192.png',
@@ -69,10 +70,13 @@ const COQUILLE = [
   './js/progression/bilan.js',
   './js/progression/bilan-chapitre.js',
   './js/progression/trophees.js',
+  './js/progression/tenue.js',
   './js/supabase.js',
   './js/util/dom.js',
   './js/util/icones.js',
   './js/util/matiere.js',
+  './js/util/mascotte.js',
+  './js/util/pictos.js',
   './js/util/theme.js',
   './js/util/svg-propre.js',
   './js/vues/accueil.js',

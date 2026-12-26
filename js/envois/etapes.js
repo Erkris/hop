@@ -56,11 +56,11 @@ export function quandEnvoye(iso, maintenant = new Date()) {
   return `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
 }
 
-/** « 16 couloirs et 30 cartes » d'un contenu (bilan exclu), ou null. */
+/** « 16 étapes et 30 cartes » d'un contenu (bilan exclu), ou null. */
 export function resumeContenu(donnees) {
   const couloirs = donnees?.couloirs?.filter((c) => c.type !== 'bilan') ?? [];
   if (!couloirs.length) return null;
   const cartes = couloirs.filter((c) => c.type === 'cartes').reduce((n, c) => n + (c.cartes?.length ?? 0), 0);
   const s = (n) => (n > 1 ? 's' : '');
-  return `${couloirs.length} couloir${s(couloirs.length)}${cartes ? ` et ${cartes} carte${s(cartes)}` : ''}`;
+  return `${couloirs.length} étape${s(couloirs.length)}${cartes ? ` et ${cartes} carte${s(cartes)}` : ''}`;
 }

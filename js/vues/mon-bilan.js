@@ -8,8 +8,9 @@ import { h, riche, svg } from '../util/dom.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { ProgressionLocale, joursActifs } from '../progression/locale.js';
 import { bilanEleve } from '../progression/bilan.js';
-import { classeMatiere, titreCourt } from '../util/matiere.js';
+import { classeMatiere, titreCourt, enEtapes } from '../util/matiere.js';
 import { iconeCouloir, etoile } from '../util/icones.js';
+import { mascotte } from '../util/mascotte.js';
 import { cadre } from './cadre.js';
 
 const s = (n) => (n > 1 ? 's' : '');
@@ -46,7 +47,7 @@ function carteChapitre(c) {
       h('span', { class: 'textes' },
         h('span', { class: 'matiere-nom' }, c.matiere),
         h('span', { class: 'titre' }, titreCourt(c.titre)),
-        h('span', { class: 'visuellement-cache' }, ` · ${c.faits} couloir${s(c.faits)} terminé${s(c.faits)} sur ${c.total} · `),
+        h('span', { class: 'visuellement-cache' }, ` · ${c.faits} étape${s(c.faits)} terminée${s(c.faits)} sur ${c.total} · `),
         h('span', { class: 'mini-piste', 'aria-hidden': 'true' },
           c.etoilesCouloirs.map((e) => h('span', { class: `e${e}` }))),
         h('span', { class: 'detail' }, detail, h('span', { class: 'visuellement-cache' }, ` étoile${s(c.etoiles)} sur ${c.etoilesMax}`))))));
@@ -65,28 +66,25 @@ export async function vueMonBilan(profil) {
   const pf = b.pointFaible;
 
   return cadre(profil, '#/bilan',
-    h('header', { class: 'band hero entete-bilan' }, h('div', { class: 'wrap' },
-      h('h1', {}, 'Mon bilan'),
-      h('p', { class: 'accroche' }, !commence ? 'Commence un chapitre : ton bilan se remplira ici.'
-        : b.aRevoir ? `${b.aRevoir} carte${s(b.aRevoir)} à revoir aujourd'hui. Quelques minutes suffisent !`
-          : 'Aucune carte à revoir aujourd\'hui. Bravo !'),
+    h('header', { class: 'band hero entete-bilan eau' }, h('div', { class: 'wrap' },
+      h('div', { class: 'titre-mascotte' }, h('h1', {}, 'Mon bilan'), mascotte({ humeur: commence ? 'content' : 'pense', taille: 84 })),
       h('ul', { class: 'vignettes-bilan' },
-        vignette(flammeTrait(), `${b.serie} j`, `de suite${b.serie ? '' : ' : lance ta série !'}`),
+        vignette(flammeTrait(), String(b.serie), `jour${s(b.serie)} de suite`),
         vignette(etoile({ taille: 22 }), String(b.etoiles), `étoile${s(b.etoiles)}`),
         vignette(iconeCouloir({ type: 'cartes' }, { taille: 22 }), String(b.cartesSues), `carte${s(b.cartesSues)} sue${s(b.cartesSues)}`, 'jaune')))),
     h('div', { class: 'band corps-bilan' }, h('div', { class: 'wrap' },
       pf ? h('section', { class: 'point-faible', 'aria-labelledby': 'titre-point-faible' },
-        h('h2', { id: 'titre-point-faible' }, 'Ton point faible'),
+        h('h2', { id: 'titre-point-faible' }, 'À retravailler'),
         h('p', { class: 'couloir-nom' }, pf.couloir),
-        h('p', { class: 'small' }, `${titreCourt(pf.chapitre)} · meilleure séance ${pf.score}\u00a0%`),
-        h('a', { class: 'btn', href: `#/chapitre/${pf.chapitreId}/${encodeURIComponent(pf.couloirId)}` }, 'M\'entraîner maintenant')) : null,
+        h('p', { class: 'small' }, `${titreCourt(pf.chapitre)} · ${pf.score}\u00a0%`),
+        h('a', { class: 'btn', href: `#/chapitre/${pf.chapitreId}/${encodeURIComponent(pf.couloirId)}` }, 'Je m\'entraîne')) : null,
       h('h2', {}, 'Mes chapitres'),
       b.chapitres.length ? h('ul', { class: 'liste-bilan' }, b.chapitres.map(carteChapitre))
         : h('p', { class: 'card' }, 'Aucun chapitre pour l\'instant. Reviens quand ta classe en aura.'),
       h('h2', {}, 'Mes conseils'),
       h('ul', { class: 'conseils-bilan' }, b.conseils.map((k) => h('li', {},
-        riche(k.texte),
-        k.fois ? h('span', { class: 'fois' }, ` Erreur vue ${k.fois} fois.`) : null))),
+        riche(enEtapes(k.texte)),
+        k.fois ? h('span', { class: 'fois' }, ` ×${k.fois}`) : null))),
     )),
   );
 }

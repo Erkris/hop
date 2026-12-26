@@ -1,0 +1,367 @@
+/* =============================================================================
+   Hop · l'univers de la mare (chargé après hop.css et couloirs.css)
+   IDÉE     : la grenouille saute de nénuphar en nénuphar, un par exercice
+   COULEURS : eau (vert d'eau profond) pour l'élève et les pages publiques ;
+              chaque matière garde sa couleur ; jaune pour ce qui est à faire
+   TEXTE    : un titre, un pictogramme ; le détail est derrière « ? »
+   Les écrans parent et admin gardent leur couleur (la classe monde-mare est
+   posée sur <body> par js/app.js).
+   ============================================================================= */
+
+.monde-mare {
+  --tar: #0e756e; --tar2: light-dark(#d9f0ec, #17322f); --line: light-dark(#dbe6e2, #323a49);
+}
+:root {
+  --eau: light-dark(#cfeeea, #0f2b30); --eau2: light-dark(#b7e3de, #163b41);
+  --feuille: light-dark(#57b36a, #3d8f52); --feuille2: light-dark(#3a8f50, #28683a);
+}
+
+/* --- La grenouille ------------------------------------------------------------- */
+.mascotte { flex: none; display: block; overflow: visible; }
+.peau-vert   { --peau: #6fcf6a; --peau2: #48a84f; --ventre: #e4f7c9; }
+.peau-jaune  { --peau: #ffd04d; --peau2: #dba520; --ventre: #fff4cf; }
+.peau-bleu   { --peau: #7db8ff; --peau2: #4c8bdb; --ventre: #e2f0ff; }
+.peau-rose   { --peau: #ff9dbe; --peau2: #dd6d94; --ventre: #ffe7ef; }
+.peau-orange { --peau: #ffa65c; --peau2: #dd7c2c; --ventre: #ffeeda; }
+.mascotte .peau { fill: var(--peau); }
+.mascotte .peau-foncee { fill: var(--peau2); color: var(--peau2); }
+.mascotte path.peau-foncee { fill: none; }
+.mascotte .ventre { fill: var(--ventre); }
+.mascotte :is(.corps, .tete, .yeux, .bras-g, .bras-d) { transform-box: fill-box; }
+.mascotte .corps { transform-origin: 50% 100%; animation: respirer 3s ease-in-out infinite; }
+.mascotte .yeux { transform-origin: 50% 50%; animation: cligner 4.5s infinite; }
+.humeur-joie .bras-g { transform-origin: 100% 100%; animation: coucou .5s ease-in-out infinite alternate; }
+.humeur-joie .bras-d { transform-origin: 0 100%; animation: coucou .5s ease-in-out infinite alternate-reverse; }
+.humeur-oups .tete { transform-origin: 50% 90%; animation: non .5s ease-in-out 2; }
+.mascotte .goutte { animation: goutte 1.6s ease-in infinite; }
+@keyframes respirer { 50% { transform: scale(1.02, .97); } }
+@keyframes cligner { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+@keyframes coucou { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes non { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes goutte { from { transform: none; opacity: 1; } to { transform: translateY(16px); opacity: 0; } }
+/* Un bond : on s'écrase, on s'étire, on retombe. */
+@keyframes bond {
+  0%, 100% { transform: none; }
+  15% { transform: scale(1.12, .82); }
+  45% { transform: translateY(-46px) scale(.93, 1.1); }
+  80% { transform: scale(1.1, .86); }
+}
+.saute > .mascotte, .mascotte.saute { transform-origin: 50% 100%; animation: bond .7s cubic-bezier(.4, 0, .4, 1); }
+.mascotte.fete { transform-origin: 50% 100%; animation: bond .8s cubic-bezier(.4, 0, .4, 1) .2s 3; margin: 0 auto 4px; }
+
+/* Nénuphar */
+.nenuphar { display: block; overflow: visible; }
+.nenuphar-feuille { fill: var(--feuille); }
+.nenuphar-ombre { fill: var(--feuille2); }
+.nenuphar-nervures { stroke: var(--feuille2); stroke-width: 2; stroke-linecap: round; opacity: .55; fill: none; }
+
+/* En-têtes : de l'eau, avec des ronds qui s'élargissent. */
+.eau { position: relative; overflow: hidden; }
+.eau > .wrap { position: relative; }
+.eau::before, .eau::after {
+  content: ''; position: absolute; width: 300px; height: 130px; border-radius: 50%; border: 3px solid #fff;
+  right: -50px; bottom: -20px; opacity: 0; animation: onde 5s ease-out infinite; pointer-events: none;
+}
+.eau::after { animation-delay: 2.5s; }
+@keyframes onde { 0% { transform: scale(.35); opacity: .35; } 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .eau::before { opacity: .16; } }
+
+/* --- Boutons en relief ----------------------------------------------------------- */
+.monde-mare .btn, .couloir .btn { border-radius: 16px; font-weight: 700; transition: transform .08s, box-shadow .08s; }
+.monde-mare .btn:not(.contour), .couloir .btn:not(.contour) { box-shadow: 0 4px 0 var(--relief, var(--line)); border-color: var(--bord, var(--line)); }
+.monde-mare .btn.p, .couloir .btn.p { --relief: color-mix(in srgb, var(--tar) 70%, #000); --bord: var(--tar); }
+.monde-mare .btn.jaune, .couloir .btn.jaune { --relief: #c99a1f; --bord: var(--acc); }
+.monde-mare .btn.blanc { --relief: #00000038; --bord: #fff; }
+.monde-mare .btn.sombre { --relief: #0b1020; --bord: #1b2333; }
+.monde-mare .btn:active:not(:disabled), .couloir .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+/* --- Accueil élève ----------------------------------------------------------------- */
+.accueil-eleve { padding-bottom: 20px; }
+.tete-eleve { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.tete-eleve > div:first-child { min-width: 0; padding-bottom: 10px; }
+.accueil-eleve h1 { margin: 0 0 10px; font-size: clamp(30px, 9vw, 46px); line-height: 1; }
+.accueil-eleve .salut { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 600; opacity: .9; }
+.hero .parole { margin: 12px 0 0; font-size: 17px; font-weight: 700; opacity: 1; }
+.grenouille-accueil { position: relative; flex: none; width: 150px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.grenouille-accueil .mascotte { position: relative; margin: 0 auto -46px; }
+.grenouille-accueil .nenuphar { position: absolute; left: 0; bottom: -58px; width: 150px; }
+.accueil-eleve .semaine { margin-top: 62px; max-width: none; padding: 10px 8px; border-radius: 18px; background: #0000002b; position: relative; }
+
+.carte-revoir {
+  display: flex; align-items: center; gap: 18px; margin: 0 0 22px; padding: 14px 16px; border-radius: 22px; text-decoration: none;
+  background: var(--acc); color: #1b2333; box-shadow: 0 5px 0 #c99a1f; -webkit-tap-highlight-color: transparent;
+}
+.carte-revoir:active { transform: translateY(4px); box-shadow: 0 1px 0 #c99a1f; }
+.carte-revoir:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.paquet { position: relative; flex: none; width: 52px; height: 60px; }
+.paquet :is(i, b) { position: absolute; inset: 0; border-radius: 10px; background: #fff; border: 2px solid #1b2333; }
+.paquet i:nth-child(1) { transform: rotate(-12deg); background: #ffe7a3; }
+.paquet i:nth-child(2) { transform: rotate(7deg); background: #fff3cc; }
+.paquet b { display: grid; place-items: center; font-size: 24px; font-weight: 800; animation: carte-bouge 3s ease-in-out infinite; }
+@keyframes carte-bouge { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-6px) rotate(-4deg); } 90% { transform: translateY(0) rotate(3deg); } }
+.carte-revoir .texte { flex: 1; font-size: 19px; font-weight: 800; }
+.carte-revoir .go { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding-left: 4px; background: #1b2333; color: var(--acc); font-size: 18px; }
+.cartes-a-jour { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-weight: 700; color: var(--ok); }
+.cartes-a-jour span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--okb); }
+
+.tuiles-chapitres { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.tuiles-chapitres li { animation: poser .45s cubic-bezier(.2, .9, .3, 1.2) calc(var(--i) * 70ms) both; }
+@keyframes poser { from { opacity: 0; transform: translateY(22px) scale(.94); } }
+.tuile-chapitre {
+  height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; text-decoration: none; color: var(--ink);
+  background: var(--card); border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); -webkit-tap-highlight-color: transparent;
+}
+.tuile-chapitre:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--line); }
+.tuile-chapitre:hover, .tuile-chapitre:focus-visible { border-color: var(--tar); }
+.tuile-chapitre .image {
+  position: relative; display: grid; place-items: center; height: 112px; color: #fff;
+  background: radial-gradient(circle at 50% 120%, #ffffff2e 0 45%, transparent 46%), radial-gradient(circle at 50% 120%, #ffffff1f 0 75%, transparent 76%), var(--tar);
+}
+.tuile-chapitre:hover .picto { animation: gigoter .5s ease-in-out; }
+@keyframes gigoter { 25% { transform: rotate(-8deg) scale(1.05); } 75% { transform: rotate(8deg) scale(1.05); } }
+.medaille { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #1b2333; }
+.pied-tuile { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px; }
+.tuile-chapitre .titre { font-size: 16px; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+.mesure { display: flex; align-items: center; gap: 8px; }
+.mesure .barre { flex: 1; height: 10px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--tar) 18%, transparent); }
+.mesure .barre span { display: block; height: 100%; width: var(--p); border-radius: inherit; background: var(--tar); animation: remplir 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.gain { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 800; }
+.gain .etoile { color: light-dark(#d99a00, var(--acc)); }
+
+/* --- Chapitre : la mare -------------------------------------------------------------- */
+.tete-chapitre { padding-top: calc(16px + var(--safe-top)); padding-bottom: 18px; }
+.tete-chapitre .wrap, .corps-chapitre { max-width: 1040px; margin-inline: auto; }
+.ligne-titre { display: flex; align-items: center; gap: 12px; }
+.tete-chapitre h1 { flex: 1; margin: 0; font-size: clamp(26px, 7.4vw, 42px); }
+.retour-rond { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #00000033; color: #fff; }
+.picto-tete { flex: none; display: grid; }
+.ligne-avancement { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.ligne-avancement .avancement-ligne { flex: 1; margin: 0; }
+.ligne-avancement .avancement-barre { height: 14px; }
+.ligne-avancement .etoiles-gagnees { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 99px; background: var(--acc); color: #1b2333; font-weight: 800; }
+
+.mare { background: radial-gradient(ellipse 60% 220px at 85% 12%, var(--eau2) 0 60%, transparent 61%), radial-gradient(ellipse 55% 200px at 10% 58%, var(--eau2) 0 60%, transparent 61%), var(--eau); min-height: 60vh; }
+.parcours { position: relative; container-type: inline-size; max-width: 520px; margin: 0 auto; padding: 0; }
+.mare { padding: 44px 10px calc(28px + var(--safe-bottom)); }
+.parcours ol { list-style: none; margin: 0; padding: 0; position: relative; }
+.chemin { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chemin path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 16; }
+.chemin .a-venir { stroke: light-dark(#7fbfb8, #2f5f66); }
+.chemin .parcouru { stroke: var(--acc); }
+.etape { height: 136px; animation: poser .45s cubic-bezier(.2, .9, .3, 1.2) calc(var(--i) * 60ms) both; }
+.etape > a { position: relative; display: block; height: 100%; color: light-dark(#1b2333, #eef1f6); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.etape > a:focus-visible { outline-offset: -4px; border-radius: 20px; }
+.plateau { position: absolute; top: 50%; left: 20%; width: 116px; height: 100px; transform: translate(-50%, -50%); }
+.etape.droite .plateau { left: 80%; }
+.plateau .nenuphar { position: absolute; left: 0; bottom: -6px; width: 116px; }
+.jeton {
+  position: absolute; left: 50%; top: 10px; width: 68px; height: 68px; margin-left: -34px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: var(--tar); border: 4px solid #fff;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--tar) 65%, #000); transition: transform .08s, box-shadow .08s;
+}
+.etape > a:active .jeton { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--tar) 65%, #000); }
+.jeton::before { /* avancement dans l'étape */
+  content: ''; position: absolute; inset: -10px; border-radius: 50%; z-index: -1;
+  background: conic-gradient(var(--acc) calc(var(--p, 0) * 360deg), transparent 0);
+}
+.numero {
+  position: absolute; left: 14px; top: 2px; min-width: 26px; height: 26px; border-radius: 99px; display: grid; place-items: center;
+  background: #1b2333; color: #fff; font-size: 14px; font-weight: 800;
+}
+.etape.en-cours .numero { top: 58px; left: 10px; } /* la grenouille est au-dessus */
+.etape.a-faire .jeton { color: var(--tar); background: light-dark(#fff, #dfe5ee); border-color: light-dark(#ffffffa0, #ffffff40); box-shadow: 0 5px 0 light-dark(#b9d3cf, #7d8a99); }
+.etape.a-faire .nenuphar { opacity: .75; }
+.etape.en-cours .jeton { color: #1b2333; background: var(--acc); box-shadow: 0 5px 0 #c99a1f; animation: pulse 1.6s ease-out infinite; }
+.etape.en-cours .plateau .nenuphar { animation: flotter 3s ease-in-out infinite; }
+@keyframes flotter { 50% { transform: translateY(4px) rotate(-2deg); } }
+.etape.arrivee .jeton { background: #1b2333; color: var(--acc); box-shadow: 0 5px 0 #000; }
+.etape .titres {
+  position: absolute; top: 50%; transform: translateY(-50%); left: calc(20% + 66px); right: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.etape.droite .titres { left: 0; right: calc(20% + 66px); align-items: flex-end; text-align: right; }
+.etape .titre { font-size: 17px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.etape.a-faire .titre { font-weight: 600; opacity: .85; }
+.etape.en-cours .titre { font-size: 19px; font-weight: 800; }
+.etape .etoiles .etoile { width: 22px; height: 22px; color: light-dark(#d99a00, var(--acc)); }
+.etape .reprendre { padding: 8px 14px; border-radius: 99px; font-size: 15px; font-weight: 800; background: #1b2333; color: var(--acc); }
+/* La grenouille, posée sur le jeton de l'étape à faire. */
+.grenouille-parcours { position: absolute; left: var(--x); top: var(--y); margin: -106px 0 0 -35px; pointer-events: none; }
+.grenouille-parcours.arrive { animation: arriver-x .85s linear .35s both; }
+.grenouille-parcours.arrive .mascotte { transform-origin: 50% 100%; animation: arriver-saut .85s ease-in-out .35s both; }
+@keyframes arriver-x { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+@keyframes arriver-saut { 0%, 100% { transform: none; } 12% { transform: scale(1.12, .82); } 50% { transform: translateY(-70px) scale(.92, 1.12); } 88% { transform: scale(1.12, .84); } }
+
+@media (min-width: 901px) {
+  .corps-chapitre { display: flex; align-items: flex-start; gap: 28px; width: min(1040px, 90vw); padding: 28px 0 40px; }
+  .mare { flex: 1; border-radius: 28px; padding: 56px 24px 32px; }
+  .etape .titre { font-size: 19px; }
+  .panneau-chapitre { flex: 0 0 300px; }
+}
+
+/* --- Dans une étape ------------------------------------------------------------------ */
+.bouton-aide {
+  flex: none; width: 44px; height: 44px; margin-right: -4px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--tar2); color: var(--ink); font: 800 20px Lexend, sans-serif; -webkit-tap-highlight-color: transparent;
+}
+.bouton-aide[aria-expanded=true] { background: var(--tar); color: #fff; }
+.bouton-aide:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.segments span { height: 14px; }
+.segments span.juste, .segments span.faux { animation: rebond .4s ease-out; }
+.titre-couloir { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.titre-couloir h2 { flex: 1; margin: 0; font-size: 22px; }
+.icone-titre { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--tar); color: #fff; }
+.titre-couloir .ligne-record { flex: none; margin: 0; font-size: 13px; }
+.aide-couloir {
+  display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 14px; border-radius: 20px;
+  background: var(--tar2); font-size: 15px; animation: glisser .3s ease-out;
+}
+.aide-couloir p { margin: 4px 0 0; }
+.bandeau-reprise { margin: 0 0 14px; }
+.couloir .card { border-radius: 24px; border-width: 2px; }
+.qq { line-height: 1.35; }
+.opts { gap: 12px; }
+.opts .btn, .pick .btn { min-height: 56px; border-radius: 18px; border-color: var(--line); font-size: 17px; }
+.couloir .btn.good { --bord: var(--ok); --relief: var(--ok); }
+.couloir .btn.bad { --bord: var(--ko); --relief: var(--ko); }
+.opts .btn:disabled:not(.good, .bad) { opacity: .4; }
+.entre { animation: entrer .35s cubic-bezier(.2, .8, .3, 1) both; }
+.opts.entre > .btn { animation: entrer .35s cubic-bezier(.2, .8, .3, 1) both; }
+.opts.entre > .btn:nth-child(2) { animation-delay: .06s; }
+.opts.entre > .btn:nth-child(3) { animation-delay: .12s; }
+.opts.entre > .btn:nth-child(n+4) { animation-delay: .18s; }
+.opts.entre > .btn.good { animation: gagne .45s ease-out; }
+.opts.entre > .btn.bad { animation: shake .3s; }
+@keyframes entrer { from { opacity: 0; transform: translateX(28px); } }
+@keyframes gagne { 40% { transform: scale(1.04); } }
+
+/* Retour : la grenouille réagit. */
+.fb-corps { display: flex; align-items: flex-start; gap: 14px; }
+.fb-corps > div { flex: 1; min-width: 0; }
+.fb-corps > .mascotte { margin-top: -8px; }
+.fb.ok .fb-corps > .mascotte { transform-origin: 50% 100%; animation: bond .6s ease-out .15s; }
+.fb-titre { margin: 0 0 4px; font-size: 22px; }
+.fb-serie { margin: 0 0 4px; }
+
+/* Cartes mémoire : une vraie carte qui se retourne. */
+.couloir .flash {
+  min-height: 300px; border-radius: 28px; border-width: 3px; border-color: var(--tar); cursor: pointer; perspective: 900px;
+  box-shadow: 0 6px 0 var(--tar), 7px 12px 0 -1px color-mix(in srgb, var(--tar) 30%, var(--bg));
+}
+.flash > .small { font-weight: 700; margin-bottom: auto; }
+.flash > .row { margin-top: auto; padding-top: 20px; width: 100%; }
+.flash > .row .btn { flex: 1; }
+.flash.retournee { animation: retourner .42s ease-out; background: light-dark(color-mix(in srgb, var(--acc) 14%, #fff), #2b2a26); }
+.flash.retournee .q { font-size: 16px; font-weight: 500; color: var(--soft); }
+.flash .a { font-size: clamp(20px, 5.6vw, 26px); font-weight: 700; color: light-dark(color-mix(in srgb, var(--tar) 85%, #000), color-mix(in srgb, var(--tar) 40%, #fff)); }
+@keyframes retourner { from { transform: rotateY(90deg) scale(.96); } }
+
+/* Fin d'étape */
+.ecran-fin h2 { margin-top: 8px; font-size: 34px; }
+.fin-etoiles { margin-top: 4px; }
+.fin-chiffres { margin-top: 20px; }
+.fin-chiffres > div { border-radius: 20px; }
+.fin-chiffres dd { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.fin-chiffres .eclair { color: var(--acc); }
+.cadeau {
+  display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 12px 16px; border-radius: 20px; text-align: left; text-decoration: none;
+  background: var(--acc); color: #1b2333; animation: etoile .7s cubic-bezier(.2, .9, .3, 1.3) 1.2s both;
+}
+.cadeau .dessin { flex: none; width: 64px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: #fff; }
+.cadeau strong, .cadeau small { display: block; }
+.cadeau strong { font-size: 18px; font-weight: 800; }
+.a-retenir { margin-bottom: 14px; }
+.fin-actions { padding-top: 20px; }
+
+/* --- Bilan, Mes cours, Moi ------------------------------------------------------------ */
+.titre-mascotte { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.titre-mascotte h1 { margin: 0 0 14px; }
+.titre-mascotte .mascotte { margin-bottom: -6px; }
+.entete-bilan .vignettes-bilan { position: relative; }
+.entete-cours { padding-bottom: 0; }
+.onglets a[aria-current=page] .icone { animation: rebond .4s ease-out; }
+
+.monde-mare .entete-moi .wrap { flex-direction: column; text-align: center; gap: 6px; }
+.scene-grenouille { position: relative; width: 210px; height: 190px; }
+.scene-grenouille .mascotte { position: relative; margin: 0 auto; }
+.scene-grenouille .nenuphar { position: absolute; left: 5px; bottom: 0; width: 200px; }
+.monde-mare .identite p { margin: 0; }
+.ma-grenouille { margin-top: 24px; }
+.ma-grenouille h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; }
+.ma-grenouille .teinte span { width: 30px; height: 30px; border-color: var(--line); }
+.ma-grenouille .teinte[aria-checked=true] span { outline-color: var(--ink); }
+.ma-grenouille .teinte:focus-visible { outline-color: var(--ink); }
+.ma-grenouille .teinte-vert span { background: #6fcf6a; }
+.armoire { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.armoire button {
+  width: 100%; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+  border: 2px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); font: 700 13px Lexend, sans-serif;
+  box-shadow: 0 4px 0 var(--line); -webkit-tap-highlight-color: transparent;
+}
+.armoire button[aria-pressed=true] { border-color: var(--tar); background: var(--tar2); box-shadow: 0 4px 0 var(--tar); }
+.armoire button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.armoire .ferme { cursor: default; box-shadow: none; border-style: dashed; color: var(--soft); }
+.armoire .ferme svg:first-child { filter: grayscale(1); opacity: .4; }
+.armoire .prix { display: inline-flex; align-items: center; gap: 3px; }
+.armoire .prix .etoile { color: light-dark(#d99a00, var(--acc)); }
+.grille-trophees .obtenu .rond { animation: rebond .5s ease-out; }
+
+/* --- Accueil public ---------------------------------------------------------------------- */
+.accueil-hero h1 { margin-top: 18px; }
+.actions-accueil { margin-top: 20px; }
+.mare-accueil { position: relative; width: min(340px, 100%); height: 190px; margin-top: 6px; }
+.mare-accueil .nenuphar { position: absolute; width: 116px; bottom: 0; }
+.mare-accueil .n1 { left: 0; }
+.mare-accueil .n2 { left: calc(50% - 58px); bottom: 22px; }
+.mare-accueil .n3 { right: 0; }
+.sauteuse { position: absolute; left: 6px; bottom: 34px; width: 104px; animation: traverser 6s linear infinite; }
+.sauteuse .mascotte { transform-origin: 50% 100%; animation: sauts 6s ease-in-out infinite; }
+.mare-accueil { --saut: calc((min(340px, 90vw) - 116px) / 2); }
+@keyframes traverser {
+  0%, 18% { transform: none; } 27%, 43% { transform: translate(var(--saut), -22px); } 52%, 68% { transform: translate(calc(2 * var(--saut)), 0); }
+  77%, 91% { transform: translate(var(--saut), -22px); } 100% { transform: none; }
+}
+@keyframes sauts {
+  0%, 15%, 30%, 40%, 55%, 65%, 80%, 88% { transform: none; }
+  18%, 43%, 68%, 91% { transform: scale(1.12, .82); }
+  22.5%, 47.5%, 72.5%, 95.5% { transform: translateY(-54px) scale(.93, 1.1); }
+  27%, 52%, 77%, 99% { transform: scale(1.1, .86); }
+}
+.piste-etapes { display: block; background: none; color: var(--ink); border-radius: 0; overflow: visible; }
+.piste-etapes ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.piste-etapes li {
+  display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; gap: 10px; position: relative; padding: 20px 10px 16px; text-align: center;
+  border: 2px solid var(--line); border-radius: 22px; background: var(--card);
+}
+.piste-etapes b { position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: var(--acc); color: #1b2333; }
+.piste-etapes .case-icone { width: 60px; height: 60px; border-radius: 50%; background: var(--tar); }
+.piste-etapes .case-icone .icone { width: 30px; height: 30px; }
+@media (min-width: 901px) {
+  .piste-etapes ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .accueil-hero .wrap > .mare-accueil { grid-column: 2; grid-row: 1 / span 4; align-self: center; justify-self: center; zoom: 1.35; }
+}
+
+/* Bilan d'un chapitre : conseils en cartes ; point faible en relief. */
+.tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tips li { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-size: 15px; }
+.score > div { border-radius: 18px; }
+.monde-mare .point-faible .btn { --relief: color-mix(in srgb, var(--pf) 70%, #000); --bord: var(--pf); }
+.trois-etapes li { display: grid; justify-items: center; gap: 4px; }
+
+/* --- Contrastes en sombre, petits écrans ---------------------------------------------- */
+.monde-mare .onglets a[aria-current=page] { color: light-dark(#0b625c, #7fdcd2); }
+.numero { box-shadow: 0 0 0 2px #fff; }
+.etape .reprendre { background: light-dark(#1b2333, var(--acc)); color: light-dark(var(--acc), #1b2333); }
+.armoire .ouvert > svg { border-radius: 12px; background: light-dark(transparent, #dfe7f0); }
+.couloir .fb.ko .fb-actions .btn { --bord: var(--ko); --relief: color-mix(in srgb, var(--ko) 70%, #000); background: var(--ko); color: light-dark(#fff, #141821); }
+@media (max-width: 374px) {
+  .tuiles-chapitres { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .etape .titre, .etape.en-cours .titre { font-size: 15px; }
+  .etape .titres { left: calc(20% + 60px); }
+  .etape.droite .titres { right: calc(20% + 60px); }
+}
+/* Encart parent sur ordinateur : texte puis les deux boutons côte à côte. */
+@media (min-width: 901px) {
+  .encart-parent { display: block; }
+  .encart-parent .row .btn { flex: 0 0 auto; width: auto; }
+}

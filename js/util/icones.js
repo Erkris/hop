@@ -31,6 +31,8 @@ const TRACES = {
   corbeille: [['path', { d: 'M4 7h16M10 11v6M14 11v6' }], ['path', { d: 'M6 7l1 13h10l1-13M9 7V4h6v3' }]],
   // Étincelles : création par IA
   etincelles: [['path', { d: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z' }], ['path', { d: 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z' }]],
+  // Flèche vers la gauche : retour
+  retour: [['path', { d: 'M15 5l-7 7 7 7' }]],
   // Croix : quitter un couloir
   croix: [['path', { d: 'M6 6l12 12' }], ['path', { d: 'M18 6L6 18' }]],
   // Téléphone avec flèche : installer l'appli

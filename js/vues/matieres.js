@@ -1,17 +1,20 @@
 // =============================================================================
-// Hop · accueil élève (#/matieres) : série de jours et semaine, cartes à
-// revoir toutes matières, puis la liste « Mes chapitres » avec l'avancement
-// (couloirs terminés) de chacun.
+// Hop · accueil élève (#/matieres) : la grenouille et la série de jours, les
+// cartes à revoir toutes matières, puis une tuile par chapitre (pictogramme de la
+// matière, avancement, étoiles).
 // =============================================================================
 
 import { h } from '../util/dom.js';
 import { listerContenus, chargerContenu } from '../contenu/charger.js';
 import { ProgressionLocale, joursActifs } from '../progression/locale.js';
-import { avancementChapitre, serieJours, semaine } from '../progression/serie.js';
+import { serieJours, semaine } from '../progression/serie.js';
+import { etatChapitre } from '../progression/etoiles.js';
 import { fileDuJour } from '../progression/leitner.js';
 import { cadre } from './cadre.js';
-import { classeMatiere, sigleMatiere } from '../util/matiere.js';
-import { flamme } from '../util/icones.js';
+import { classeMatiere, titreCourt } from '../util/matiere.js';
+import { flamme, etoile } from '../util/icones.js';
+import { mascotte, nenuphar } from '../util/mascotte.js';
+import { pictoMatiere } from '../util/pictos.js';
 import { rappelInstallation } from '../installer.js';
 
 /**
@@ -31,26 +34,30 @@ export function resumeChapitre(contenu, prog = new ProgressionLocale(contenu.id)
   return { cartes: cartes.length, sues, aRevoir, scores, commence };
 }
 
-/** Bandeau tartan : salutation et série de jours, phrase d'encouragement, semaine. */
+/** Bandeau : salutation, série de jours, semaine, et la grenouille qui encourage. */
 function bandeauSerie(profil) {
   const jours = joursActifs();
   const n = serieJours(jours);
   const sem = semaine(jours);
   const faitAujourdhui = !sem.some((j) => j.etat === 'aujourdhui');
   const libelles = { fait: 'fait', aujourdhui: 'aujourd\'hui, pas encore fait', avenir: 'à venir', manque: 'pas fait' };
-  const marques = { fait: '✓', aujourdhui: '•', avenir: '', manque: '' };
-  return h('header', { class: 'band hero accueil-eleve' },
-    h('span', { class: 'cercles', 'aria-hidden': 'true' }, h('span', {}), h('span', {})),
+  const marques = { fait: '✓', aujourdhui: '', avenir: '', manque: '' };
+  // Toucher la grenouille la fait sauter (petit plaisir, sans effet sur l'appli).
+  const grenouille = h('div', { class: 'grenouille-accueil', 'aria-hidden': 'true', onclick: () => {
+    grenouille.classList.remove('saute');
+    void grenouille.offsetWidth;
+    grenouille.classList.add('saute');
+  } }, nenuphar({ fleur: true }), mascotte({ humeur: faitAujourdhui ? 'joie' : 'content', taille: 104 }));
+  return h('header', { class: 'band hero accueil-eleve eau' },
     h('div', { class: 'wrap' },
-      h('div', { class: 'tete-serie' },
-        h('h1', {}, `Salut, ${profil.pseudo ?? ''} !`),
-        h('p', { class: 'pastille-serie' }, flamme(),
-          h('span', {}, h('strong', {}, String(n)), ` jour${n > 1 ? 's' : ''}`),
-          h('span', { class: 'visuellement-cache' }, ' de suite'))),
-      h('p', { class: 'accroche' },
-        faitAujourdhui ? 'Bravo, ta série continue ! Reviens demain.'
-          : n ? 'Encore un entraînement aujourd\'hui pour garder ta série.'
-            : 'Termine un couloir aujourd\'hui pour lancer ta série.'),
+      h('div', { class: 'tete-eleve' },
+        h('div', {},
+          h('h1', {}, h('span', { class: 'salut' }, 'Salut '), profil.pseudo ?? ''),
+          h('p', { class: 'pastille-serie' }, flamme(),
+            h('span', {}, h('strong', {}, String(n)), ` jour${n > 1 ? 's' : ''}`),
+            h('span', { class: 'visuellement-cache' }, ' de suite')),
+          h('p', { class: 'parole' }, faitAujourdhui ? 'Bravo ! À demain.' : 'On s\'entraîne ?')),
+        grenouille),
       h('ol', { class: 'semaine', 'aria-label': 'Cette semaine' },
         sem.map((j) => h('li', { class: `jour ${j.etat}`, 'aria-label': `${j.nom} : ${libelles[j.etat]}` },
           h('span', { class: 'rond', 'aria-hidden': 'true' }, marques[j.etat]),
@@ -58,43 +65,37 @@ function bandeauSerie(profil) {
     ));
 }
 
-/** Liste lisible : « A », « A et B », « A, B et C ». */
-const enumerer = (mots) => mots.length < 2 ? mots.join('') : `${mots.slice(0, -1).join(', ')} et ${mots.at(-1)}`;
-
-/** Carte sombre : cartes dues aujourd'hui dans les chapitres commencés. */
+/** Cartes dues aujourd'hui dans les chapitres commencés (rien tant qu'aucun ne l'est). */
 function carteARevoir(resumes) {
   const commences = resumes.filter((x) => x.r?.commence);
+  if (!commences.length) return null;
   const avecCartes = commences.filter((x) => x.r.aRevoir > 0);
   const total = avecCartes.reduce((n, x) => n + x.r.aRevoir, 0);
-  // Le bouton ouvre les cartes du chapitre qui en a le plus à revoir.
+  if (!total) return h('p', { class: 'cartes-a-jour' }, h('span', { 'aria-hidden': 'true' }, '✓'), 'Cartes à jour');
+  // Ouvre les cartes du chapitre qui en a le plus à revoir.
   const cible = [...avecCartes].sort((a, b) => b.r.aRevoir - a.r.aRevoir)[0];
-  const couloirCartes = cible?.contenu.donnees.couloirs.find((c) => c.type === 'cartes');
-  const noms = [...new Set(avecCartes.map((x) => x.ch.matiere))];
-  const matieres = noms.length > 2 ? `${noms.length} matières` : enumerer(noms);
-  const minutes = Math.max(1, Math.round((total * 8) / 60)); // environ 8 secondes par carte
-  return h('section', { class: 'carte-revoir', 'aria-labelledby': 'titre-revoir' },
-    h('span', { class: 'compte', 'aria-hidden': 'true' }, total ? String(total) : '✓'),
-    h('div', { class: 'texte' },
-      h('h2', { id: 'titre-revoir' }, 'Cartes à revoir', h('span', { class: 'visuellement-cache' }, ` : ${total}`)),
-      h('p', {}, !commences.length
-        ? 'Commence un chapitre : ses cartes reviendront ici.'
-        : total ? `${matieres} · ≈ ${minutes} min` : 'Rien à revoir aujourd\'hui. Reviens demain !')),
-    total && couloirCartes
-      ? h('a', { class: 'btn jaune', href: `#/chapitre/${cible.ch.id}/${couloirCartes.id}`,
-        'aria-label': `Réviser, en commençant par « ${cible.ch.titre} » (${cible.r.aRevoir} cartes)` }, 'Go')
-      : null);
+  const couloirCartes = cible.contenu.donnees.couloirs.find((c) => c.type === 'cartes');
+  return h('a', { class: 'carte-revoir', href: `#/chapitre/${cible.ch.id}/${couloirCartes.id}`,
+    'aria-label': `Réviser : ${total} carte${total > 1 ? 's' : ''} à revoir, en commençant par « ${cible.ch.titre} »` },
+  h('span', { class: 'paquet', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('b', {}, String(total))),
+  h('span', { class: 'texte' }, `carte${total > 1 ? 's' : ''} à revoir`),
+  h('span', { class: 'go', 'aria-hidden': 'true' }, '▶'));
 }
 
-/** Ligne d'un chapitre : pastille de matière, titre, pourcentage et barre. */
-function ligneChapitre({ ch, a }) {
+/** Tuile d'un chapitre : pictogramme, titre, barre et étoiles. */
+function tuileChapitre({ ch, a }, i) {
   const fini = a && a.total && a.faits === a.total;
-  return h('li', {}, h('a', { class: `ligne-chapitre ${classeMatiere(ch.matiere)}`, href: `#/chapitre/${ch.id}` },
-    h('span', { class: 'sigle', 'aria-hidden': 'true' }, sigleMatiere(ch.matiere)),
-    h('span', { class: 'titre' }, ch.titre),
-    h('span', { class: 'visuellement-cache' }, ` · ${ch.matiere}${a ? ` · ${a.faits} couloir${a.faits > 1 ? 's' : ''} terminé${a.faits > 1 ? 's' : ''} sur ${a.total}` : ''}`),
-    a ? h('span', { class: 'pourcent' }, fini ? 'Fini !' : `${a.pourcent}\u00a0%`)
-      : h('span', { class: 'small hors-ligne' }, 'Au retour du réseau'),
-    a ? h('span', { class: 'barre', 'aria-hidden': 'true', style: `--p: ${a.pourcent}%` }, h('span', {})) : null));
+  return h('li', { style: `--i: ${i}` }, h('a', { class: `tuile-chapitre ${classeMatiere(ch.matiere)}`, href: `#/chapitre/${ch.id}` },
+    h('span', { class: 'image' }, pictoMatiere(ch.matiere, { taille: 72 }),
+      fini ? h('span', { class: 'medaille', 'aria-hidden': 'true' }, etoile({ taille: 20 })) : null),
+    h('span', { class: 'pied-tuile' },
+      h('span', { class: 'visuellement-cache' }, `${ch.matiere} : `),
+      h('span', { class: 'titre' }, titreCourt(ch.titre)),
+      a ? h('span', { class: 'mesure', 'aria-hidden': 'true' },
+        h('span', { class: 'barre', style: `--p: ${a.total ? (100 * a.faits) / a.total : 0}%` }, h('span', {})),
+        h('span', { class: 'gain' }, String(a.etoiles), etoile({ taille: 14 })))
+        : h('span', { class: 'small' }, 'Au retour du réseau'),
+      a ? h('span', { class: 'visuellement-cache' }, ` · ${a.faits} étape${a.faits > 1 ? 's' : ''} sur ${a.total}, ${a.etoiles} étoile${a.etoiles > 1 ? 's' : ''}${fini ? ', chapitre fini' : ''}`) : null)));
 }
 
 export async function vueMatieres(profil) {
@@ -106,20 +107,17 @@ export async function vueMatieres(profil) {
     resumes.push({
       ch, contenu,
       r: contenu ? resumeChapitre(contenu) : null,
-      a: contenu ? avancementChapitre(contenu.donnees.couloirs, new ProgressionLocale(ch.id)) : null,
+      a: contenu ? etatChapitre(contenu.donnees.couloirs, new ProgressionLocale(ch.id)) : null,
     });
   }
-  const enCours = resumes.filter((x) => x.a && x.r?.commence && x.a.faits < x.a.total).length;
 
   return cadre(profil, '#/matieres',
     bandeauSerie(profil),
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
       rappelInstallation(),
       liste.length ? carteARevoir(resumes) : null,
-      h('div', { class: 'titre-liste' },
-        h('h2', {}, 'Mes chapitres'),
-        enCours ? h('span', { class: 'small' }, `${enCours} en cours`) : null),
-      liste.length ? h('ul', { class: 'liste-chapitres' }, resumes.map(ligneChapitre)) : h('p', { class: 'card' },
+      h('h2', { class: 'visuellement-cache' }, 'Mes chapitres'),
+      liste.length ? h('ul', { class: 'tuiles-chapitres' }, resumes.map(tuileChapitre)) : h('p', { class: 'card' },
         navigator.onLine ? 'Aucun chapitre n\'est encore publié. Reviens bientôt !' : 'Connecte-toi à internet une première fois pour télécharger les chapitres.'))),
   );
 }

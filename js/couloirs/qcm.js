@@ -7,14 +7,14 @@
 
 import { h, remplacer, riche } from '../util/dom.js';
 import { melanger } from '../gabarits.js';
-import { blocRetour, retour } from './commun.js';
+import { blocRetour, retour, entrer } from './commun.js';
 
 export function monterQcm(co, ctx) {
   let file = [];
   let numero = 0;
   const nom = co.nom_question ?? 'Question';
-  const juste = co.retours?.juste ?? 'Bravo !';
-  const faux = co.retours?.faux ?? 'Pas tout à fait.';
+  const juste = co.retours?.juste ?? '';
+  const faux = co.retours?.faux ?? '';
 
   const num = h('div', { class: 'small' });
   const question = h('div', { class: 'qq' });
@@ -29,6 +29,7 @@ export function monterQcm(co, ctx) {
     });
     numero++;
     num.textContent = `${nom} ${numero}`;
+    entrer(question, options);
     remplacer(question, riche(q.question));
     retour(fb, null);
     bSuivante.hidden = true;
@@ -47,7 +48,7 @@ export function monterQcm(co, ctx) {
         if (ordre[k] === q.bonne) b.classList.add('good');
       });
       if (!ok) bouton.classList.add('bad');
-      retour(fb, ok, `${ok ? juste : faux} `, riche(q.explication ?? ''));
+      retour(fb, ok, (ok ? juste : faux) && `${ok ? juste : faux} `, riche(q.explication ?? ''));
       ctx.noter(ok, q.explication, q);
       bSuivante.hidden = false;
       bSuivante.focus();
