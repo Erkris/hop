@@ -1,6 +1,6 @@
 // =============================================================================
 // Hop · espace admin : envois reçus
-// - #/admin?statut=…&matiere=… : liste filtrable par statut et matière.
+// - #/admin?statut=…&matiere=…&classe=… : liste filtrable par statut, classe et matière.
 // - #/admin/envoi/<id> : photos (liens signés de 60 s), texte, traitement :
 //   prendre en charge, relier à un contenu et marquer publié, refuser avec un
 //   message pour l'élève, supprimer.
@@ -8,7 +8,8 @@
 // lien signé valable 60 secondes.
 // =============================================================================
 
-import { h, remplacer } from '../../util/dom.js';
+import { ajouter, h, remplacer } from '../../util/dom.js';
+import { nomDeClasse, trierClasses } from '../../util/listes.js';
 import { sb } from '../../supabase.js';
 import { cadre } from '../cadre.js';
 import { MATIERES } from '../envois.js';
@@ -41,12 +42,13 @@ const chezLeProf = (e) => estProf(e) && e.statut === 'en_cours' && Boolean(e.con
 export async function vueAdminEnvois(profil, query) {
   const statut = FILTRES_STATUT.some(([v]) => v === query.get('statut')) ? query.get('statut') : 'a-traiter';
   const matiere = query.get('matiere') ?? '';
+  const classe = query.get('classe') ?? '';
   const liste = h('div', { class: 'liste-chapitres' });
-  const compte = h('p', { class: 'small' });
+  const compte = h('p', { class: 'small compte-liste' });
 
   const changer = (cle, valeur) => {
-    const q = new URLSearchParams({ statut, matiere, [cle]: valeur });
-    if (!q.get('matiere')) q.delete('matiere');
+    const q = new URLSearchParams({ statut, matiere, classe, [cle]: valeur });
+    for (const k of ['matiere', 'classe']) if (!q.get(k)) q.delete(k);
     location.hash = `#/admin?${q}`;
   };
   const choixStatut = h('select', { id: 'filtre-statut', onchange: (e) => changer('statut', e.target.value) },
@@ -55,29 +57,37 @@ export async function vueAdminEnvois(profil, query) {
     h('option', { value: '' }, 'Toutes les matières'),
     [...new Set([...MATIERES, matiere].filter(Boolean))].map((m) => h('option', { value: m, selected: m === matiere }, m)));
 
+  const choixClasse = h('select', { id: 'filtre-classe', onchange: (e) => changer('classe', e.target.value) }, h('option', { value: '' }, 'Toutes les classes'));
+
   if (!navigator.onLine) remplacer(liste, horsLigne());
   else {
     const client = await sb();
+    const { data: brutes } = await client.from('classes').select('id, nom, niveau, annee_scolaire');
+    const classes = trierClasses(brutes ?? []);
+    ajouter(choixClasse, classes.map((c) => h('option', { value: c.id, selected: c.id === classe }, nomDeClasse(c, classes))));
     let req = client.from('envois')
-      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, contenu_id, classes(nom), profils(pseudo, nom, classes(nom))')
+      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, contenu_id, classe_id, classes(nom), profils(pseudo, nom, classe_id, classes(nom))')
       .order('cree_le', { ascending: false }).limit(200);
     if (statut === 'a-traiter') req = req.in('statut', ['recu', 'en_cours']);
     else if (statut !== 'tous') req = req.eq('statut', statut);
     if (matiere) req = req.eq('matiere', matiere);
-    const { data, error } = await req;
+    const { data: recus, error } = await req;
+    // Classe visée par le professeur, ou classe de l'élève.
+    const data = (recus ?? []).filter((e) => !classe || (e.classe_id ?? e.profils?.classe_id) === classe);
     if (error) remplacer(liste, h('p', { class: 'card erreur' }, 'Impossible de charger les envois. Réessaie dans un instant.'));
     else {
-      compte.textContent = `${data.length} envoi${data.length > 1 ? 's' : ''}${data.length === 200 ? ' (les 200 plus récents)' : ''}`;
+      compte.textContent = `${data.length} envoi${data.length > 1 ? 's' : ''}${recus.length === 200 ? ' (parmi les 200 plus récents)' : ''}`;
       remplacer(liste, data.length ? data.map(carte) : h('p', { class: 'card' }, 'Aucun envoi pour ce filtre.'));
     }
   }
 
   return cadre(profil, '#/admin',
-    entete('Envois reçus', 'Les cours envoyés par les élèves et les professeurs, à transformer en contenus.'),
+    entete('Envois reçus'),
     h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
-      h('div', { class: 'filtres' },
-        h('div', {}, h('label', { for: 'filtre-statut' }, 'Statut'), choixStatut),
-        h('div', {}, h('label', { for: 'filtre-matiere' }, 'Matière'), choixMatiere)),
+      h('div', { class: 'filtres filtres-gestion' },
+        h('div', {}, h('label', { for: 'filtre-classe' }, 'Classe'), choixClasse),
+        h('div', {}, h('label', { for: 'filtre-matiere' }, 'Matière'), choixMatiere),
+        h('div', {}, h('label', { for: 'filtre-statut' }, 'Statut'), choixStatut)),
       compte, liste)));
 }
 

@@ -1,12 +1,11 @@
 // =============================================================================
 // Hop · espace admin : classes
-// - #/admin/classes : toutes les classes (élèves, cours, inscriptions), et
-//   création d'une classe.
-// - #/admin/classe/<id> : invitation (code lisible, lien à copier ou
-//   partager, renouvellement), réglages (nom, niveau, année, inscriptions
-//   ouvertes ou fermées), professeurs (inviter, ajouter, retirer), cours de la
-//   classe (cases à cocher par matière),
-//   élèves et familles (changer un élève de classe).
+// - #/admin/classes : classes de l'année (recherche dès qu'il y en a beaucoup),
+//   années passées repliées, création d'une classe.
+// - #/admin/classe/<id>[?onglet=…] : une classe, en quatre parties.
+//   Élèves : invitation (code, lien), élèves et familles, changement de classe.
+//   Cours : cases à cocher, filtrées par niveau et par matière.
+//   Profs : inviter, ajouter, retirer. Réglages : nom, inscriptions, classement.
 // Le code et le jeton ne sont lisibles que par le serveur : tout ce qui les
 // touche passe par la fonction gerer-classe. Les cours cochés passent par la
 // RLS (rôle admin).
@@ -16,27 +15,21 @@ import { h, remplacer } from '../../util/dom.js';
 import { sb } from '../../supabase.js';
 import { appeler } from '../../fonctions.js';
 import { cadre } from '../cadre.js';
-import { entete, dateCourte, message, blocMessage, redessiner, horsLigne } from './commun.js';
+import { enteteGestion, listeFiltrable, ongletsInternes, volet } from '../gestion.js';
+import { toutLire } from '../../util/pages.js';
+import { annee, anneeScolaire, nomDeClasse, pluriel, rangerClasses, trierClasses } from '../../util/listes.js';
+import { dateCourte, message, blocMessage, redessiner, horsLigne } from './commun.js';
 
-/** Année scolaire en cours : à partir d'août, l'année qui commence. */
-export function anneeScolaire(d = new Date()) {
-  const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
-  return `${y}-${y + 1}`;
-}
 /** « K7M2QX » → « K7M 2QX » (plus facile à dicter et à recopier). */
 export const codeLisible = (code) => `${code.slice(0, 3)} ${code.slice(3)}`;
 /** Lien d'invitation, sur l'adresse du site affiché. */
 export const lienInvitation = (jeton) => `${location.origin}${location.pathname}#/rejoindre/${jeton}`;
-const annee = (a) => a.replace('-', '–');
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 // --- Liste et création -------------------------------------------------------------
 
 export async function vueAdminClasses(profil) {
   const corps = h('div', { class: 'wrap etroit pile-admin' });
-  const vue = cadre(profil, '#/admin/classes',
-    entete('Classes', 'Crée les classes, choisis leurs cours, et donne aux familles le lien ou le code.'),
-    h('div', { class: 'band' }, corps));
+  const vue = cadre(profil, '#/admin/classes', enteteGestion('Classes'), h('div', { class: 'band' }, corps));
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
 
   const fb = blocMessage();
@@ -50,18 +43,16 @@ export async function vueAdminClasses(profil) {
   const bCreer = h('button', { class: 'btn p', type: 'submit' }, 'Créer la classe');
   const fbCreer = blocMessage();
   const formulaire = h('form', {
-    class: 'card',
     onsubmit: async (e) => {
       e.preventDefault();
       bCreer.disabled = true;
       try {
         const { classe } = await appeler('gerer-classe', { action: 'creer', nom: nom.value, niveau: niveau.value, annee_scolaire: an.value.trim() });
-        sessionStorage.setItem('hop-admin-message', `Classe « ${classe.nom} » créée. Choisis ses cours, puis envoie le lien aux familles.`);
-        location.hash = `#/admin/classe/${classe.id}`;
+        sessionStorage.setItem('hop-admin-message', `Classe « ${classe.nom} » créée. Choisis ses cours, puis invite les familles depuis l'onglet « Élèves ».`);
+        location.hash = `#/admin/classe/${classe.id}?onglet=cours`;
       } catch (er) { message(fbCreer, false, er.message); bCreer.disabled = false; }
     },
   },
-  h('h2', {}, 'Nouvelle classe'),
   h('label', { for: 'classe-nom' }, 'Nom'), nom,
   h('div', { class: 'champs-2' },
     h('div', {}, h('label', { for: 'classe-niveau' }, 'Niveau'), niveau),
@@ -69,66 +60,87 @@ export async function vueAdminClasses(profil) {
   fbCreer,
   h('div', { class: 'row' }, bCreer));
 
-  let classes;
-  try { ({ classes } = await appeler('gerer-classe', { action: 'lister' })); } catch (e) {
-    remplacer(corps, fb, h('p', { class: 'card erreur' }, e.message), formulaire);
+  const [r, profs] = await Promise.all([
+    appeler('gerer-classe', { action: 'lister' }).catch((e) => ({ erreur: e.message })),
+    sb().then((client) => client.from('professeurs_classes').select('classe_id')),
+  ]);
+  if (r.erreur) {
+    remplacer(corps, fb, h('p', { class: 'card erreur' }, r.erreur), volet('Nouvelle classe', formulaire));
     return vue;
   }
+  const nProfs = new Map();
+  for (const p of profs.data ?? []) nProfs.set(p.classe_id, (nProfs.get(p.classe_id) ?? 0) + 1);
+  const { actuelles, passees } = rangerClasses(r.classes);
+
+  const carte = (c) => h('a', { class: 'card carte-classe-admin', href: `#/admin/classe/${c.id}` },
+    h('span', { class: 'envoi-tete' },
+      h('span', { class: 'titre' }, c.nom),
+      // Ouverte est le cas normal : seule l'exception est signalée.
+      c.inscriptions_ouvertes ? h('span', { class: 'code-petit', 'aria-label': `Code ${c.code.split('').join(' ')}` }, codeLisible(c.code)) : h('span', { class: 'statut refuse' }, 'Inscriptions fermées')),
+    h('span', { class: 'small' }, [pluriel(c.eleves, 'élève'), nProfs.get(c.id) ? pluriel(nProfs.get(c.id), 'professeur') : null, pluriel(c.cours, 'cours')].filter(Boolean).join(' · ')));
+  const liste = (cle, classes) => listeFiltrable({
+    cle, elements: classes, rendre: carte, mot: 'classe', indication: 'Chercher une classe',
+    texte: (c) => `${c.nom} ${c.niveau} ${c.annee_scolaire} ${c.code}`,
+    filtres: [{ id: 'niveau', libelle: 'Niveau', tout: 'Tous les niveaux', options: classes.length > 7 ? [...new Set(classes.map((c) => c.niveau))].map((n) => [n, n]) : [], garder: (c, v) => c.niveau === v }],
+    // L'année n'est écrite que s'il y en a plusieurs (rentrée préparée, années passées).
+    groupe: new Set(classes.map((c) => c.annee_scolaire)).size > 1 || cle === 'classes-passees' ? (c) => annee(c.annee_scolaire) : null,
+  });
 
   remplacer(corps,
     fb,
-    classes.length
-      ? h('div', { class: 'liste-chapitres' }, classes.map((c) => h('a', { class: 'card carte-classe-admin', href: `#/admin/classe/${c.id}` },
-        h('span', { class: 'envoi-tete' },
-          h('span', { class: 'titre' }, c.nom),
-          h('span', { class: `statut ${c.inscriptions_ouvertes ? 'publie' : 'refuse'}` }, c.inscriptions_ouvertes ? 'Ouverte' : 'Fermée')),
-        h('span', { class: 'small' }, `${c.niveau} · ${annee(c.annee_scolaire)} · ${pluriel(c.eleves, 'élève')} · ${pluriel(c.cours, 'cours')}`),
-        h('span', { class: 'code-petit' }, codeLisible(c.code)))))
-      : h('p', { class: 'card' }, 'Aucune classe pour l\'instant : crée la première ci-dessous.'),
-    formulaire);
+    volet('Nouvelle classe', formulaire, { ouvert: !r.classes.length }),
+    r.classes.length ? null : h('p', { class: 'card' }, 'Aucune classe pour l\'instant : crée la première ci-dessus.'),
+    actuelles.length ? liste('classes', actuelles) : null,
+    passees.length ? volet('Années passées', liste('classes-passees', passees), { resume: pluriel(passees.length, 'classe'), ouvert: !actuelles.length }) : null);
   return vue;
 }
 
 // --- Une classe --------------------------------------------------------------------
 
-export async function vueAdminClasse(profil, id) {
+export async function vueAdminClasse(profil, id, query = new URLSearchParams()) {
   const corps = h('div', { class: 'wrap etroit pile-admin' });
   const titre = h('h1', {}, 'Classe');
   const vue = cadre(profil, '#/admin/classes',
-    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
-      h('p', { class: 'fil' }, h('a', { href: '#/admin/classes' }, '← Classes')), titre)),
+    enteteGestion(titre, { retour: { href: '#/admin/classes', texte: 'Classes' } }),
     h('div', { class: 'band' }, corps));
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
 
   const client = await sb();
   const [detail, liste, contenus, liens, classement, profs] = await Promise.all([
     appeler('gerer-classe', { action: 'detail', classe_id: id }),
-    client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom'),
-    client.from('contenus').select('id, matiere, chapitre, titre, publie, commun, classe_origine_id').order('matiere').order('chapitre'),
+    client.from('classes').select('id, nom, niveau, annee_scolaire'),
+    toutLire(() => client.from('contenus').select('id, niveau, matiere, chapitre, titre, publie, commun, classe_origine_id').order('matiere').order('chapitre').order('id')),
     client.from('classe_contenus').select('contenu_id').eq('classe_id', id),
     client.from('classes').select('classement_actif').eq('id', id).maybeSingle(),
     appeler('gerer-professeur', { action: 'lister' }).catch(() => null),
   ]);
   const c = detail.classe;
+  const classes = trierClasses(liste.data ?? []);
   remplacer(titre, c.nom);
+  vue.querySelector('.hero-gestion .wrap').append(h('p', {}, `${c.niveau} · ${annee(c.annee_scolaire)}`));
 
   const fb = blocMessage();
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fb, true, dejaDit); }
 
+  const coches = new Set((liens.data ?? []).map((l) => l.contenu_id));
+  const professeurs = profs?.professeurs ?? null;
   remplacer(corps,
     fb,
-    blocInvitation(c, fb),
-    blocReglages(c),
-    blocProfesseurs(c, profs?.professeurs ?? null),
-    classement.data ? blocClassement(c, classement.data.classement_actif, client) : null,
-    blocCours(c, contenus.data ?? [], new Set((liens.data ?? []).map((l) => l.contenu_id)), liste.data ?? [], client),
-    blocEleves(c, detail.eleves, liste.data ?? []));
+    ongletsInternes({
+      base: `#/admin/classe/${id}`, courant: query.get('onglet') ?? 'eleves', etiquette: `Classe ${c.nom}`,
+      onglets: [
+        { cle: 'eleves', titre: 'Élèves', compte: detail.eleves.length, contenu: () => [blocInvitation(c, fb, !detail.eleves.length), blocEleves(c, detail.eleves, classes)] },
+        { cle: 'cours', titre: 'Cours', contenu: () => blocCours(c, contenus.data ?? [], coches, classes, client) },
+        { cle: 'profs', titre: 'Profs', compte: professeurs?.filter((p) => p.classes.includes(id)).length ?? '?', contenu: () => blocProfesseurs(c, professeurs) },
+        { cle: 'reglages', titre: 'Réglages', contenu: () => [classement.data ? blocClassement(c, classement.data.classement_actif, client) : null, blocReglages(c)] },
+      ],
+    }));
   return vue;
 }
 
 /** Code et lien d'invitation : copier, partager, renouveler. */
-function blocInvitation(c, fb) {
+function blocInvitation(c, fb, vide) {
   const lien = lienInvitation(c.jeton);
   const fbCopie = blocMessage();
   const copier = async (texte, quoi) => {
@@ -145,30 +157,29 @@ function blocInvitation(c, fb) {
   }, 'Partager le lien') : null;
   const renouveler = async (e) => {
     if (!confirm(`Renouveler le code et le lien de « ${c.nom} » ?\nL'ancien code et l'ancien lien ne marcheront plus. Les comptes déjà créés ne changent pas.`)) return;
-    e.currentTarget.disabled = true;
+    const bouton = e.currentTarget;
+    bouton.disabled = true;
     try {
       await appeler('gerer-classe', { action: 'renouveler', classe_id: c.id });
       sessionStorage.setItem('hop-admin-message', 'Nouveau code et nouveau lien créés : les anciens ne marchent plus.');
       redessiner();
-    } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+    } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
   };
 
-  return h('section', { class: 'card invitation-classe' },
-    h('h2', {}, 'Inviter les familles'),
-    c.inscriptions_ouvertes ? null : h('p', { class: 'fb ko' }, 'Inscriptions fermées : ni le code ni le lien ne permettent de rejoindre la classe.'),
-    h('p', { class: 'label' }, 'Code de la classe'),
+  if (!c.inscriptions_ouvertes) {
+    return h('p', { class: 'card' }, 'Inscriptions fermées : ni le code ni le lien ne permettent de rejoindre la classe. Pour les rouvrir, va dans « Réglages ».');
+  }
+  const bMessage = h('button', { type: 'button', class: partager ? 'btn' : 'btn p', onclick: () => copier(texteInvitation, 'Message') }, 'Copier un message');
+  return volet('Inviter les familles', [
     h('p', { class: 'code-grand', 'aria-label': `Code : ${c.code.split('').join(' ')}` }, codeLisible(c.code)),
-    h('p', { class: 'small' }, 'À saisir sur hop.rubs.ovh, « J\'ai un code de classe ». Sans 0, O, 1, I ni L : pas de confusion possible.'),
-    h('p', { class: 'label' }, 'Lien d\'invitation'),
-    h('p', { class: 'lien-invitation' }, lien),
+    h('p', { class: 'small' }, 'À saisir sur hop.rubs.ovh, « J\'ai un code de classe ». Le message copié contient aussi le lien.'),
+    h('div', { class: 'row' }, partager, bMessage),
     h('div', { class: 'row' },
-      partager,
-      h('button', { type: 'button', class: partager ? 'btn' : 'btn p', onclick: () => copier(lien, 'Lien') }, 'Copier le lien'),
-      h('button', { type: 'button', class: 'btn', onclick: () => copier(c.code, 'Code') }, 'Copier le code'),
-      h('button', { type: 'button', class: 'btn', onclick: () => copier(texteInvitation, 'Message') }, 'Copier un message')),
+      h('button', { type: 'button', class: 'btn petit', onclick: () => copier(lien, 'Lien') }, 'Lien seul'),
+      h('button', { type: 'button', class: 'btn petit', onclick: () => copier(c.code, 'Code') }, 'Code seul'),
+      h('button', { type: 'button', class: 'btn petit danger', onclick: renouveler }, 'Renouveler')),
     fbCopie,
-    h('div', { class: 'row zone-danger' },
-      h('button', { type: 'button', class: 'btn petit danger', onclick: renouveler }, 'Renouveler le code et le lien')));
+  ], { ouvert: vide, resume: `code ${codeLisible(c.code)}`, classe: 'invitation-classe' });
 }
 
 /** Nom, niveau, année ; inscriptions ouvertes ou fermées. */
@@ -232,8 +243,8 @@ function blocProfesseurs(c, professeurs) {
   const choix = h('select', { id: 'prof-existant' }, h('option', { value: '' }, 'Choisir…'), autres.map((p) => h('option', { value: p.id }, `${p.nom} (${p.email ?? '?'})`)));
   return h('section', { class: 'card' },
     h('h2', {}, 'Professeurs'),
-    dans.length ? h('ul', { class: 'liste-eleves-classe' }, dans.map((p) => h('li', { class: 'eleve-classe' },
-      h('span', {}, h('strong', {}, p.nom), h('span', { class: 'small' }, ` · ${p.email ?? '?'}${p.en_attente ? ' · invitation en attente' : ''}`)),
+    dans.length ? h('ul', { class: 'liste-eleves-classe' }, dans.map((p) => h('li', { class: 'eleve-classe prof-classe' },
+      h('span', {}, h('strong', {}, p.nom), h('span', { class: 'small' }, `${p.email ?? '?'}${p.en_attente ? ' · invitation en attente' : ''}`)),
       h('span', { class: 'row' },
         p.en_attente ? h('button', { type: 'button', class: 'btn petit', onclick: (e) => agir({ action: 'renvoyer', professeur_id: p.id }, e.currentTarget, `Invitation renvoyée à ${p.nom}.`) }, 'Renvoyer') : null,
         h('button', { type: 'button', class: 'btn petit danger', onclick: (e) => {
@@ -284,17 +295,18 @@ function blocClassement(c, ouvert, client) {
     fb);
 }
 
-/** Cours de la classe : une case par contenu, regroupés par matière. */
+/** Cours de la classe : une case par contenu, d'abord ceux du niveau de la classe. */
 function blocCours(c, contenus, coches, classes, client) {
   const fb = blocMessage();
-  const nomClasse = new Map(classes.map((x) => [x.id, x.nom]));
-  const compte = h('span', {});
-  const majCompte = () => remplacer(compte, `${pluriel(coches.size, 'cours')} dans la classe`);
+  const nomClasse = new Map(classes.map((x) => [x.id, nomDeClasse(x, classes)]));
+  const dedans = (ct) => ct.commun || coches.has(ct.id);
+  const compte = h('strong', {});
+  const majCompte = () => remplacer(compte, `${pluriel(contenus.filter(dedans).length, 'cours')} dans la classe`);
   majCompte();
 
   const caseCours = (ct) => {
     const id = `cours-${ct.id}`;
-    const entree = h('input', { id, type: 'checkbox', checked: ct.commun || coches.has(ct.id), disabled: ct.commun });
+    const entree = h('input', { id, type: 'checkbox', checked: dedans(ct), disabled: ct.commun });
     entree.addEventListener('change', async () => {
       entree.disabled = true;
       const r = entree.checked
@@ -311,31 +323,33 @@ function blocCours(c, contenus, coches, classes, client) {
       message(fb, true, `« ${ct.titre} » ${entree.checked ? 'ajouté à' : 'retiré de'} la classe.`);
     });
     const notes = [
+      ct.niveau === c.niveau ? null : ct.niveau,
       ct.commun ? 'commun à toutes les classes' : null,
       ct.classe_origine_id && ct.classe_origine_id !== c.id ? `version de la classe « ${nomClasse.get(ct.classe_origine_id) ?? '?'} »` : null,
       ct.classe_origine_id === c.id ? 'version de cette classe' : null,
       ct.publie ? null : 'non publié',
     ].filter(Boolean);
     return h('label', { class: 'case case-cours', for: id }, entree,
-      h('span', {}, ct.titre, notes.length ? h('span', { class: 'small' }, ` · ${notes.join(' · ')}`) : null));
+      h('span', {}, ct.titre, notes.length ? h('span', { class: 'small' }, notes.join(' · ')) : null));
   };
 
-  const parMatiere = new Map();
-  for (const ct of contenus) {
-    if (!parMatiere.has(ct.matiere)) parMatiere.set(ct.matiere, []);
-    parMatiere.get(ct.matiere).push(ct);
-  }
-
-  return h('section', { class: 'card' },
-    h('h2', {}, 'Cours'),
-    h('p', { class: 'small' }, compte, '. Les élèves ne voient que les cours publiés cochés ici, et les cours communs. ',
-      'Un cours envoyé par un élève, une fois publié, s\'ajoute tout seul à sa classe.'),
-    contenus.length
-      ? [...parMatiere].map(([matiere, liste]) => h('fieldset', { class: 'groupe-cours' },
-        h('legend', {}, matiere),
-        liste.map(caseCours)))
-      : h('p', {}, 'Aucun contenu : importe-en depuis l\'onglet « Contenus ».'),
-    fb);
+  const niveaux = [...new Set(contenus.map((ct) => ct.niveau))];
+  const matieres = [...new Set(contenus.map((ct) => ct.matiere))];
+  return [
+    h('p', { class: 'small' }, compte, '. Les élèves ne voient que les cours publiés. Un cours envoyé par un élève s\'ajoute tout seul une fois publié.'),
+    fb,
+    listeFiltrable({
+      cle: `cours-${c.id}`, elements: contenus, rendre: caseCours, mot: 'cours', indication: 'Chercher un cours', pas: 30,
+      vide: 'Aucun contenu : importe-en depuis l\'onglet « Contenus ».', classeListe: 'lignes',
+      texte: (ct) => `${ct.titre} ${ct.chapitre} ${ct.matiere}`,
+      filtres: [
+        { id: 'niveau', libelle: 'Niveau', tout: 'Tous', defaut: niveaux.includes(c.niveau) ? c.niveau : '', options: niveaux.map((n) => [n, n]), garder: (ct, v) => ct.niveau === v || dedans(ct) },
+        { id: 'etat', libelle: 'Afficher', tout: 'Tous', options: [['dedans', 'Dans la classe'], ['dehors', 'Pas encore ajoutés']], garder: (ct, v) => dedans(ct) === (v === 'dedans') },
+        { id: 'matiere', libelle: 'Matière', tout: 'Toutes', options: matieres.map((m) => [m, m]), garder: (ct, v) => ct.matiere === v },
+      ],
+      groupe: (ct) => ct.matiere,
+    }),
+  ];
 }
 
 /** Élèves de la classe et leurs familles ; changer un élève de classe. */
@@ -343,13 +357,13 @@ function blocEleves(c, eleves, classes) {
   const fb = blocMessage();
   const autres = classes.filter((x) => x.id !== c.id);
   const ligne = (e) => {
-    const choix = h('select', { id: `vers-${e.id}`, 'aria-label': `Nouvelle classe de ${e.pseudo}` },
-      h('option', { value: '' }, 'Changer de classe…'),
+    const choix = h('select', { id: `vers-${e.id}` },
+      h('option', { value: '' }, 'Choisir…'),
       autres.map((x) => h('option', { value: x.id }, `${x.nom} (${annee(x.annee_scolaire)})`)));
     choix.addEventListener('change', async () => {
       if (!choix.value) return;
       const vers = autres.find((x) => x.id === choix.value);
-      if (!confirm(`Passer ${e.pseudo} dans la classe « ${vers.nom} » ? Sa progression est conservée.`)) { choix.value = ''; return; }
+      if (!confirm(`Passer ${e.pseudo} dans la classe « ${vers.nom} » (${annee(vers.annee_scolaire)}) ? Sa progression est conservée.`)) { choix.value = ''; return; }
       choix.disabled = true;
       try {
         await appeler('gerer-classe', { action: 'changer-eleve', eleve_id: e.id, classe_id: vers.id });
@@ -357,15 +371,20 @@ function blocEleves(c, eleves, classes) {
         redessiner();
       } catch (er) { message(fb, false, er.message); choix.disabled = false; choix.value = ''; }
     });
-    return h('li', { class: 'eleve-classe' },
-      h('span', {}, h('strong', {}, e.pseudo), h('span', { class: 'small' }, ` · famille : ${e.parent.email ?? 'compte supprimé'}`)),
-      autres.length ? choix : null);
+    return h('details', { class: 'ligne-pliable' },
+      h('summary', {}, h('span', { class: 'ligne-texte' }, h('strong', {}, e.pseudo), h('span', { class: 'small' }, e.parent.email ?? 'famille : compte supprimé'))),
+      h('div', { class: 'ligne-corps' }, autres.length
+        ? [h('label', { for: `vers-${e.id}` }, 'Passer dans une autre classe'), choix]
+        : h('p', { class: 'small' }, 'Crée une autre classe pour pouvoir l\'y déplacer.')));
   };
-
   const familles = new Set(eleves.map((e) => e.parent.id)).size;
-  return h('section', { class: 'card' },
-    h('h2', {}, 'Élèves et familles'),
-    h('p', { class: 'small' }, eleves.length ? `${pluriel(eleves.length, 'élève')}, ${pluriel(familles, 'famille')}.` : 'Aucun élève pour l\'instant.'),
-    eleves.length ? h('ul', { class: 'liste-eleves-classe' }, eleves.map(ligne)) : null,
-    fb);
+  return [
+    fb,
+    listeFiltrable({
+      cle: `eleves-${c.id}`, elements: eleves, rendre: ligne, mot: 'élève', indication: 'Chercher un élève ou un e-mail', pas: 40,
+      vide: 'Aucun élève pour l\'instant : partage le code ou le lien aux familles.', classeListe: 'lignes',
+      texte: (e) => `${e.pseudo} ${e.parent.email ?? ''}`,
+    }),
+    eleves.length ? h('p', { class: 'small' }, `${pluriel(familles, 'famille')}. L'activité et la suppression d'un compte sont dans l'onglet « Comptes ».`) : null,
+  ];
 }

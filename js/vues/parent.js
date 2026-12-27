@@ -1,10 +1,12 @@
 // =============================================================================
 // Hop · espace parent
-// - Mes enfants : ajouter un enfant (pseudo, code, et sa classe : celle du
-//   lien ou du code choisi, sinon la classe d'arrivée du parent, sinon un code
-//   à saisir), changer son code ou sa classe (avec le code de la nouvelle
-//   classe), supprimer son compte.
-// - Bilan d'un enfant : sa progression, lue en base (lecture seule).
+// - Mes enfants : une carte par enfant (classe, activité, bilan) ; code, classe,
+//   classement et suppression sont dans « Gérer son compte », replié. Ajouter un
+//   enfant (pseudo, code, et sa classe : celle du lien ou du code choisi, sinon
+//   la classe d'arrivée du parent, sinon un code à saisir) : replié dès le
+//   deuxième enfant.
+// - Bilan d'un enfant : ce qu'il faut retravailler, puis sa progression par
+//   matière, lue en base (lecture seule) ; on passe d'un enfant à l'autre.
 // Les lectures passent par la RLS (un parent ne voit que ses enfants) ; les
 // modifications passent par les fonctions serveur creer-eleve et gerer-eleve.
 // =============================================================================
@@ -17,6 +19,11 @@ import { resumeChapitre } from './matieres.js';
 import { texteCouloir } from '../progression/bilan.js';
 import { classeMatiere } from '../util/matiere.js';
 import { cadre } from './cadre.js';
+import { enteteGestion, volet } from './gestion.js';
+import { toutLire } from '../util/pages.js';
+import { pluriel } from '../util/listes.js';
+import { joursAvant } from '../progression/classe.js';
+import { aujourdhui } from '../progression/leitner.js';
 import { codeTropSimple } from '../util/code-eleve.js';
 import { presentation } from './presentation.js';
 import { carteEnvoi } from './envois.js';
@@ -77,13 +84,15 @@ export async function vueParent(profil) {
       return;
     }
     const client = await sb();
-    const [enfants, activite, classes, refus, profs] = await Promise.all([
+    const [enfants, activite, classes, refus, profs, jours] = await Promise.all([
       client.from('profils').select('id, pseudo, classe_id, classes(nom), cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
       client.from('progression_couloirs').select('eleve_id, dernier_passage').order('dernier_passage', { ascending: false }).limit(500),
       client.from('classes').select('id, classement_actif'),
       client.from('refus_classement').select('eleve_id'),
       client.rpc('professeurs_de_mes_classes'),
+      client.from('jours_actifs').select('eleve_id').gte('jour', joursAvant(aujourdhui(), 6)),
     ]);
+    const nbJours = (e) => (jours.error ? null : jours.data.filter((j) => j.eleve_id === e.id).length);
     const professeurs = (e) => (profs.data ?? []).filter((p) => p.classe_id === e.classe_id).map((p) => p.nom);
     if (enfants.error) {
       remplacer(liste, h('p', { class: 'card erreur' }, 'Impossible de charger vos enfants. Réessayez dans un instant.'));
@@ -97,17 +106,18 @@ export async function vueParent(profil) {
       refuse: refus.data.some((r) => r.eleve_id === e.id),
     });
     remplacer(liste, enfants.data.length
-      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir, classement(e), professeurs(e)))
+      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir, classement(e), professeurs(e), nbJours(e)))
       : h('p', { class: 'card' }, 'Aucun compte enfant pour l\'instant. Créez-le ci-dessous : votre enfant pourra se connecter tout de suite.'));
   }
 
   await rafraichir();
-  const ajout = await formulaireAjout(profil, rafraichir);
+  // Replié s'il y a déjà un enfant, sauf en arrivant par le lien ou le code d'une classe.
+  const premier = !liste.querySelector('.enfant');
+  const ajout = volet(premier ? 'Créer le compte de votre enfant' : 'Ajouter un enfant', await formulaireAjout(profil, rafraichir),
+    { ouvert: premier || Boolean(classeChoisie()), classe: 'ajout-enfant' });
 
   return cadre(profil, '#/parent',
-    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
-      h('h1', {}, 'Mes enfants'),
-      h('p', {}, 'Créez le compte de votre enfant, suivez ses révisions, changez son code s\'il l\'oublie.'))),
+    enteteGestion('Mes enfants'),
     h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
       presentation('haut'),
       zone,
@@ -120,7 +130,7 @@ export async function vueParent(profil) {
 }
 
 /** Carte d'un enfant, avec ses actions. */
-function carteEnfant(enfant, dernierPassage, rafraichir, classement, professeurs = []) {
+function carteEnfant(enfant, dernierPassage, rafraichir, classement, professeurs = [], jours = null) {
   const fb = h('div', { class: 'fb', role: 'alert' });
   const zoneForm = h('div', {});
 
@@ -183,22 +193,24 @@ function carteEnfant(enfant, dernierPassage, rafraichir, classement, professeurs
 
   return h('article', { class: 'card enfant', 'data-enfant': enfant.id },
     h('h2', {}, enfant.pseudo),
-    h('p', { class: 'small' }, [
-      enfant.classes?.nom ? `classe « ${enfant.classes.nom} »` : null,
-      dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
-    ].filter(Boolean).join(' · ')),
-    professeurs.length ? h('p', { class: 'small' }, `Professeur${professeurs.length > 1 ? 's' : ''} de la classe : ${professeurs.join(', ')}. `,
-      `${professeurs.length > 1 ? 'Ils voient' : 'Il ou elle voit'} son pseudo, ses résultats sur les cours de la classe et le jour de sa dernière révision.`) : null,
-    h('div', { class: 'row actions-enfant' },
-      h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
-      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
-      h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe')),
-    classement ? choixClassement(enfant, classement, fb) : null,
-    zoneForm,
+    h('p', { class: 'small' }, enfant.classes?.nom ? `Classe « ${enfant.classes.nom} »` : 'Sans classe'),
+    h('p', {}, !dernierPassage && !jours ? 'Pas encore de révision.' : [
+      jours === null ? null : jours ? [h('strong', {}, pluriel(jours, 'jour')), ' de révision sur les 7 derniers'] : 'Pas de révision ces 7 derniers jours',
+      dernierPassage ? `${jours === null ? 'Dernière' : ', dernière'} le ${dateCourte(dernierPassage)}` : null, '.']),
+    h('a', { class: 'btn p', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
+    volet('Gérer son compte', [
+      h('div', { class: 'row actions-enfant' },
+        h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),
+        h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formClasse()) }, 'Changer de classe')),
+      zoneForm,
+      classement ? choixClassement(enfant, classement, fb) : null,
+      professeurs.length ? h('p', { class: 'small' }, `Professeur${professeurs.length > 1 ? 's' : ''} de la classe : ${professeurs.join(', ')}. `,
+        `${professeurs.length > 1 ? 'Ils voient' : 'Il ou elle voit'} son pseudo, ses résultats sur les cours de la classe et le jour de sa dernière révision.`) : null,
+      // Action destructive à part, en bas.
+      h('div', { class: 'row zone-danger' },
+        h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer son compte')),
+    ]),
     fb,
-    // Action destructive à part, en bas de la carte.
-    h('div', { class: 'row zone-danger' },
-      h('button', { class: 'btn petit danger', type: 'button', onclick: supprimer }, 'Supprimer')),
   );
 }
 
@@ -275,7 +287,6 @@ async function formulaireAjout(profil, rafraichir) {
   const bouton = h('button', { class: 'btn p', type: 'submit' }, 'Créer le compte');
 
   const form = h('form', {
-    class: 'card',
     onsubmit: async (e) => {
       e.preventDefault();
       const p = pseudo.value.trim().toLowerCase();
@@ -312,7 +323,6 @@ async function formulaireAjout(profil, rafraichir) {
       }
     },
   },
-  h('h2', {}, 'Ajouter un enfant'),
   h('label', { for: 'pseudo' }, 'Pseudo'),
   pseudo,
   h('p', { class: 'small' }, 'Pas de nom ni de prénom : un surnom que votre enfant retiendra.'),
@@ -342,18 +352,19 @@ function progressionLue(cartes, couloirs, contenuId) {
 export async function vueBilanEnfant(profil, eleveId) {
   if (!navigator.onLine) throw new Error('Pas de connexion internet : le bilan de votre enfant a besoin du réseau.');
   const client = await sb();
-  const [enfant, cartes, couloirs, liste, envois] = await Promise.all([
-    client.from('profils').select('id, pseudo, classes(nom)').eq('id', eleveId).eq('parent_id', profil.id).maybeSingle(),
-    client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision').eq('eleve_id', eleveId),
+  const [fratrie, cartes, couloirs, liste, envois] = await Promise.all([
+    client.from('profils').select('id, pseudo, classes(nom)').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
+    toutLire(() => client.from('progression_cartes').select('contenu_id, carte_id, boite, prochaine_revision').eq('eleve_id', eleveId).order('contenu_id').order('carte_id')),
     client.from('progression_couloirs').select('contenu_id, couloir_id, tentatives, reussites, meilleur_score, erreurs, dernier_passage').eq('eleve_id', eleveId),
     listerContenus(),
     client.from('envois').select('id, matiere, chapitre, statut, message_admin, contenu_id, photos, cree_le')
       .eq('eleve_id', eleveId).order('cree_le', { ascending: false }).limit(20),
   ]);
-  if (!enfant.data) throw new Error('Cet enfant n\'est pas rattaché à votre compte.');
+  const e = (fratrie.data ?? []).find((x) => x.id === eleveId);
+  if (!e) throw new Error('Cet enfant n\'est pas rattaché à votre compte.');
   if (cartes.error || couloirs.error) throw new Error('Impossible de charger le bilan. Réessayez dans un instant.');
 
-  const blocs = [];
+  const parMatiere = new Map(); // matière → cartes des chapitres commencés
   const conseils = new Set();
   let totalARevoir = 0;
   for (const ch of liste) {
@@ -367,30 +378,33 @@ export async function vueBilanEnfant(profil, eleveId) {
       .filter((k) => k.si_erreur && erreurs.has(k.si_erreur)).forEach((k) => conseils.add(k.texte));
     const pourcent = r.cartes ? Math.round((100 * r.sues) / r.cartes) : 0;
 
-    blocs.push(h('div', { class: `card chapitre ${classeMatiere(ch.matiere)}` },
+    if (!parMatiere.has(ch.matiere)) parMatiere.set(ch.matiere, []);
+    parMatiere.get(ch.matiere).push(h('div', { class: `card chapitre ${classeMatiere(ch.matiere)}` },
       h('span', { class: 'titre' }, ch.titre),
       h('span', { class: 'jauge', role: 'img', 'aria-label': `${r.sues} cartes sues sur ${r.cartes}` }, h('progress', { max: 100, value: pourcent })),
-      h('span', { class: 'small' }, `${ch.matiere} · ${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
+      h('span', { class: 'small' }, `${r.sues} / ${r.cartes} cartes sues · ${r.aRevoir} à revoir aujourd'hui`),
       // Pas de meilleure séance pour un couloir non terminé (js/progression/bilan.js).
-      h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},
+      h('details', { class: 'detail-etapes' }, h('summary', {}, 'Détail des étapes'), h('ul', { class: 'scores-couloirs' }, r.scores.filter((s) => s.stats).map((s) => h('li', {},
         `${s.couloir.titre} : `, h('strong', {}, texteCouloir(s.couloir, s.stats)),
-        s.stats.dernier_passage ? ` · le ${dateCourte(s.stats.dernier_passage)}` : ''))),
+        s.stats.dernier_passage ? ` · le ${dateCourte(s.stats.dernier_passage)}` : '')))),
     ));
   }
 
-  const e = enfant.data;
+  const commences = parMatiere.size > 0;
   return cadre(profil, '#/parent',
-    h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
-      h('p', { class: 'fil' }, h('a', { href: '#/parent' }, '← Mes enfants')),
-      h('h1', {}, `Bilan de ${e.pseudo}`),
-      e.classes?.nom ? h('p', { class: 'surtitre' }, `Classe « ${e.classes.nom} »`) : null,
-      h('p', {}, blocs.length
-        ? `${totalARevoir} carte${totalARevoir > 1 ? 's' : ''} à revoir aujourd'hui.`
-        : 'Pas encore de révision enregistrée.'))),
+    enteteGestion(`Bilan de ${e.pseudo}`, {
+      retour: { href: '#/parent', texte: 'Mes enfants' },
+      sousTitre: [e.classes?.nom ? `Classe « ${e.classes.nom} »` : null,
+        commences ? `${pluriel(totalARevoir, 'carte')} à revoir aujourd'hui` : 'pas encore de révision enregistrée'].filter(Boolean).join(' · '),
+    }),
     h('div', { class: 'band' }, h('div', { class: 'wrap' },
-      blocs.length ? h('div', { class: 'liste-chapitres' }, blocs) : h('p', { class: 'card' }, `Dès que ${e.pseudo} aura révisé un chapitre (connecté à internet), son bilan apparaîtra ici.`),
-      conseils.size ? [h('h3', {}, 'Points à retravailler'), h('ul', { class: 'tips' }, [...conseils].map((t) => h('li', {}, riche(t))))] : null,
-      envois.data?.length ? [h('h3', {}, 'Cours envoyés'), h('div', { class: 'liste-chapitres' }, envois.data.map((x) => carteEnvoi(x, { lienChapitre: false })))] : null,
+      fratrie.data.length > 1 ? h('nav', { class: 'fratrie', 'aria-label': 'Mes enfants' }, fratrie.data.map((x) => h('a', {
+        href: `#/parent/enfant/${x.id}`, 'aria-current': x.id === e.id ? 'page' : false,
+      }, x.pseudo))) : null,
+      conseils.size ? h('section', { class: 'points-a-revoir' }, h('h2', {}, 'À retravailler'), h('ul', { class: 'tips' }, [...conseils].slice(0, 5).map((t) => h('li', {}, riche(t))))) : null,
+      commences ? [...parMatiere].map(([matiere, cartesMatiere]) => h('section', { class: 'matiere' }, h('h2', {}, matiere), h('div', { class: 'liste-chapitres' }, cartesMatiere)))
+        : h('p', { class: 'card' }, `Dès que ${e.pseudo} aura révisé un chapitre (connecté à internet), son bilan apparaîtra ici.`),
+      envois.data?.length ? volet('Cours envoyés', h('div', { class: 'liste-chapitres' }, envois.data.map((x) => carteEnvoi(x, { lienChapitre: false }))), { resume: pluriel(envois.data.length, 'envoi') }) : null,
       h('p', { class: 'small' }, 'Les révisions faites sans réseau apparaissent ici dès que le téléphone de votre enfant se reconnecte.'))),
   );
 }

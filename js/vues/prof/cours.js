@@ -1,6 +1,7 @@
 // =============================================================================
 // Hop · espace professeur : cours
-// - #/prof/cours : à relire, en préparation, publiés, et ceux des collègues.
+// - #/prof/cours[?classe=<id>] : à relire et en préparation d'abord, puis tous les
+//   cours publiés de ses classes (recherche, filtres par classe, auteur, matière).
 // - #/prof/cours/<id> : relire un de ses cours (modifier un texte, retirer un
 //   élément), l'essayer, le publier ou le retirer, le partager entre ses classes.
 // - #/prof/apercu/<id>[/<couloir>] : jouer un cours comme un élève.
@@ -13,7 +14,10 @@ import { sb } from '../../supabase.js';
 import { valider } from '../../contenu/valider.js';
 import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
-import { entete, dateCourte, message, blocMessage, redessiner, horsLigne } from '../admin/commun.js';
+import { enteteGestion, listeFiltrable } from '../gestion.js';
+import { nomDeClasse, trierClasses } from '../../util/listes.js';
+import { toutLire } from '../../util/pages.js';
+import { dateCourte, message, blocMessage, redessiner, horsLigne } from '../admin/commun.js';
 import { blocApercu, exercicesSurs } from '../admin/creation-ia.js';
 import { classeMatiere } from '../../util/matiere.js';
 import { quandEnvoye } from '../../envois/etapes.js';
@@ -25,28 +29,29 @@ function messageGarde(fb) {
   if (t) { sessionStorage.removeItem(CLE_MESSAGE); message(fb, true, t); }
 }
 
-export async function vueProfCours(profil) {
+export async function vueProfCours(profil, query = new URLSearchParams()) {
   const corps = h('div', { class: 'wrap etroit pile-admin' });
-  const vue = cadre(profil, '#/prof/cours', entete('Cours'), h('div', { class: 'band' }, corps));
+  const vue = cadre(profil, '#/prof/cours', enteteGestion('Cours', { action: h('a', { class: 'btn clair petit', href: '#/envoyer' }, 'Proposer un cours') }), h('div', { class: 'band' }, corps));
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
   const client = await sb();
   const [contenus, envois, classes, liens, profs] = await Promise.all([
     client.from('contenus').select('id, titre, matiere, publie, commun, auteur_id, maj').order('matiere').order('chapitre'),
     client.from('envois').select('id, matiere, chapitre, statut, message_admin, contenu_id, cree_le').eq('eleve_id', profil.id).in('statut', ['recu', 'en_cours', 'refuse']).order('cree_le', { ascending: false }),
-    client.from('classes').select('id, nom'),
-    client.from('classe_contenus').select('classe_id, contenu_id'),
+    client.from('classes').select('id, nom, niveau, annee_scolaire'),
+    toutLire(() => client.from('classe_contenus').select('classe_id, contenu_id').order('contenu_id').order('classe_id')),
     client.rpc('professeurs_de_mes_classes'),
   ]);
   if (contenus.error || envois.error) { remplacer(corps, h('p', { class: 'card erreur' }, 'Impossible de charger les cours. Réessayez dans un instant.')); return vue; }
 
-  const nomClasse = new Map((classes.data ?? []).map((c) => [c.id, c.nom]));
+  const mesClasses = trierClasses(classes.data ?? []);
+  const nomClasse = new Map(mesClasses.map((c) => [c.id, nomDeClasse(c, mesClasses)]));
   const nomProf = new Map((profs.data ?? []).map((p) => [p.professeur_id, p.nom]));
   const pour = (c) => (c.commun ? 'toutes les classes'
     : (liens.data ?? []).filter((l) => l.contenu_id === c.id && nomClasse.has(l.classe_id)).map((l) => nomClasse.get(l.classe_id)).join(', ') || 'aucune classe');
   const miens = contenus.data.filter((c) => c.auteur_id === profil.id);
   const aRelire = miens.filter((c) => !c.publie);
-  const publies = miens.filter((c) => c.publie);
-  const autres = contenus.data.filter((c) => c.auteur_id !== profil.id && c.publie);
+  const publies = contenus.data.filter((c) => c.publie);
+  const dansClasse = new Set((liens.data ?? []).map((l) => `${l.classe_id}|${l.contenu_id}`));
   // Un envoi dont le chapitre est prêt est montré dans « À relire », pas ici.
   const enPreparation = envois.data.filter((e) => !(e.statut === 'en_cours' && e.contenu_id));
 
@@ -58,15 +63,29 @@ export async function vueProfCours(profil) {
   const fb = blocMessage();
   messageGarde(fb);
   remplacer(corps, fb,
-    h('div', { class: 'row' }, h('a', { class: 'btn p', href: '#/envoyer' }, 'Proposer un cours')),
     bloc('À relire', aRelire.map((c) => carte(c, `#/prof/cours/${c.id}`, 'À relire', 'en_cours', `${c.matiere} · ${pour(c)}`))),
     bloc('En préparation', enPreparation.map((e) => h('article', { class: 'card envoi' },
       h('div', { class: 'envoi-tete' }, h('span', { class: 'titre' }, e.chapitre),
         h('span', { class: `statut ${e.statut}` }, e.statut === 'refuse' ? 'À refaire' : e.statut === 'recu' ? 'Envoyé' : 'En préparation')),
       h('p', { class: 'small' }, `${e.matiere} · envoyé ${quandEnvoye(e.cree_le)}`),
       e.statut === 'refuse' && e.message_admin ? h('p', { class: 'message-admin' }, e.message_admin) : null))),
-    bloc('Mes cours publiés', publies.map((c) => carte(c, `#/prof/cours/${c.id}`, 'Publié', 'publie', `${c.matiere} · ${pour(c)}`))),
-    bloc('Autres cours de mes classes', autres.map((c) => carte(c, `#/prof/apercu/${c.id}`, null, '', [c.matiere, nomProf.get(c.auteur_id), pour(c)].filter(Boolean).join(' · ')))),
+    publies.length ? [h('h2', {}, 'Cours publiés'), listeFiltrable({
+      // Arrivée depuis une classe : ses cours seulement, sans toucher au filtre habituel.
+      cle: query.get('classe') ? null : 'prof-cours', elements: publies, mot: 'cours', indication: 'Chercher un cours', classeListe: 'lignes', pas: 25,
+      texte: (c) => `${c.titre} ${c.matiere} ${nomProf.get(c.auteur_id) ?? ''}`,
+      filtres: [
+        { id: 'classe', libelle: 'Classe', tout: 'Toutes', defaut: query.get('classe') ?? '', options: mesClasses.map((c) => [c.id, nomClasse.get(c.id)]), garder: (c, v) => c.commun || dansClasse.has(`${v}|${c.id}`) },
+        { id: 'auteur', libelle: 'Auteur', tout: 'Tous', options: publies.some((c) => c.auteur_id === profil.id) ? [['moi', 'Mes cours'], ['autres', 'Autres cours']] : [], garder: (c, v) => (c.auteur_id === profil.id) === (v === 'moi') },
+        { id: 'matiere', libelle: 'Matière', tout: 'Toutes', options: [...new Set(publies.map((c) => c.matiere))].map((m) => [m, m]), garder: (c, v) => c.matiere === v },
+      ],
+      groupe: (c) => c.matiere,
+      rendre: (c) => {
+        const mien = c.auteur_id === profil.id;
+        return h('a', { class: 'ligne-lien', href: mien ? `#/prof/cours/${c.id}` : `#/prof/apercu/${c.id}` },
+          h('span', { class: 'ligne-texte' }, h('strong', {}, c.titre), h('span', { class: 'small' }, [mien ? null : nomProf.get(c.auteur_id), pour(c)].filter(Boolean).join(' · '))),
+          mien ? h('span', { class: 'statut publie' }, 'De vous') : null);
+      },
+    })] : null,
     !contenus.data.length && !envois.data.length ? h('p', { class: 'card' }, 'Aucun cours pour l\'instant. Envoyez une fiche ou du texte : le chapitre revient ici, prêt à relire.') : null);
   return vue;
 }
@@ -81,7 +100,7 @@ export async function vueProfRelire(profil, id) {
   const client = await sb();
   const [{ data: c }, classes, liens] = await Promise.all([
     client.from('contenus').select('id, titre, donnees, version, publie, auteur_id, maj').eq('id', id).eq('auteur_id', profil.id).maybeSingle(),
-    client.from('classes').select('id, nom').order('nom'),
+    client.from('classes').select('id, nom, niveau, annee_scolaire').then((r) => ({ data: trierClasses(r.data ?? []) })),
     client.from('classe_contenus').select('classe_id').eq('contenu_id', id),
   ]);
   if (!c) { remplacer(corps, h('p', { class: 'card erreur' }, 'Cours introuvable parmi les vôtres.')); return vue; }
@@ -135,7 +154,7 @@ export async function vueProfRelire(profil, id) {
       if (entree.checked) dans.add(x.id); else dans.delete(x.id);
       message(fb, true, entree.checked ? `Ajouté à « ${x.nom} ».` : `Retiré de « ${x.nom} ».`);
     });
-    return h('label', { class: 'case', for: `dans-${x.id}` }, entree, h('span', {}, x.nom));
+    return h('label', { class: 'case', for: `dans-${x.id}` }, entree, h('span', {}, nomDeClasse(x, classes.data)));
   };
 
   const dessiner = () => {
