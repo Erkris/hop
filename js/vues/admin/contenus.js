@@ -400,8 +400,10 @@ const bandeau = (texte, retour) => h('div', { class: 'bandeau-apercu', role: 'no
 export function vueApercu(profil, couloir) {
   let donnees = null;
   try { donnees = JSON.parse(sessionStorage.getItem(CLE_APERCU)); } catch { /* rien */ }
-  if (!donnees || !valider(donnees).ok) {
-    return cadre(profil, '#/admin/contenus', entete('Aperçu', 'Aucun contenu à prévisualiser.',
+  const erreurs = donnees ? valider(donnees).erreurs : [];
+  if (!donnees || erreurs.length) {
+    // Dire pourquoi : un chapitre invalide n'est pas un chapitre absent.
+    return cadre(profil, '#/admin/contenus', entete('Aperçu', erreurs.length ? `Ce chapitre a une erreur, il ne peut pas encore être joué : ${erreurs.slice(0, 2).join(' ; ')}` : 'Aucun contenu à prévisualiser.',
       h('div', { class: 'row' }, h('a', { class: 'btn clair', href: '#/admin/contenus' }, 'Retour aux contenus'))));
   }
   const contenu = { id: 'apercu-admin', donnees };

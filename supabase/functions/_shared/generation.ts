@@ -28,6 +28,8 @@ const VERROU_S = 170;
 const SORTIE_PLAN = 8000;
 const SORTIE_COULOIR = 16000;
 
+const chapitreInvalide = (erreurs: string[]) => `Chapitre invalide : ${erreurs.slice(0, 3).join(' ; ')}`.slice(0, 500);
+
 type Generation = Record<string, any>; // deno-lint-ignore no-explicit-any
 
 // --- Exécution d'une étape -----------------------------------------------------------
@@ -55,7 +57,12 @@ async function executer(admin: SupabaseClient, gen: Generation) {
     const etape = complement
       ? (gen.retouche?.couloir_id ? { type: 'retouche', couloirId: gen.retouche.couloir_id } : gen.brouillon ? null : { type: 'complement' })
       : prochaineEtape(gen);
-    if (!etape) { await maj({ statut: 'a_relire', etape: null, occupe_depuis: null }); return; }
+    if (!etape) {
+      // Tout est écrit : à relire seulement si le chapitre est valide.
+      const r = valider(gen.brouillon);
+      await maj(r.ok ? { statut: 'a_relire', etape: null, erreur: null, occupe_depuis: null } : { statut: 'erreur', erreur: chapitreInvalide(r.erreurs), occupe_depuis: null });
+      return;
+    }
     const sys = systeme(FORMAT_CONTENU, EXEMPLE_CONTENU);
     const cours = blocsCours({ ...gen, photos: await chargerPhotos(admin, gen.photos) });
     const commun = { modele: reglages.modele_creation, effort: reglages.effort_creation, system: sys, generationId: gen.id };
@@ -110,7 +117,7 @@ async function executer(admin: SupabaseClient, gen: Generation) {
       const r = valider(brouillon);
       await maj(r.ok
         ? { brouillon, statut: 'a_relire', etape: null, erreur: null, occupe_depuis: null }
-        : { brouillon, statut: 'erreur', erreur: `Chapitre invalide : ${r.erreurs.slice(0, 3).join(' ; ')}`.slice(0, 500), occupe_depuis: null });
+        : { brouillon, statut: 'erreur', erreur: chapitreInvalide(r.erreurs), occupe_depuis: null });
     }
   } catch (e) {
     const message = e instanceof ErreurHop ? e.message : 'Erreur inattendue pendant la création.';

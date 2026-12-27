@@ -106,7 +106,7 @@ Facultatif, mais recommandé. Une fois la carte retournée, « Voir le cours » 
 - `poids` : fréquence relative du gabarit (1 par défaut).
 - `lignes` : valeurs liées entre elles. Une ligne entière est tirée au hasard.
 - `variables` : un nombre tiré dans `valeurs` ou entre `min` et `max` (par `pas`), ou un texte tiré dans `valeurs`. Les textes ne servent pas dans les formules.
-- `calculs` : valeurs dérivées, calculées dans l'ordre. Chaque calcul peut utiliser les précédents.
+- `calculs` : valeurs dérivées, calculées par l'appli. Un calcul peut en utiliser un autre, quel que soit l'ordre d'écriture, mais deux calculs ne peuvent pas dépendre l'un de l'autre.
 - Dans les textes, `{x}` affiche une valeur et `{=formule}` un calcul, avec une virgule décimale.
 - `indices` : révélés un par un. Le dernier, qui donne la réponse, n'apparaît qu'à la correction.
 - `erreurs` : si la réponse de l'élève vaut la formule `si`, il voit `message`. Le `code` sert aux conseils du bilan (`si_erreur`). Codes utilisés : `operation_inverse`, `division_inversee`, `unite`.

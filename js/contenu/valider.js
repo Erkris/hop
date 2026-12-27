@@ -7,7 +7,7 @@
 //   const { ok, erreurs } = valider(json)
 // =============================================================================
 
-import { formuleValide, trousDe } from '../gabarits.js';
+import { calculsOrdonnes, formuleValide, trousDe } from '../gabarits.js';
 import { variablesDe } from '../formule.js';
 import { type3 } from '../conjugaison.js';
 
@@ -297,9 +297,9 @@ function verifierGabarit(g, ou, { err, texte, tableau }, avecId = true) {
 
   if (g.calculs !== undefined) {
     if (typeof g.calculs !== 'object' || Array.isArray(g.calculs)) err(`${ou}.calculs`, 'doit être un objet');
-    else for (const [nom, f] of Object.entries(g.calculs)) {
+    else for (const [nom, f] of calculsOrdonnes(g.calculs)) {
       formule(f, `${ou}.calculs.${nom}`);
-      nombres.add(nom); // utilisable par les calculs suivants
+      nombres.add(nom); // utilisable par les calculs qui en dépendent
     }
   }
 

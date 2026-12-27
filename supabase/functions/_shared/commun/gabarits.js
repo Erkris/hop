@@ -11,12 +11,12 @@
 //     "n": { "valeurs": ["Léa", "Tom"] }         // texte (pas utilisable en formule)
 //   },
 //   "lignes": [{ "qui": "Un train", "v": 150 }],  // valeurs liées, une ligne tirée au hasard
-//   "calculs": { "v": "d / t" },                 // dans l'ordre, chacun peut utiliser les précédents
+//   "calculs": { "v": "d / t" },                 // chacun peut utiliser les autres, sans boucle
 //   "enonce": "{n} court {d} m en {t} s.",       // {x} : valeur d'une variable
 //   "indices": ["v = {d} ÷ {t} = {=d / t} m/s"]  // {=formule} : valeur calculée
 // =============================================================================
 
-import { evaluer, analyser } from './formule.js';
+import { evaluer, analyser, variablesDe } from './formule.js';
 
 /** Hasard remplaçable (tests). */
 let hasard = Math.random;
@@ -101,6 +101,25 @@ function tirerVariable(def) {
 }
 
 /**
+ * Calculs d'un gabarit [[nom, formule]], chacun après ceux dont il dépend.
+ * L'ordre d'écriture ne compte pas : la base (jsonb) range les clés à sa façon
+ * et { "p": "10 * d + u", "g": "e * p" } en revient avec g avant p.
+ * Des calculs qui se renvoient l'un à l'autre restent à la fin (refusés par valider.js).
+ */
+export function calculsOrdonnes(calculs) {
+  let reste = Object.entries(calculs ?? {});
+  const ordre = [];
+  while (reste.length) {
+    const attendus = new Set(reste.map(([nom]) => nom));
+    const prets = reste.filter(([nom, f]) => !(formuleValide(f) && [...variablesDe(f)].some((v) => v !== nom && attendus.has(v))));
+    if (!prets.length) return [...ordre, ...reste];
+    ordre.push(...prets);
+    reste = reste.filter((c) => !prets.includes(c));
+  }
+  return ordre;
+}
+
+/**
  * Tire les valeurs d'un gabarit : variables puis calculs.
  * Renvoie un objet { nom: valeur }.
  */
@@ -109,7 +128,7 @@ export function tirerValeurs(gabarit) {
   // (ex. { "qui": "Un train", "v": 150 }).
   const vals = Array.isArray(gabarit.lignes) ? { ...auHasard(gabarit.lignes) } : {};
   for (const [nom, def] of Object.entries(gabarit.variables ?? {})) vals[nom] = tirerVariable(def);
-  for (const [nom, formule] of Object.entries(gabarit.calculs ?? {})) vals[nom] = evaluer(formule, nombresSeuls(vals));
+  for (const [nom, formule] of calculsOrdonnes(gabarit.calculs)) vals[nom] = evaluer(formule, nombresSeuls(vals));
   return vals;
 }
 
