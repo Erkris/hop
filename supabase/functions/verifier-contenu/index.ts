@@ -55,7 +55,7 @@ export default {
     const { json } = await appelerClaude(admin, {
       type: 'verification', modele: reglages.modele_verification, effort: reglages.effort_verification,
       maxSortie: SORTIE_VERIFICATION, schema: SCHEMA_REMARQUES,
-      system: systemeVerification(FORMAT_CONTENU),
+      system: systemeVerification(FORMAT_CONTENU, cible.chapitre.niveau),
       messages: messagesVerification(cible.chapitre, photos, index),
       generationId: cible.generationId, contenuId: cible.contenuId,
     } as never);

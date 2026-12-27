@@ -26,11 +26,20 @@ export const CORRECTIONS_MAX = 2;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const CACHE = { type: 'ephemeral' };
 
-export const CONSIGNES = `Tu crées des chapitres de révision pour Hop, une application destinée à des élèves de 6e (11-12 ans).
+const PUBLICS = {
+  cp: 'CP (6-7 ans)', ce1: 'CE1 (7-8 ans)', ce2: 'CE2 (8-9 ans)', cm1: 'CM1 (9-10 ans)', cm2: 'CM2 (10-11 ans)',
+  '6e': '6e (11-12 ans)', '5e': '5e (12-13 ans)', '4e': '4e (13-14 ans)', '3e': '3e (14-15 ans)',
+};
+/** « cm1 » → « CM1 (9-10 ans) » ; niveau inconnu : tel quel. */
+export const publicDe = (niveau) => PUBLICS[String(niveau ?? '6e').toLowerCase()] ?? String(niveau);
+
+/** Consignes de création, pour le niveau du chapitre. */
+export const consignes = (niveau) => `Tu crées des chapitres de révision pour Hop, une application de révision. Ce chapitre est destiné à des élèves de ${publicDe(niveau)}.
 On te donne les photos d'une fiche de cours. Tu produis du JSON au format Hop décrit plus bas.
 
 Consignes pédagogiques :
-- Respecte le programme de 6e et le vocabulaire exact de la fiche : mêmes mots, mêmes définitions, mêmes exemples quand c'est possible. N'invente pas de notion absente du cours.
+- Tout doit convenir à ce niveau : programme, taille des nombres, longueur des phrases, contextes (école ou collège), nombre d'étapes d'un exercice. L'exemple de chapitre donné plus bas est de 6e : il montre le format, pas la difficulté à viser.
+- Respecte le programme de ce niveau et le vocabulaire exact de la fiche : mêmes mots, mêmes définitions, mêmes exemples quand c'est possible. N'invente pas de notion absente du cours.
 - Relis la fiche d'un œil critique : elle a souvent été remplie à la main par un élève. Une réponse fausse, une définition mal recopiée, un calcul ou une unité faux, une faute d'orthographe : ne les reprends JAMAIS dans le chapitre, utilise la version juste. Elles sont signalées à l'enseignant à l'étape du plan, pas à l'élève.
 - Ne fais pas les devoirs à la place de l'élève : si la fiche contient des exercices ou des questions sans réponse, entraîne aux mêmes notions avec d'autres données, sans donner leurs réponses.
 - Donne des retours précis sur les erreurs fréquentes (unité oubliée ou fausse, opération inverse, confusion entre deux mots proches…) : dis ce qui ne va pas et comment corriger, jamais seulement « faux ».
@@ -47,9 +56,9 @@ Consignes pédagogiques :
 - Textes : du texte brut, seul **gras** est mis en forme.`;
 
 /** Blocs système : consignes, format et exemple (fixes, mis en cache). */
-export function systeme(format, exemple) {
+export function systeme(format, exemple, niveau) {
   return [
-    { type: 'text', text: CONSIGNES },
+    { type: 'text', text: consignes(niveau) },
     { type: 'text', text: `# Format des contenus Hop\n\n${format}` },
     { type: 'text', text: `# Exemple complet de chapitre (Physique-chimie, la vitesse)\n\n${exemple}`, cache_control: CACHE },
   ];

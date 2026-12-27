@@ -17,7 +17,7 @@ import { appeler } from '../../fonctions.js';
 import { cadre } from '../cadre.js';
 import { enteteGestion, listeFiltrable, ongletsInternes, volet } from '../gestion.js';
 import { toutLire } from '../../util/pages.js';
-import { annee, anneeScolaire, nomDeClasse, pluriel, rangerClasses, trierClasses } from '../../util/listes.js';
+import { annee, anneeScolaire, nomDeClasse, nomNiveau, pluriel, rangerClasses, trierClasses } from '../../util/listes.js';
 import { dateCourte, message, blocMessage, redessiner, horsLigne } from './commun.js';
 
 /** « K7M2QX » → « K7M 2QX » (plus facile à dicter et à recopier). */
@@ -38,7 +38,7 @@ export async function vueAdminClasses(profil) {
 
   // Nouvelle classe
   const nom = h('input', { id: 'classe-nom', required: true, maxlength: 80, placeholder: 'ex. 6e B', autocomplete: 'off' });
-  const niveau = h('input', { id: 'classe-niveau', value: '6e', required: true, maxlength: 10, autocomplete: 'off' });
+  const niveau = h('input', { id: 'classe-niveau', placeholder: 'ex. CM1', autocapitalize: 'none', required: true, maxlength: 10, autocomplete: 'off' });
   const an = h('input', { id: 'classe-annee', value: anneeScolaire(), required: true, pattern: '\\d{4}-\\d{4}', maxlength: 9, inputmode: 'numeric', autocomplete: 'off' });
   const bCreer = h('button', { class: 'btn p', type: 'submit' }, 'Créer la classe');
   const fbCreer = blocMessage();
@@ -81,7 +81,7 @@ export async function vueAdminClasses(profil) {
   const liste = (cle, classes) => listeFiltrable({
     cle, elements: classes, rendre: carte, mot: 'classe', indication: 'Chercher une classe',
     texte: (c) => `${c.nom} ${c.niveau} ${c.annee_scolaire} ${c.code}`,
-    filtres: [{ id: 'niveau', libelle: 'Niveau', tout: 'Tous les niveaux', options: classes.length > 7 ? [...new Set(classes.map((c) => c.niveau))].map((n) => [n, n]) : [], garder: (c, v) => c.niveau === v }],
+    filtres: [{ id: 'niveau', libelle: 'Niveau', tout: 'Tous les niveaux', options: classes.length > 7 ? [...new Set(classes.map((c) => c.niveau))].map((n) => [n, nomNiveau(n)]) : [], garder: (c, v) => c.niveau === v }],
     // L'année n'est écrite que s'il y en a plusieurs (rentrée préparée, années passées).
     groupe: new Set(classes.map((c) => c.annee_scolaire)).size > 1 || cle === 'classes-passees' ? (c) => annee(c.annee_scolaire) : null,
   });
@@ -117,7 +117,7 @@ export async function vueAdminClasse(profil, id, query = new URLSearchParams()) 
   const c = detail.classe;
   const classes = trierClasses(liste.data ?? []);
   remplacer(titre, c.nom);
-  vue.querySelector('.hero-gestion .wrap').append(h('p', {}, `${c.niveau} · ${annee(c.annee_scolaire)}`));
+  vue.querySelector('.hero-gestion .wrap').append(h('p', {}, `${nomNiveau(c.niveau)} · ${annee(c.annee_scolaire)}`));
 
   const fb = blocMessage();
   const dejaDit = sessionStorage.getItem('hop-admin-message');
@@ -186,7 +186,7 @@ function blocInvitation(c, fb, vide) {
 function blocReglages(c) {
   const fb = blocMessage();
   const nom = h('input', { id: 'reglage-nom', value: c.nom, required: true, maxlength: 80 });
-  const niveau = h('input', { id: 'reglage-niveau', value: c.niveau, required: true, maxlength: 10 });
+  const niveau = h('input', { id: 'reglage-niveau', value: nomNiveau(c.niveau), required: true, maxlength: 10 });
   const an = h('input', { id: 'reglage-annee', value: c.annee_scolaire, required: true, pattern: '\\d{4}-\\d{4}', maxlength: 9, inputmode: 'numeric' });
   const bEnregistrer = h('button', { class: 'btn p', type: 'submit' }, 'Enregistrer');
   const modifier = async (champs, bouton, texte) => {
@@ -323,7 +323,7 @@ function blocCours(c, contenus, coches, classes, client) {
       message(fb, true, `« ${ct.titre} » ${entree.checked ? 'ajouté à' : 'retiré de'} la classe.`);
     });
     const notes = [
-      ct.niveau === c.niveau ? null : ct.niveau,
+      ct.niveau === c.niveau ? null : nomNiveau(ct.niveau),
       ct.commun ? 'commun à toutes les classes' : null,
       ct.classe_origine_id && ct.classe_origine_id !== c.id ? `version de la classe « ${nomClasse.get(ct.classe_origine_id) ?? '?'} »` : null,
       ct.classe_origine_id === c.id ? 'version de cette classe' : null,
@@ -343,7 +343,7 @@ function blocCours(c, contenus, coches, classes, client) {
       vide: 'Aucun contenu : importe-en depuis l\'onglet « Contenus ».', classeListe: 'lignes',
       texte: (ct) => `${ct.titre} ${ct.chapitre} ${ct.matiere}`,
       filtres: [
-        { id: 'niveau', libelle: 'Niveau', tout: 'Tous', defaut: niveaux.includes(c.niveau) ? c.niveau : '', options: niveaux.map((n) => [n, n]), garder: (ct, v) => ct.niveau === v || dedans(ct) },
+        { id: 'niveau', libelle: 'Niveau', tout: 'Tous', defaut: niveaux.includes(c.niveau) ? c.niveau : '', options: niveaux.map((n) => [n, nomNiveau(n)]), garder: (ct, v) => ct.niveau === v || dedans(ct) },
         { id: 'etat', libelle: 'Afficher', tout: 'Tous', options: [['dedans', 'Dans la classe'], ['dehors', 'Pas encore ajoutés']], garder: (ct, v) => dedans(ct) === (v === 'dedans') },
         { id: 'matiere', libelle: 'Matière', tout: 'Toutes', options: matieres.map((m) => [m, m]), garder: (ct, v) => ct.matiere === v },
       ],
