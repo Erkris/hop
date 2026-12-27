@@ -71,6 +71,16 @@ export function compteCouloir(co) {
   }
 }
 
+/** Copie du chapitre sans une fiche de cours, ni les renvois des cartes vers elle. */
+export function supprimerFiche(objet, indexCouloir, id) {
+  const c = copie(objet);
+  const co = c.couloirs[indexCouloir];
+  co.fiches = (co.fiches ?? []).filter((f) => f.id !== id);
+  if (!co.fiches.length) delete co.fiches;
+  for (const k of co.cartes) if (k.fiche === id) delete k.fiche;
+  return c;
+}
+
 // --- Remarques de la vérification (étape « Vérifier les fautes ») ----------------------
 
 /** '/couloirs/2/cartes/5/verso' → ['couloirs', 2, 'cartes', 5, 'verso'] */
@@ -90,7 +100,7 @@ export const texteModifiable = (chemin) => !chemin.some((k) => typeof k === 'str
  * Textes d'un objet avec leur chemin relatif : [['cartes/0/recto', 'Qu'est-ce que…'], …].
  * Ignore les identifiants, formules et dessins (seuls les textes lus par l'élève comptent).
  */
-const CLES_NON_TEXTE = new Set(['id', 'type', 'modele', 'svg', 'reponse', 'si', 'formule', 'bonne', 'code', 'si_erreur', 'sexe', 'temps']);
+const CLES_NON_TEXTE = new Set(['id', 'type', 'modele', 'svg', 'reponse', 'si', 'formule', 'bonne', 'code', 'si_erreur', 'sexe', 'temps', 'fiche']);
 export function textesDe(objet, prefixe = []) {
   const textes = [];
   const parcourir = (v, chemin) => {
@@ -108,7 +118,7 @@ export function textesDe(objet, prefixe = []) {
 }
 
 const NOMS = {
-  cartes: 'carte', questions: 'question', gabarits: 'exercice', conseils: 'conseil', experiences: 'expérience', etapes: 'étape',
+  cartes: 'carte', fiches: 'fiche de cours', questions: 'question', gabarits: 'exercice', conseils: 'conseil', experiences: 'expérience', etapes: 'étape',
   sequences: 'séquence', choix: 'choix', indices: 'indice', erreurs: 'erreur fréquente', fausses: 'conclusion fausse', parties: 'partie',
 };
 const CHAMPS = {

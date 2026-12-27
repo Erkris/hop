@@ -20,6 +20,7 @@ export function demandeComplement(chapitre) {
     '- Ne modifie, ne supprime et ne recopie aucun élément existant.',
     '- Chaque nouvel élément a un id nouveau, unique et explicite (jamais un id déjà utilisé) ; pas de doublon d\'une notion déjà présente.',
     `- Listes complétables : ${Object.entries(LISTES).map(([type, cle]) => `« ${cle} » d'un couloir de type « ${type} »`).join(', ')}.`,
+    '- Dans un couloir « cartes », relie chaque nouvelle carte à une fiche de cours (« fiche ») : une fiche existante, ou une nouvelle ajoutée dans « fiches » à côté de « cartes ».',
     '- Un nouveau couloir ne peut pas être un bilan.',
     'Réponds UNIQUEMENT par un objet JSON de cette forme, sans texte autour :',
     '{ "ajouts": [ { "couloir": "<id d\'un couloir existant>", "<liste>": [ <nouveaux éléments> ] } ], "nouveaux_couloirs": [ <couloirs complets> ] }',

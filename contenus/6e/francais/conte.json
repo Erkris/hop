@@ -12,146 +12,185 @@
       "titre": "Cartes mémoire",
       "sous_titre": "Je me souviens de la leçon",
       "consigne": "Lis la question et **réponds dans ta tête ou à voix haute avant** de retourner la carte. Sois honnête : une carte « à revoir » revient vite, une carte sue monte d'une boîte.",
+      "fiches": [
+        { "id": "cadre", "titre": "Le début d'un conte", "texte": "L'histoire se passe dans un lieu et à une époque **très imprécis** : un passé lointain, un château, une forêt.\nUn conte commence souvent par une formule : « Il était une fois », « Il y avait », « En ce temps-là »." },
+        { "id": "personnages", "titre": "Les personnages", "texte": "Ils ont souvent un **surnom** (le Petit Poucet), parfois aucun nom.\n- Le **héros** réalise l'action et recherche quelque chose, qu'il obtient grâce à ses qualités.\n- L'**adjuvant** aide le héros.\n- L'**opposant** l'empêche de réussir." },
+        { "id": "temps", "titre": "Imparfait ou passé simple ?", "texte": "- **Passé simple** : les actions principales.\n- **Imparfait** : les descriptions, les portraits, les actions répétées ou habituelles.\nTu hésites entre « je marchai » et « je marchais » ? Remplace par « il » : il **marcha** (passé simple), il **marchait** (imparfait)." },
+        { "id": "schema", "titre": "Le schéma narratif", "texte": "- **Situation initiale** : tout est stable, à l'imparfait.\n- **Élément perturbateur** : un événement bouleverse la situation, au passé simple (« Un jour… »).\n- **Péripéties** : les actions et les épreuves du héros.\n- **Élément de résolution** : l'événement qui met fin aux aventures.\n- **Situation finale** : un nouvel état stable, heureux ou malheureux." },
+        { "id": "merveilleux", "titre": "Le merveilleux", "texte": "Le conte contient des personnages ou des objets **magiques** : fées, sorcières, ogres, bottes de sept lieues.\nUne transformation magique s'appelle une **métamorphose** : la belle-mère de Blanche-Neige se transforme en sorcière." },
+        { "id": "lecon", "titre": "À quoi sert un conte ?", "texte": "Un conte **divertit**, et il donne une **leçon de vie** fondée sur des valeurs morales.\nCette leçon est dite clairement, ou **sous-entendue** : c'est alors au lecteur de la trouver." },
+        { "id": "auteurs", "titre": "Les grands auteurs", "texte": "À l'origine, les contes se transmettaient **oralement**. Puis des auteurs les ont écrits :\n- Charles **Perrault** (1628-1703), en France ;\n- Jacob et Wilhelm **Grimm**, en Allemagne (XIXe siècle) ;\n- Hans Christian **Andersen**, au Danemark ;\n- **Les Mille et Une Nuits**, des contes orientaux (connus en France au XVIIIe siècle)." },
+        { "id": "imparfait", "titre": "L'imparfait", "texte": "Tous les verbes ont les mêmes terminaisons : **-ais, -ais, -ait, -ions, -iez, -aient**.\nAvec « nous » et « vous », garde bien le **i** de la terminaison : nous cri**ions**, vous voy**iez**." },
+        { "id": "passe-simple", "titre": "Le passé simple", "texte": "- 1er groupe : **-ai, -as, -a, -âmes, -âtes, -èrent**.\n- 2e groupe : **-is, -is, -it, -îmes, -îtes, -irent**.\n- 3e groupe, trois cas : en **I** (je fis), en **U** (je courus), en **IN** pour venir et tenir (je vins)." }
+      ],
       "cartes": [
         {
           "id": "c1",
           "recto": "Où et quand se passe l'histoire d'un conte ?",
-          "verso": "Dans un lieu et à une époque très imprécis (souvent un passé lointain, un château ou une forêt)"
+          "verso": "Dans un lieu et à une époque très imprécis (souvent un passé lointain, un château ou une forêt)",
+          "fiche": "cadre"
         },
         {
           "id": "c2",
           "recto": "Cite des formules qui commencent souvent un conte.",
-          "verso": "« Il était une fois », « Il y avait », « En ce temps-là »"
+          "verso": "« Il était une fois », « Il y avait », « En ce temps-là »",
+          "fiche": "cadre"
         },
         {
           "id": "c3",
           "recto": "Comment sont souvent désignés les personnages des contes ?",
-          "verso": "Par un surnom (le Petit Poucet), et parfois ils n'ont même pas de nom"
+          "verso": "Par un surnom (le Petit Poucet), et parfois ils n'ont même pas de nom",
+          "fiche": "personnages"
         },
         {
           "id": "c4",
           "recto": "Qui est le héros ?",
-          "verso": "Celui qui réalise l'action, qui recherche quelque chose qu'il obtient grâce à ses qualités"
+          "verso": "Celui qui réalise l'action, qui recherche quelque chose qu'il obtient grâce à ses qualités",
+          "fiche": "personnages"
         },
         {
           "id": "c5",
           "recto": "Qui est l'adjuvant ?",
-          "verso": "Celui qui aide le héros"
+          "verso": "Celui qui aide le héros",
+          "fiche": "personnages"
         },
         {
           "id": "c6",
           "recto": "Qui est l'opposant ?",
-          "verso": "Celui qui empêche le héros de réaliser son action"
+          "verso": "Celui qui empêche le héros de réaliser son action",
+          "fiche": "personnages"
         },
         {
           "id": "c7",
           "recto": "À quel temps les actions principales d'un conte sont-elles écrites ?",
-          "verso": "Au passé simple"
+          "verso": "Au passé simple",
+          "fiche": "temps"
         },
         {
           "id": "c8",
           "recto": "Quel temps pour les descriptions, les portraits, les actions répétées ou habituelles ?",
-          "verso": "L'imparfait"
+          "verso": "L'imparfait",
+          "fiche": "temps"
         },
         {
           "id": "c9",
           "recto": "Quelles sont les 5 étapes du schéma narratif ?",
-          "verso": "Situation initiale, élément perturbateur, péripéties, élément de résolution, situation finale"
+          "verso": "Situation initiale, élément perturbateur, péripéties, élément de résolution, situation finale",
+          "fiche": "schema"
         },
         {
           "id": "c10",
           "recto": "Qu'est-ce que la situation initiale ? Quel temps ?",
-          "verso": "La situation stable du départ, présentée en quelques mots. Temps : l'imparfait"
+          "verso": "La situation stable du départ, présentée en quelques mots. Temps : l'imparfait",
+          "fiche": "schema"
         },
         {
           "id": "c11",
           "recto": "Qu'est-ce que l'élément perturbateur ? Quel temps ?",
-          "verso": "Le premier événement qui lance l'action et bouleverse la situation. Temps : le passé simple, souvent avec un complément circonstanciel de temps (« Un jour »)"
+          "verso": "Le premier événement qui lance l'action et bouleverse la situation. Temps : le passé simple, souvent avec un complément circonstanciel de temps (« Un jour »)",
+          "fiche": "schema"
         },
         {
           "id": "c12",
           "recto": "Que sont les péripéties ?",
-          "verso": "L'ensemble des actions, des épreuves surmontées par le héros"
+          "verso": "L'ensemble des actions, des épreuves surmontées par le héros",
+          "fiche": "schema"
         },
         {
           "id": "c13",
           "recto": "Qu'est-ce que l'élément de résolution ?",
-          "verso": "L'événement qui met fin aux aventures"
+          "verso": "L'événement qui met fin aux aventures",
+          "fiche": "schema"
         },
         {
           "id": "c14",
           "recto": "Qu'est-ce que la situation finale ?",
-          "verso": "Un nouvel état stable, définitif, heureux ou malheureux (« Ils vécurent heureux... »)"
+          "verso": "Un nouvel état stable, définitif, heureux ou malheureux (« Ils vécurent heureux... »)",
+          "fiche": "schema"
         },
         {
           "id": "c15",
           "recto": "Que trouve-t-on dans les éléments merveilleux ?",
-          "verso": "Des personnages ou des objets à caractère magique : fées, sorcières, ogres, bottes de sept lieues..."
+          "verso": "Des personnages ou des objets à caractère magique : fées, sorcières, ogres, bottes de sept lieues...",
+          "fiche": "merveilleux"
         },
         {
           "id": "c16",
           "recto": "Comment appelle-t-on une transformation magique ?",
-          "verso": "Une métamorphose (la belle-mère de Blanche-Neige se transforme en sorcière)"
+          "verso": "Une métamorphose (la belle-mère de Blanche-Neige se transforme en sorcière)",
+          "fiche": "merveilleux"
         },
         {
           "id": "c17",
           "recto": "À quoi sert surtout un conte ?",
-          "verso": "À divertir, et à donner une leçon de vie fondée sur les valeurs morales"
+          "verso": "À divertir, et à donner une leçon de vie fondée sur les valeurs morales",
+          "fiche": "lecon"
         },
         {
           "id": "c18",
           "recto": "Comment la leçon d'un conte peut-elle être exprimée ?",
-          "verso": "Clairement ou sous-entendue"
+          "verso": "Clairement ou sous-entendue",
+          "fiche": "lecon"
         },
         {
           "id": "c19",
           "recto": "Comment le conte s'est-il transmis à l'origine ?",
-          "verso": "Oralement"
+          "verso": "Oralement",
+          "fiche": "auteurs"
         },
         {
           "id": "c20",
           "recto": "Qui est le premier grand auteur de contes en France ?",
-          "verso": "Charles Perrault (1628-1703)"
+          "verso": "Charles Perrault (1628-1703)",
+          "fiche": "auteurs"
         },
         {
           "id": "c21",
           "recto": "Qui sont les frères Grimm ? Et Andersen ?",
-          "verso": "Jacob et Wilhelm Grimm : auteurs allemands (XIXe siècle). Hans Christian Andersen : auteur danois"
+          "verso": "Jacob et Wilhelm Grimm : auteurs allemands (XIXe siècle). Hans Christian Andersen : auteur danois",
+          "fiche": "auteurs"
         },
         {
           "id": "c22",
           "recto": "Que sont Les Mille et Une Nuits ?",
-          "verso": "Des contes orientaux (XVIIIe siècle en France)"
+          "verso": "Des contes orientaux (XVIIIe siècle en France)",
+          "fiche": "auteurs"
         },
         {
           "id": "c23",
           "recto": "Les terminaisons de l'imparfait ?",
-          "verso": "-ais, -ais, -ait, -ions, -iez, -aient"
+          "verso": "-ais, -ais, -ait, -ions, -iez, -aient",
+          "fiche": "imparfait"
         },
         {
           "id": "c24",
           "recto": "Quelles terminaisons gardent tous les verbes à l'imparfait, avec nous et vous ?",
-          "verso": "nous ...ions, vous ...iez (nous criions, vous voyiez)"
+          "verso": "nous ...ions, vous ...iez (nous criions, vous voyiez)",
+          "fiche": "imparfait"
         },
         {
           "id": "c25",
           "recto": "Les terminaisons du passé simple au 1er groupe ?",
-          "verso": "-ai, -as, -a, -âmes, -âtes, -èrent"
+          "verso": "-ai, -as, -a, -âmes, -âtes, -èrent",
+          "fiche": "passe-simple"
         },
         {
           "id": "c26",
           "recto": "Les terminaisons du passé simple au 2e groupe ?",
-          "verso": "-is, -is, -it, -îmes, -îtes, -irent"
+          "verso": "-is, -is, -it, -îmes, -îtes, -irent",
+          "fiche": "passe-simple"
         },
         {
           "id": "c27",
           "recto": "Quels sont les 3 cas du passé simple au 3e groupe ?",
-          "verso": "En I (je fis), en U (je courus), en IN pour venir et tenir (je vins)"
+          "verso": "En I (je fis), en U (je courus), en IN pour venir et tenir (je vins)",
+          "fiche": "passe-simple"
         },
         {
           "id": "c28",
           "recto": "« je marchai » ou « je marchais » : comment ne pas se tromper ?",
-          "verso": "On remplace par « il » : il marcha (passé simple) ou il marchait (imparfait)"
+          "verso": "On remplace par « il » : il marcha (passé simple) ou il marchait (imparfait)",
+          "fiche": "temps"
         }
       ]
     },

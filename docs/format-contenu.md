@@ -33,7 +33,7 @@ La couleur principale dépend de `matiere` : bleu `#2f6fb5` pour « Français »
 
 | Type | Méthode affichée par défaut | Champs |
 | --- | --- | --- |
-| `cartes` | Rappel actif + répétition espacée | `cartes` : `[{ id, recto, verso }]` |
+| `cartes` | Rappel actif + répétition espacée | `cartes` : `[{ id, recto, verso, fiche? }]`, `fiches`? (voir plus bas) |
 | `qcm` | Questions mélangées | `questions` : `[{ id, question, choix: [..], bonne (numéro à partir de 0), explication, melanger? }]`, `nom_question`?, `retours`? |
 | `exercices` | Exemple résolu, puis à toi | `exemple` (facultatif), `gabarits` |
 | `ordre` | Remettre en ordre, puis appliquer | `etapes` (dans le bon ordre) ou `sequences`, `noms_etapes`?, `aides`?, `explication_erreur`?, `remarque_reussite`?, `suivant`?, `suite` (un gabarit, facultatif) |
@@ -47,6 +47,23 @@ que si le score de la séance est connu et plus bas que n (`100` : seulement s'i
 `si_erreur: code` ne l'affiche que si l'élève a fait cette erreur fréquente. Les deux conditions se
 cumulent. Un conseil comme « Avant le contrôle : refais les couloirs 2, 3 et 5 sans erreur » doit porter
 `si_score_inferieur: 100`, sinon il s'affiche même après un sans-faute.
+
+### Fiches de cours des cartes
+
+```json
+"fiches": [
+  { "id": "calculer", "titre": "Calculer une vitesse",
+    "texte": "Il faut **2 mesures** : une distance et une durée.\n**v = d ÷ t**\n- 30 km en 2 h : 15 km/h" }
+],
+"cartes": [
+  { "id": "c1", "recto": "Quelle est la formule de la vitesse ?", "verso": "v = d ÷ t", "fiche": "calculer" }
+]
+```
+
+Facultatif, mais recommandé. Une fois la carte retournée, « Voir le cours » affiche la fiche désignée par `fiche` (l'`id` d'une fiche du même couloir).
+
+- Une fiche explique une notion et sert à plusieurs cartes. 2 à 5 lignes courtes, 900 caractères au plus, avec les mots du cours.
+- `\n` va à la ligne. Une ligne qui commence par `- ` devient une puce. `**gras**` comme ailleurs.
 
 ### Exemple résolu
 
