@@ -23,6 +23,11 @@ export function anneeScolaire(d = new Date()) {
 /** « 2026-2027 » → « 2026–2027 ». */
 export const annee = (a) => String(a ?? '').replace('-', '–');
 
+/** Niveaux proposés à la création d'un chapitre. */
+export const NIVEAUX = ['cp', 'ce1', 'ce2', 'cm1', 'cm2', '6e', '5e', '4e', '3e'];
+/** « cm1 » → « CM1 », « 6e » → « 6e ». */
+export const nomNiveau = (n) => (/^c[pem]/i.test(n ?? '') ? n.toUpperCase() : String(n ?? ''));
+
 /** Du plus jeune au plus grand : primaire, 6e à 3e, 2de, 1re, terminale, puis le reste. */
 export function rangNiveau(niveau) {
   const i = ['cp', 'ce1', 'ce2', 'cm1', 'cm2', '6e', '5e', '4e', '3e', '2de', '2nde', '1re', 'tle', 'terminale'].indexOf(simplifier(niveau));

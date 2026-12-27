@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { h, remplacer, riche } from '../../util/dom.js';
+import { NIVEAUX, nomNiveau, rangNiveau } from '../../util/listes.js';
 import { sb } from '../../supabase.js';
 import { appeler } from '../../fonctions.js';
 import { icone, iconeCouloir } from '../../util/icones.js';
@@ -77,6 +78,14 @@ export async function vueCreerChapitre(profil) {
   const fb = blocMessage();
   const matiere = h('select', { id: 'ia-matiere', required: true }, h('option', { value: '' }, 'Choisis…'), MATIERES.map((m) => h('option', { value: m }, m)));
   const chapitre = h('input', { id: 'ia-chapitre', required: true, maxlength: 120, placeholder: 'ex. Les fractions' });
+  const { data: classes } = await (await sb()).from('classes').select('niveau');
+  const presents = new Set((classes ?? []).map((c) => c.niveau.toLowerCase()));
+  // D'abord les niveaux de tes classes ; choisi d'office s'il n'y en a qu'un.
+  const option = (n) => h('option', { value: n, selected: presents.size === 1 && presents.has(n) }, nomNiveau(n));
+  const autres = NIVEAUX.filter((n) => !presents.has(n));
+  const niveau = h('select', { id: 'ia-niveau', required: true }, h('option', { value: '' }, 'Choisis…'),
+    presents.size ? h('optgroup', { label: 'Tes classes' }, [...presents].sort((a, b) => rangNiveau(a) - rangNiveau(b)).map(option)) : null,
+    h('optgroup', { label: presents.size ? 'Autres niveaux' : 'Niveaux' }, autres.map(option)));
   const choixPhotos = champPhotos('ia-photos', fb, 'Photos de la fiche');
   const bouton = h('button', { type: 'submit', class: 'btn p' }, icone('etincelles', { taille: 20 }), ' Créer le chapitre');
   const formulaire = h('form', {
@@ -88,11 +97,12 @@ export async function vueCreerChapitre(profil) {
       message(fb, null);
       try {
         const chemins = await choixPhotos.deposer(await sb());
-        const { generation_id: id } = await appeler('generer-contenu', { action: 'demarrer', photos: chemins, matiere: matiere.value, chapitre: chapitre.value.trim() });
+        const { generation_id: id } = await appeler('generer-contenu', { action: 'demarrer', photos: chemins, matiere: matiere.value, chapitre: chapitre.value.trim(), niveau: niveau.value });
         location.hash = `#/admin/creation/${id}`;
       } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
     },
   },
+  h('label', { for: 'ia-niveau' }, 'Niveau'), niveau,
   h('label', { for: 'ia-matiere' }, 'Matière'), matiere,
   h('label', { for: 'ia-chapitre' }, 'Chapitre'), chapitre,
   ...choixPhotos.elements,
@@ -322,7 +332,7 @@ function blocActions(gen, client, classes, cout, fb) {
     },
   }, `Envoyer à ${prof.nom} pour relecture`) : null;
   return h('section', { class: 'card actions-ia' },
-    h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · ${d.couloirs.length} couloirs · coût de la création : ${euros(cout)}`),
+    h('p', { class: 'small' }, `${d.matiere} · ${nomNiveau(d.niveau)} · ${d.couloirs.length} couloirs · coût de la création : ${euros(cout)}`),
     d.intro ? h('p', {}, d.intro) : null,
     h('div', { class: 'row' }, boutonEssayer(d, fb)),
     prof ? h('div', { class: 'publier-ia' }, auProfesseur)

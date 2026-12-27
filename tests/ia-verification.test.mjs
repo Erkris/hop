@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { systemeVerification, messagesVerification, nettoyerRemarques, SCHEMA_REMARQUES, CONSIGNES_VERIFICATION } from '../supabase/functions/_shared/ia-verification.js';
+import { systemeVerification, messagesVerification, nettoyerRemarques, SCHEMA_REMARQUES, consignesVerification } from '../supabase/functions/_shared/ia-verification.js';
 import { messagesComplement, demandeComplement } from '../supabase/functions/_shared/ia-complement.js';
 import { appliquerRemarque, applicable, endroit, cheminDe, textesDe } from '../js/contenu/retouches.js';
 
@@ -13,7 +13,7 @@ const verso = vitesse.couloirs[i].cartes[0].verso;
 test('demande de vérification : photos, chapitre en cache, textes avec chemins, contrôle par le calcul', () => {
   const sys = systemeVerification('FORMAT');
   assert.ok(sys.at(-1).cache_control);
-  assert.match(CONSIGNES_VERIFICATION, /typographie française/);
+  assert.match(consignesVerification('cm1'), /typographie française/);
   const [m] = messagesVerification(vitesse, [{ media_type: 'image/jpeg', data: 'AAAA' }], i);
   assert.equal(m.content[0].type, 'image');
   assert.ok(m.content[1].cache_control, 'chapitre en cache');

@@ -10,6 +10,7 @@
 // Rien n'est modifié ici : l'écran propose « Appliquer » pour chaque remarque.
 // =============================================================================
 
+import { publicDe } from './ia-contenu.js';
 import { textesDe, cheminDe, lire, texteModifiable } from './commun/contenu/retouches.js';
 import { controlerChapitre, texteControles } from './commun/contenu/controle-gabarits.js';
 
@@ -18,13 +19,15 @@ export const GRAVITES = ['erreur', 'a_verifier', 'style'];
 export const CATEGORIES = ['orthographe', 'grammaire', 'typographie', 'fait', 'calcul', 'reponse', 'qcm', 'indice', 'coherence', 'autre'];
 export const REMARQUES_MAX = 40;
 
-export const CONSIGNES_VERIFICATION = `Tu relis des chapitres de révision de Hop, une application pour des élèves de 6e (11-12 ans).
+/** Consignes de relecture, pour le niveau du chapitre. */
+export const consignesVerification = (niveau) => `Tu relis des chapitres de révision de Hop. Ce chapitre est destiné à des élèves de ${publicDe(niveau)}.
 On te donne les photos de la fiche de cours (quand elles existent encore), le chapitre complet en JSON, et le couloir à relire avec la liste de ses textes et leur chemin.
 
 Cherche, dans le couloir demandé seulement :
 - orthographe, grammaire, accords, conjugaison ;
 - typographie française : espace (insécable) avant « : ; ? ! », guillemets « » avec espaces, majuscules accentuées, apostrophe ;
 - cohérence avec les photos du cours : vocabulaire, définitions, exemples, notions hors programme ou absentes de la fiche ;
+- niveau : énoncé trop long, nombres ou vocabulaire trop difficiles pour cette classe ;
 - exactitude des faits, des unités, des calculs et des réponses attendues ;
 - QCM : la bonne réponse (index « bonne », compté à partir de 0) est juste et réellement unique ; aucun distracteur n'est aussi correct ;
 - indices progressifs : ils ne donnent pas la réponse trop tôt (seul le dernier peut la donner) ;
@@ -64,9 +67,9 @@ export const SCHEMA_REMARQUES = {
 };
 
 /** Blocs système : consignes de relecture et format (fixes, en cache). */
-export function systemeVerification(format) {
+export function systemeVerification(format, niveau) {
   return [
-    { type: 'text', text: CONSIGNES_VERIFICATION },
+    { type: 'text', text: consignesVerification(niveau) },
     { type: 'text', text: `# Format des contenus Hop\n\n${format}`, cache_control: CACHE },
   ];
 }

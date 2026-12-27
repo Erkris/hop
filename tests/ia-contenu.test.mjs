@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   systeme, blocsCours, verifierPlan, textePlan, messagesCouloir, demandeCouloir, extraireJson,
-  validerCouloir, prochaineEtape, assembler, codesErreurs, libelleEtape, remarquesFiche, SCHEMA_PLAN, CONSIGNES,
+  validerCouloir, prochaineEtape, assembler, codesErreurs, libelleEtape, remarquesFiche, SCHEMA_PLAN, consignes, publicDe,
 } from '../supabase/functions/_shared/ia-contenu.js';
 
 const vitesse = JSON.parse(readFileSync('contenus/6e/physique-chimie/vitesse.json', 'utf8'));
@@ -21,12 +21,15 @@ const plan = {
 const couloirDe = (id) => vitesse.couloirs.find((c) => c.id === id);
 
 test('système : consignes, format et exemple, point de cache sur le dernier bloc seulement', () => {
-  const s = systeme('FORMAT', 'EXEMPLE');
-  assert.equal(s[0].text, CONSIGNES);
+  const s = systeme('FORMAT', 'EXEMPLE', 'cm1');
+  assert.equal(s[0].text, consignes('cm1'));
   assert.match(s[1].text, /FORMAT/);
   assert.match(s[2].text, /EXEMPLE/);
   assert.deepEqual(s.map((b) => Boolean(b.cache_control)), [false, false, true]);
-  assert.match(CONSIGNES, /6e/);
+  assert.match(s[0].text, /élèves de CM1 \(9-10 ans\)/);
+  assert.doesNotMatch(s[0].text, /élèves de 6e|programme de 6e/);
+  assert.match(consignes('6e'), /élèves de 6e \(11-12 ans\)/);
+  assert.equal(publicDe('2de'), '2de', 'niveau inconnu : tel quel');
 });
 
 test('cours : photos en images base64, puis les infos du chapitre (point de cache), aucune donnée d\'élève', () => {

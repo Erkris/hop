@@ -23,7 +23,7 @@ import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
 import { blocCreationsIA } from './creation-ia.js';
 import { enteteGestion, listeFiltrable, volet } from '../gestion.js';
-import { nomDeClasse, trierClasses } from '../../util/listes.js';
+import { nomDeClasse, nomNiveau, trierClasses } from '../../util/listes.js';
 import { toutLire } from '../../util/pages.js';
 import {
   entete, dateCourte, message, blocMessage, redessiner, horsLigne, nomFichier, telecharger,
@@ -370,14 +370,14 @@ export async function vueAdminContenus(profil, query) {
         filtres: [
           { id: 'classe', libelle: 'Classe', tout: 'Toutes', options: [...classes.map((c) => [c.id, nomClasse.get(c.id)]), ['aucune', 'Aucune classe']],
             garder: (c, v) => (v === 'aucune' ? !c.commun && !classesDe.has(c.id) : c.commun || dansClasse.has(`${v}|${c.id}`)) },
-          { id: 'niveau', libelle: 'Niveau', tout: 'Tous', options: [...new Set(contenus.map((c) => c.niveau))].map((n) => [n, n]), garder: (c, v) => c.niveau === v },
+          { id: 'niveau', libelle: 'Niveau', tout: 'Tous', options: [...new Set(contenus.map((c) => c.niveau))].map((n) => [n, nomNiveau(n)]), garder: (c, v) => c.niveau === v },
           { id: 'matiere', libelle: 'Matière', tout: 'Toutes', options: [...new Set(contenus.map((c) => c.matiere))].map((m) => [m, m]), garder: (c, v) => c.matiere === v },
           { id: 'statut', libelle: 'Statut', tout: 'Tous', options: [['publie', 'Publiés'], ['brouillon', 'Non publiés']], garder: (c, v) => c.publie === (v === 'publie') },
         ],
         groupe: (c) => c.matiere,
         rendre: (c) => h('details', { class: 'ligne-pliable' },
           h('summary', {},
-            h('span', { class: 'ligne-texte' }, h('strong', {}, c.titre), h('span', { class: 'small' }, `${c.niveau} · ${pourQui(c)}`)),
+            h('span', { class: 'ligne-texte' }, h('strong', {}, c.titre), h('span', { class: 'small' }, `${nomNiveau(c.niveau)} · ${pourQui(c)}`)),
             c.publie ? null : h('span', { class: 'statut recu' }, 'Non publié')),
           h('div', { class: 'ligne-corps' },
             h('p', { class: 'small' }, `Version ${c.version} · modifié le ${dateCourte(c.maj)}${c.auteur_id ? ` · ${nomProf.get(c.auteur_id) ?? 'professeur'}` : ''}`),

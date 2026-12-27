@@ -63,7 +63,7 @@ async function executer(admin: SupabaseClient, gen: Generation) {
       await maj(r.ok ? { statut: 'a_relire', etape: null, erreur: null, occupe_depuis: null } : { statut: 'erreur', erreur: chapitreInvalide(r.erreurs), occupe_depuis: null });
       return;
     }
-    const sys = systeme(FORMAT_CONTENU, EXEMPLE_CONTENU);
+    const sys = systeme(FORMAT_CONTENU, EXEMPLE_CONTENU, gen.niveau);
     const cours = blocsCours({ ...gen, photos: await chargerPhotos(admin, gen.photos) });
     const commun = { modele: reglages.modele_creation, effort: reglages.effort_creation, system: sys, generationId: gen.id };
 
