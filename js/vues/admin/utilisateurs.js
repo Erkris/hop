@@ -32,8 +32,8 @@ export async function vueAdminUtilisateurs(profil) {
       redessiner();
     } catch (e) { message(fb, false, e.message); bouton.disabled = false; }
   };
-  const supprimer = async (u, quoi, bouton) => {
-    const tape = prompt(`Supprimer ${quoi} ? Sa progression, ses envois et ses photos partiront aussi.\nTape SUPPRIMER pour confirmer.`);
+  const supprimer = async (u, quoi, bouton, suite = 'Sa progression, ses envois et ses photos partiront aussi.') => {
+    const tape = prompt(`Supprimer ${quoi} ? ${suite}\nTape SUPPRIMER pour confirmer.`);
     if (tape === null) return;
     if (tape.trim() !== 'SUPPRIMER') { message(fb, false, 'Suppression annulée : il fallait taper SUPPRIMER.'); return; }
     bouton.disabled = true;
@@ -65,6 +65,7 @@ export async function vueAdminUtilisateurs(profil) {
     'Plus simple encore : donne-lui le lien ou le code de la classe (onglet « Classes »).'));
 
   let d;
+  const listeProfs = appeler('gerer-professeur', { action: 'lister' }).then((r) => r.professeurs).catch(() => null);
   try { d = await appeler('lister-utilisateurs', {}); } catch (e) {
     remplacer(corps, fb, formulaire, h('p', { class: 'card erreur' }, e.message));
     return vue;
@@ -95,6 +96,14 @@ export async function vueAdminUtilisateurs(profil) {
       p.invitation_en_attente && p.email ? h('button', { type: 'button', class: 'btn petit', onclick: (ev) => inviter(p.email, ev.currentTarget) }, 'Renvoyer l\'invitation') : null,
       h('button', { type: 'button', class: 'btn danger petit', onclick: (ev) => supprimer(p, `le compte de ${p.email}${p.enfants.length ? ` et ceux de ses ${p.enfants.length} enfant(s)` : ''}`, ev.currentTarget) }, 'Supprimer ce parent')));
 
+  const profs = await listeProfs;
+  const nomClasse = new Map((classes ?? []).map((c) => [c.id, c.nom]));
+  const carteProf = (p) => h('article', { class: 'card enfant' },
+    h('h2', {}, p.nom),
+    h('p', { class: 'small' }, `${p.email ?? '(sans e-mail)'} · ${p.en_attente ? 'invitation en attente' : `dernière connexion : ${dateHeure(p.derniere_connexion)}`}`),
+    h('p', { class: 'small' }, p.classes.length ? `Classe${p.classes.length > 1 ? 's' : ''} : ${p.classes.map((id) => nomClasse.get(id) ?? '?').join(', ')}` : 'Aucune classe'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn danger petit', onclick: (ev) => supprimer(p, `le compte de ${p.nom}`, ev.currentTarget, 'Ses envois et leurs photos partiront aussi. Ses cours publiés restent dans les classes.') }, 'Supprimer')));
+
   remplacer(corps,
     fb,
     formulaire,
@@ -102,6 +111,9 @@ export async function vueAdminUtilisateurs(profil) {
       tuile('Parents', t.parents, t.invitations_en_attente ? `dont ${t.invitations_en_attente} invitation(s) en attente` : null),
       tuile('Élèves', t.eleves),
       tuile('Actifs cette semaine', t.eleves_actifs_7_jours, 'élèves ayant révisé ces 7 derniers jours')),
+    h('h2', {}, 'Professeurs'),
+    !profs ? h('p', { class: 'card erreur' }, 'Impossible de charger les professeurs.')
+      : profs.length ? h('div', { class: 'liste-chapitres' }, profs.map(carteProf)) : h('p', { class: 'card' }, 'Aucun professeur. Invite-les depuis la page de leur classe.'),
     h('h2', {}, 'Parents et enfants'),
     d.parents.length ? h('div', { class: 'liste-chapitres' }, d.parents.map(carteParent)) : h('p', { class: 'card' }, 'Aucun parent pour l\'instant.'),
     d.orphelins.length ? h('section', {},

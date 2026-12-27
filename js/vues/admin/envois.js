@@ -29,7 +29,12 @@ const FILTRES_STATUT = [
 ];
 const LIBELLES = { recu: 'Reçu', en_cours: 'En cours', publie: 'Publié', refuse: 'Refusé' };
 
-const auteur = (e) => (e.profils ? `${e.profils.pseudo} (${e.profils.classes?.nom ?? '?'})` : 'compte supprimé');
+/** Envoi d'un professeur : il porte un nom, et la classe visée est sur l'envoi. */
+const estProf = (e) => Boolean(e.profils?.nom);
+const auteur = (e) => (!e.profils ? 'compte supprimé'
+  : estProf(e) ? `${e.profils.nom}, professeur (${e.classes?.nom ?? '?'})` : `${e.profils.pseudo} (${e.profils.classes?.nom ?? '?'})`);
+/** Chapitre préparé, que le professeur n'a pas encore publié. */
+const chezLeProf = (e) => estProf(e) && e.statut === 'en_cours' && Boolean(e.contenu_id);
 
 // --- Liste ------------------------------------------------------------------------
 
@@ -54,7 +59,7 @@ export async function vueAdminEnvois(profil, query) {
   else {
     const client = await sb();
     let req = client.from('envois')
-      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, profils(pseudo, classes(nom))')
+      .select('id, matiere, chapitre, statut, photos, texte, cree_le, photos_supprimees_le, contenu_id, classes(nom), profils(pseudo, nom, classes(nom))')
       .order('cree_le', { ascending: false }).limit(200);
     if (statut === 'a-traiter') req = req.in('statut', ['recu', 'en_cours']);
     else if (statut !== 'tous') req = req.eq('statut', statut);
@@ -68,7 +73,7 @@ export async function vueAdminEnvois(profil, query) {
   }
 
   return cadre(profil, '#/admin',
-    entete('Envois reçus', 'Les cours envoyés par les élèves, à transformer en contenus.'),
+    entete('Envois reçus', 'Les cours envoyés par les élèves et les professeurs, à transformer en contenus.'),
     h('div', { class: 'band' }, h('div', { class: 'wrap etroit' },
       h('div', { class: 'filtres' },
         h('div', {}, h('label', { for: 'filtre-statut' }, 'Statut'), choixStatut),
@@ -82,7 +87,7 @@ function carte(e) {
   return h('a', { class: 'card envoi lien-carte', href: `#/admin/envoi/${e.id}` },
     h('div', { class: 'envoi-tete' },
       h('span', { class: 'titre' }, e.chapitre),
-      h('span', { class: `statut ${e.statut}` }, LIBELLES[e.statut] ?? e.statut)),
+      h('span', { class: `statut ${e.statut}` }, chezLeProf(e) ? 'En relecture' : LIBELLES[e.statut] ?? e.statut)),
     h('p', { class: 'small' }, [e.matiere, auteur(e), dateHeure(e.cree_le), quoi, e.texte ? 'texte' : null].filter(Boolean).join(' · ')));
 }
 
@@ -97,7 +102,7 @@ export async function vueAdminEnvoi(profil, id) {
 
   const client = await sb();
   const [{ data: e, error }, { data: contenus }] = await Promise.all([
-    client.from('envois').select('*, profils(pseudo, classes(nom))').eq('id', id).maybeSingle(),
+    client.from('envois').select('*, classes(nom), profils(pseudo, nom, classes(nom))').eq('id', id).maybeSingle(),
     client.from('contenus').select('id, matiere, chapitre, titre, publie').order('matiere').order('chapitre'),
   ]);
   if (error || !e) { remplacer(corps, h('p', { class: 'card erreur' }, 'Envoi introuvable.')); return vue; }
@@ -119,12 +124,13 @@ export async function vueAdminEnvoi(profil, id) {
     h('article', { class: 'card envoi' },
       h('div', { class: 'envoi-tete' },
         h('span', { class: 'titre' }, `${e.matiere} · ${e.chapitre}`),
-        h('span', { class: `statut ${e.statut}` }, LIBELLES[e.statut])),
+        h('span', { class: `statut ${e.statut}` }, chezLeProf(e) ? 'En relecture' : LIBELLES[e.statut])),
       h('p', { class: 'small' }, `Envoyé par ${auteur(e)} le ${dateHeure(e.cree_le)}`
         + (e.publie_le ? ` · publié le ${dateCourte(e.publie_le)}` : '')),
       e.statut === 'refuse' && e.message_admin ? h('p', { class: 'message-admin' }, e.message_admin) : null,
       e.contenu_id ? h('p', {}, 'Relié au contenu ', h('a', { href: `#/admin/contenu/${e.contenu_id}` },
-        contenus?.find((c) => c.id === e.contenu_id)?.titre ?? 'supprimé')) : null),
+        contenus?.find((c) => c.id === e.contenu_id)?.titre ?? 'supprimé'),
+      chezLeProf(e) ? `. ${e.profils.nom} doit le relire et le publier.` : null) : null),
     await zonePhotos(client, e),
     e.texte ? h('section', { class: 'card' }, h('h2', {}, 'Texte'), h('div', { class: 'texte-envoi' }, e.texte)) : null,
     zoneTraitement(client, e, contenus ?? [], maj, fb));
@@ -187,7 +193,7 @@ function zoneTraitement(client, e, contenus, maj, fb) {
       if (!c) return message(fb, false, 'Choisis d\'abord le contenu à relier.');
       if (!c.publie) return message(fb, false, 'Ce contenu n\'est pas encore publié : publie-le d\'abord dans « Contenus ».');
       bPublier.disabled = true;
-      if (!await maj({ statut: 'publie', contenu_id: c.id, message_admin: null }, `Envoi publié et relié à « ${c.titre} ». L'élève voit le lien vers le chapitre.`)) bPublier.disabled = false;
+      if (!await maj({ statut: 'publie', contenu_id: c.id, message_admin: null }, `Envoi publié et relié à « ${c.titre} ». Son auteur voit le chapitre.`)) bPublier.disabled = false;
     },
   }, e.statut === 'publie' ? 'Changer le contenu relié' : 'Relier et marquer publié');
 
@@ -196,16 +202,16 @@ function zoneTraitement(client, e, contenus, maj, fb) {
     type: 'button', class: 'btn danger',
     onclick: async () => {
       const m = motif.value.trim();
-      if (!m) return message(fb, false, 'Écris un court message pour l\'élève.');
+      if (!m) return message(fb, false, 'Écris un court message pour expliquer le refus.');
       bRefuser.disabled = true;
-      if (!await maj({ statut: 'refuse', message_admin: m, contenu_id: null }, 'Envoi refusé. L\'élève voit ton message.')) bRefuser.disabled = false;
+      if (!await maj({ statut: 'refuse', message_admin: m, contenu_id: null }, 'Envoi refusé. Son auteur voit ton message.')) bRefuser.disabled = false;
     },
   }, 'Refuser l\'envoi');
 
   const bSupprimer = h('button', {
     type: 'button', class: 'btn danger petit',
     onclick: async () => {
-      if (!confirm('Supprimer cet envoi et ses photos ? L\'élève ne le verra plus.')) return;
+      if (!confirm('Supprimer cet envoi et ses photos ? Son auteur ne le verra plus.')) return;
       bSupprimer.disabled = true;
       if (e.photos.length) {
         const { error: er } = await client.storage.from('envois').remove(e.photos);
@@ -217,14 +223,15 @@ function zoneTraitement(client, e, contenus, maj, fb) {
     },
   }, 'Supprimer l\'envoi');
 
+  const qui = estProf(e) ? 'le professeur' : 'l\'élève';
   const etape = (titre, ...contenu) => h('div', { class: 'etape-traitement' }, h('h3', {}, titre), ...contenu);
   return h('section', { class: 'card' },
     h('h2', {}, 'Traitement'),
     e.statut === 'recu' ? etape('1. Prendre en charge',
-      h('p', { class: 'small' }, 'L\'élève verra « En préparation ».'),
+      h('p', { class: 'small' }, `${qui.charAt(0).toUpperCase()}${qui.slice(1)} verra « En préparation ».`),
       h('button', { type: 'button', class: 'btn p', onclick: () => maj({ statut: 'en_cours' }, 'Envoi pris en charge.') }, 'Prendre en charge')) : null,
     e.statut !== 'publie' && (e.photos.length || e.texte) ? etape('Créer le chapitre avec l\'IA',
-      h('p', { class: 'small' }, 'L\'IA prépare un chapitre complet à partir des photos ; tu le relis et le retouches avant de publier. Seul le cours est envoyé, rien sur l\'élève.'),
+      h('p', { class: 'small' }, 'L\'IA prépare un chapitre complet à partir des photos ; tu le relis et le retouches avant de ' + (estProf(e) ? `l'envoyer à ${e.profils.nom}, qui le publiera.` : 'publier.') + ' Seul le cours est envoyé à l\'IA, rien sur son auteur.'),
       h('div', { class: 'row' }, boutonCreerDepuisEnvoi(e, fb))) : null,
     etape(e.statut === 'publie' ? 'Contenu relié' : 'Relier à un contenu publié',
       h('label', { for: 'contenu-relie' }, 'Contenu'), choix,
@@ -232,7 +239,7 @@ function zoneTraitement(client, e, contenus, maj, fb) {
         h('a', { class: 'btn', href: `#/admin/contenus?envoi=${e.id}` }, 'Importer un nouveau contenu')),
       h('p', { class: 'small' }, 'Plusieurs envois du même chapitre peuvent être reliés au même contenu.')),
     etape(e.statut === 'refuse' ? 'Message de refus' : 'Refuser',
-      h('label', { for: 'motif-refus' }, 'Message pour l\'élève (500 caractères au plus)'), motif,
+      h('label', { for: 'motif-refus' }, `Message pour ${qui} (500 caractères au plus)`), motif,
       h('div', { class: 'row' }, bRefuser)),
     e.statut === 'publie' || e.statut === 'refuse' ? etape('Revenir en arrière',
       h('button', { type: 'button', class: 'btn', onclick: () => maj({ statut: 'en_cours', message_admin: null }, 'Envoi remis « en cours ».') }, 'Remettre en cours')) : null,

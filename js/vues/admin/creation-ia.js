@@ -20,7 +20,7 @@ import { ecrire, supprimer, exemplesGabarit, compteCouloir } from '../../contenu
 import { compresser } from '../../envois/photos.js';
 import { MATIERES, PHOTOS_MAX } from '../envois.js';
 import { cadre } from '../cadre.js';
-import { menuOrigine, enregistrerContenu } from './contenus.js';
+import { menuOrigine, enregistrerContenu, envoyerAuProfesseur, professeurDe, prevenirProfesseur } from './contenus.js';
 import { dateCourte, message, blocMessage, horsLigne } from './commun.js';
 import { blocVerification } from './verification-ia.js';
 import { controlerExercices } from '../../contenu/controle-affichage.js';
@@ -151,7 +151,7 @@ export async function vueCreation(profil, id) {
   const client = await sb();
 
   const lire = async () => (await client.from('generations')
-    .select('id, type, statut, etape, erreur, occupe_depuis, envoi_id, contenu_id, version_depart, matiere, chapitre, niveau, plan, brouillon, consigne, cree_le, envois(profils(classe_id))')
+    .select('id, type, statut, etape, erreur, occupe_depuis, envoi_id, contenu_id, version_depart, matiere, chapitre, niveau, plan, brouillon, consigne, cree_le, envois(eleve_id, classe_id, profils(nom, classe_id))')
     .eq('id', id).maybeSingle()).data;
   let gen = await lire();
   if (!gen) { remplacer(corps, h('p', { class: 'card erreur' }, 'Création introuvable.')); return vue; }
@@ -281,6 +281,7 @@ function boutonAbandonner(gen, fb) {
 function blocActions(gen, client, classes, cout, fb) {
   const d = gen.brouillon;
   if (gen.type === 'complement') return blocActionsComplement(gen, client, cout, fb);
+  const prof = professeurDe(gen.envois);
   const origine = gen.envois?.profils?.classe_id ?? '';
   const choix = menuOrigine(classes, origine, 'ia-origine');
   const publier = h('button', {
@@ -299,12 +300,28 @@ function blocActions(gen, client, classes, cout, fb) {
       } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
     },
   }, 'Publier');
+  const auProfesseur = prof ? h('button', {
+    type: 'button', class: 'btn p',
+    onclick: async (e) => {
+      const r = valider(d);
+      if (!r.ok) { message(fb, false, `Le chapitre a encore des erreurs : ${r.erreurs.slice(0, 3).join(' ; ')}`); return; }
+      if (!exercicesSurs(d, fb)) return;
+      const bouton = e.currentTarget;
+      bouton.disabled = true;
+      try {
+        const { contenu } = await envoyerAuProfesseur(client, d, prof, gen.envoi_id);
+        await client.from('generations').update({ statut: 'publiee', contenu_id: contenu.id }).eq('id', gen.id);
+        sessionStorage.setItem('hop-admin-message', `« ${contenu.titre} » attend la relecture de ${prof.nom}. ${await prevenirProfesseur(contenu.id, prof.nom)}`);
+        location.hash = '#/admin/contenus';
+      } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
+    },
+  }, `Envoyer à ${prof.nom} pour relecture`) : null;
   return h('section', { class: 'card actions-ia' },
     h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · ${d.couloirs.length} couloirs · coût de la création : ${euros(cout)}`),
     d.intro ? h('p', {}, d.intro) : null,
     h('div', { class: 'row' }, boutonEssayer(d, fb)),
-    h('label', { for: 'ia-origine' }, 'Publier dans la classe…'),
-    h('div', { class: 'publier-ia' }, choix, publier),
+    prof ? h('div', { class: 'publier-ia' }, auProfesseur)
+      : [h('label', { for: 'ia-origine' }, 'Publier dans la classe…'), h('div', { class: 'publier-ia' }, choix, publier)],
     h('div', { class: 'row' }, boutonRegenerer(gen, fb), boutonAbandonner(gen, fb)));
 }
 
@@ -391,15 +408,15 @@ function enregistreur(gen, client, fb, redessinerVue) {
 
 /**
  * Aperçu couloir par couloir. Chaque retouche produit une copie du chapitre,
- * validée avant d'être enregistrée.
+ * validée avant d'être enregistrée. ia: false (professeur) : sans demande à l'IA ni JSON.
  */
-function blocApercu(gen, client, fb, redessinerVue, enregistrer = enregistreur(gen, client, fb, redessinerVue)) {
+export function blocApercu(gen, client, fb, redessinerVue, enregistrer = enregistreur(gen, client, fb, redessinerVue), { ia = true } = {}) {
   const modifiable = gen.statut === 'a_relire';
   const ajouts = gen.type === 'complement' && gen.original ? ajoutsDe(gen.original, gen.brouillon) : null;
-  const ctx = { gen, modifiable, enregistrer, fb, ajouts };
+  const ctx = { gen, modifiable, enregistrer, fb, ajouts, ia };
   return h('div', { class: 'apercu-ia' },
     gen.brouillon.couloirs.map((co, i) => carteCouloir(co, i, ctx)),
-    h('details', { class: 'voir-json' }, h('summary', {}, 'Voir le JSON'), h('pre', {}, JSON.stringify(gen.brouillon, null, 2))));
+    !ia ? null : h('details', { class: 'voir-json' }, h('summary', {}, 'Voir le JSON'), h('pre', {}, JSON.stringify(gen.brouillon, null, 2))));
 }
 
 /** Texte affiché, avec un crayon pour le modifier sur place. */
@@ -451,7 +468,7 @@ function carteCouloir(co, i, ctx) {
     co.type !== 'bilan' && !existant ? texte(ctx, [...base, 'titre'], co.titre, { etiquette: 'Titre' }) : null,
     co.consigne && !existant ? texte(ctx, [...base, 'consigne'], co.consigne, { etiquette: 'Consigne' }) : null,
     (RENDUS[co.type] ?? (() => null))(co, base, ctx),
-    ctx.modifiable ? demandeIA(co, ctx) : null);
+    ctx.modifiable && ctx.ia ? demandeIA(co, ctx) : null);
 }
 
 /** « Demander à l'IA… » pour ce couloir seulement. */

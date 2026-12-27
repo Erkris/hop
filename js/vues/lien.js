@@ -25,6 +25,7 @@ function entete(titre, texte) {
 /** Choix du mot de passe après un lien d'invitation ou de récupération. */
 export function vueLien(query, type) {
   const invitation = type === 'invite';
+  const professeur = query.get('pour') === 'professeur';
   const mdp = h('input', { id: 'mdp', type: 'password', autocomplete: 'new-password', minlength: LONGUEUR_MIN, required: true });
   const mdp2 = h('input', { id: 'mdp2', type: 'password', autocomplete: 'new-password', required: true });
   const fb = h('div', { class: 'fb', role: 'alert' });
@@ -73,7 +74,8 @@ export function vueLien(query, type) {
 
   return h('div', {},
     entete(invitation ? 'Choisissez votre mot de passe' : 'Nouveau mot de passe',
-      invitation ? 'Bienvenue sur Hop ! Une fois votre mot de passe choisi, vous pourrez créer le compte de votre enfant.' : 'Choisissez votre nouveau mot de passe.'),
+      professeur ? 'Bienvenue sur Hop ! Une fois votre mot de passe choisi, vous retrouverez vos classes et vos cours.'
+        : invitation ? 'Bienvenue sur Hop ! Une fois votre mot de passe choisi, vous pourrez créer le compte de votre enfant.' : 'Choisissez votre nouveau mot de passe.'),
     h('section', { class: 'band' }, h('div', { class: 'wrap etroit' },
       formulaire,
       invitation ? h('p', { class: 'small' },

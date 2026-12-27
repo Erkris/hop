@@ -12,6 +12,7 @@ import { icone } from '../util/icones.js';
 const ONGLETS = {
   eleve: [['#/matieres', 'Réviser', 'livre'], ['#/bilan', 'Bilan', 'drapeau'], ['#/envois', 'Mes cours', 'photo'], ['#/moi', 'Moi', 'personne']],
   parent: [['#/parent', 'Mes enfants', 'personnes'], ['#/moi', 'Moi', 'personne']],
+  professeur: [['#/prof', 'Classes', 'ecole'], ['#/prof/cours', 'Cours', 'livre'], ['#/moi', 'Moi', 'personne']],
   admin: [['#/admin', 'Envois', 'reception'], ['#/admin/contenus', 'Contenus', 'livre'], ['#/admin/classes', 'Classes', 'ecole'], ['#/admin/utilisateurs', 'Comptes', 'personnes'], ['#/moi', 'Moi', 'personne']],
 };
 

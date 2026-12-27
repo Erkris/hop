@@ -60,7 +60,8 @@ En local, les fonctions lisent `supabase/functions/.env` (non versionné) :
 | `creer-eleve` | parent | compte de l'enfant (pseudo, code), dans la classe du lien ou du code, sinon la classe d'arrivée |
 | `gerer-eleve` | parent | changer le code, changer de classe (avec le code de la nouvelle), supprimer le compte d'un de ses enfants |
 | `gerer-classe` | admin | lister, créer, modifier, ouvrir ou fermer une classe ; code et lien (lisibles par le serveur seulement), renouvellement ; changer un élève de classe |
-| `supprimer-compte` | parent, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
+| `gerer-professeur` | admin | inviter un professeur (e-mail Resend), le rattacher à une classe ou l'en retirer, le prévenir qu'un cours est prêt à relire |
+| `supprimer-compte` | parent, professeur, admin | suppression d'un compte, de ses enfants, progression, envois et photos |
 | `notifier-envoi` | la base (déclencheur) | e-mail à l'admin via Resend à chaque nouvel envoi de cours |
 | `lister-utilisateurs` | admin | parents (e-mail, invitation en attente, dernière connexion), enfants, activité, totaux |
 | `nettoyer-photos` | la base (pg_cron, chaque nuit à 3 h 17 UTC) | supprime les photos des envois publiés depuis plus de 30 jours |
@@ -114,6 +115,13 @@ Régénérer les icônes : `npm install --no-save --no-package-lock @resvg/resvg
 - **Fermé par défaut** : l'admin l'ouvre dans la page d'une classe, après avoir prévenu les familles (message à copier).
 - **Refus** : le parent décoche « Montrer dans le classement de la classe » (table `refus_classement`). L'enfant n'apparaît plus et ne voit plus les autres.
 - Tout est calculé par la base (`classement_classe()`), qui ne donne que pseudo, grenouille, étoiles et trophées. Les étoiles sont datées par un déclencheur (`etoiles_gagnees`) ; la règle est la même que `js/progression/etoiles.js`, les trophées que `js/progression/trophees.js` : modifier les deux ensemble.
+
+## Accès professeur
+
+- **Rattachement** : l'admin invite chaque professeur depuis la page d'une classe. Plusieurs professeurs par classe, plusieurs classes par professeur (`professeurs_classes`, écrite par `gerer-professeur` seulement). Prévenir les familles avant (message à copier).
+- **Cours** : le professeur envoie photos ou texte (`#/envoyer`, 10 par semaine) ; l'admin prépare le chapitre et le lui envoie ; lui seul le relit, le modifie et le publie (`contenus.auteur_id`). Il lit les cours publiés de ses collègues, sans pouvoir les changer.
+- **Élèves** : aucune règle RLS ne lui ouvre les tables des élèves. Seule `progression_classe(classe)` donne pseudo, résultats sur les cours publiés de la classe et jour de la dernière révision. Toute nouvelle information doit passer par cette fonction.
+- **Clé primaire de `professeurs_classes`** : volontairement une colonne `id`. Une clé (classe, professeur) rendrait ambigu `profils(classes(nom))` pour l'API.
 
 ## Espace admin
 

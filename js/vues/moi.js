@@ -25,7 +25,7 @@ import { blocDoubleVerification } from './verification.js';
 import { appeler } from '../fonctions.js';
 import { lireTheme, choisirTheme } from '../util/theme.js';
 
-const ROLES = { eleve: 'Élève', parent: 'Parent', admin: 'Administrateur' };
+const ROLES = { eleve: 'Élève', parent: 'Parent', admin: 'Administrateur', professeur: 'Professeur' };
 
 /** Avatar rond avec l'initiale (parents et admin). */
 const avatar = (nom) => h('span', { class: `avatar teinte-${lireTeinte()}`, 'aria-hidden': 'true' }, (nom ?? '?').trim().charAt(0).toUpperCase() || '?');
@@ -170,7 +170,7 @@ export async function vueMoi(profil) {
   }, 'Se déconnecter');
 
   const eleve = profil.role === 'eleve';
-  const nom = profil.pseudo ?? profil.email ?? 'Mon compte';
+  const nom = profil.pseudo ?? profil.nom ?? profil.email ?? 'Mon compte';
   // Grenouille changée sur un autre appareil ; réseau lent : on n'attend pas plus de 2 s.
   if (eleve) await Promise.race([synchroniserTenue(profil).catch(() => {}), new Promise((ok) => { setTimeout(ok, 2000); })]);
   const moi = eleve ? await blocsEleve(profil) : null;
@@ -185,7 +185,7 @@ export async function vueMoi(profil) {
     h('div', { class: 'band corps-moi' }, h('div', { class: 'wrap etroit' },
       moi?.blocs,
       blocApparence(eleve ? etat : null),
-      profil.role === 'parent' ? blocSuppression(profil) : null,
+      ['parent', 'professeur'].includes(profil.role) ? blocSuppression(profil) : null,
       profil.role === 'admin' ? blocDoubleVerification() : null,
       h('div', { class: 'pied-moi' },
         bDeconnexion,
@@ -220,7 +220,7 @@ function blocApparence(etatSync) {
     h('p', { class: 'small' }, etatSync, etatSync ? ' ' : null, 'Ce réglage ne vaut que pour cet appareil.'));
 }
 
-/** Parent : suppression définitive de son compte et de ceux de ses enfants. */
+/** Parent (avec les comptes de ses enfants) ou professeur : suppression définitive. */
 function blocSuppression(profil) {
   const saisie = h('input', { id: 'confirmer', autocomplete: 'off', autocapitalize: 'characters' });
   const fb = h('div', { class: 'fb', role: 'alert' });
@@ -248,7 +248,9 @@ function blocSuppression(profil) {
     },
   },
   h('h2', {}, 'Supprimer mon compte'),
-  h('p', {}, 'Votre compte et ceux de vos enfants seront supprimés définitivement, avec leur progression, leurs envois et leurs photos.'),
+  h('p', {}, profil.role === 'professeur'
+    ? 'Votre compte, vos envois et leurs photos seront supprimés définitivement. Vos cours déjà publiés restent dans les classes, sans votre nom.'
+    : 'Votre compte et ceux de vos enfants seront supprimés définitivement, avec leur progression, leurs envois et leurs photos.'),
   h('label', { for: 'confirmer' }, 'Pour confirmer, écrivez SUPPRIMER'),
   saisie,
   fb,

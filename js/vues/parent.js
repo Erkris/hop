@@ -77,12 +77,14 @@ export async function vueParent(profil) {
       return;
     }
     const client = await sb();
-    const [enfants, activite, classes, refus] = await Promise.all([
+    const [enfants, activite, classes, refus, profs] = await Promise.all([
       client.from('profils').select('id, pseudo, classe_id, classes(nom), cree_le').eq('role', 'eleve').eq('parent_id', profil.id).order('cree_le'),
       client.from('progression_couloirs').select('eleve_id, dernier_passage').order('dernier_passage', { ascending: false }).limit(500),
       client.from('classes').select('id, classement_actif'),
       client.from('refus_classement').select('eleve_id'),
+      client.rpc('professeurs_de_mes_classes'),
     ]);
+    const professeurs = (e) => (profs.data ?? []).filter((p) => p.classe_id === e.classe_id).map((p) => p.nom);
     if (enfants.error) {
       remplacer(liste, h('p', { class: 'card erreur' }, 'Impossible de charger vos enfants. Réessayez dans un instant.'));
       return;
@@ -95,7 +97,7 @@ export async function vueParent(profil) {
       refuse: refus.data.some((r) => r.eleve_id === e.id),
     });
     remplacer(liste, enfants.data.length
-      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir, classement(e)))
+      ? enfants.data.map((e) => carteEnfant(e, dernier[e.id], rafraichir, classement(e), professeurs(e)))
       : h('p', { class: 'card' }, 'Aucun compte enfant pour l\'instant. Créez-le ci-dessous : votre enfant pourra se connecter tout de suite.'));
   }
 
@@ -118,7 +120,7 @@ export async function vueParent(profil) {
 }
 
 /** Carte d'un enfant, avec ses actions. */
-function carteEnfant(enfant, dernierPassage, rafraichir, classement) {
+function carteEnfant(enfant, dernierPassage, rafraichir, classement, professeurs = []) {
   const fb = h('div', { class: 'fb', role: 'alert' });
   const zoneForm = h('div', {});
 
@@ -185,6 +187,8 @@ function carteEnfant(enfant, dernierPassage, rafraichir, classement) {
       enfant.classes?.nom ? `classe « ${enfant.classes.nom} »` : null,
       dernierPassage ? `dernière révision le ${dateCourte(dernierPassage)}` : 'pas encore de révision',
     ].filter(Boolean).join(' · ')),
+    professeurs.length ? h('p', { class: 'small' }, `Professeur${professeurs.length > 1 ? 's' : ''} de la classe : ${professeurs.join(', ')}. `,
+      `${professeurs.length > 1 ? 'Ils voient' : 'Il ou elle voit'} son pseudo, ses résultats sur les cours de la classe et le jour de sa dernière révision.`) : null,
     h('div', { class: 'row actions-enfant' },
       h('a', { class: 'btn p petit', href: `#/parent/enfant/${enfant.id}` }, 'Voir son bilan'),
       h('button', { class: 'btn petit', type: 'button', onclick: () => ouvrir(formCode()) }, 'Changer son code'),

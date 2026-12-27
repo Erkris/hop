@@ -18,6 +18,7 @@ import { h, remplacer } from '../../util/dom.js';
 import { sb } from '../../supabase.js';
 import { controlerExercices, TIRAGES_IMPORT } from '../../contenu/controle-affichage.js';
 import { valider } from '../../contenu/valider.js';
+import { appeler } from '../../fonctions.js';
 import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
 import { blocCreationsIA } from './creation-ia.js';
@@ -78,7 +79,7 @@ const classeDe = (origine) => (origine && origine !== 'commun' && origine !== 'g
 export async function versionExistante(client, d, origine) {
   if (!origine) return null;
   const classeId = classeDe(origine);
-  let q = client.from('contenus').select('id, version, publie, commun')
+  let q = client.from('contenus').select('id, version, publie, commun, auteur_id')
     .eq('niveau', d.niveau).eq('matiere', d.matiere).eq('chapitre', d.chapitre);
   q = classeId ? q.eq('classe_origine_id', classeId) : q.is('classe_origine_id', null);
   return (await q.maybeSingle()).data;
@@ -94,14 +95,47 @@ export function menuOrigine(classes, origine, id = 'origine-contenu') {
 }
 
 /**
+ * Chapitre préparé pour un professeur : non publié, à son nom, dans la classe visée.
+ * Il le relit et le publie lui-même. Si le même chapitre existe déjà dans cette
+ * classe (d'un collègue, de l'admin, ou de lui mais déjà publié), le nom du
+ * professeur est ajouté au nom du chapitre : on n'écrase jamais un autre cours.
+ *   prof : { id, nom, classeId }  → { contenu: { id, titre, version, publie }, suite }
+ */
+export async function envoyerAuProfesseur(client, d, prof, envoiId) {
+  const libre = async (chapitre) => {
+    const x = await versionExistante(client, { ...d, chapitre }, prof.classeId);
+    return !x || (x.auteur_id === prof.id && !x.publie) ? { existant: x } : null;
+  };
+  let chapitre = d.chapitre;
+  let place = await libre(chapitre);
+  for (let n = 1; !place && n < 20; n++) {
+    const suffixe = ` (${prof.nom}${n > 1 ? ` ${n}` : ''})`;
+    chapitre = `${d.chapitre.slice(0, 120 - suffixe.length)}${suffixe}`;
+    place = await libre(chapitre);
+  }
+  if (!place) throw new Error('Trop de versions de ce chapitre dans cette classe.');
+  return enregistrerContenu(client, { ...d, chapitre }, { origine: prof.classeId, publier: false, envoiId, existant: place.existant, auteurId: prof.id });
+}
+
+/** Professeur auteur d'un envoi, ou null si c'est un élève. */
+export const professeurDe = (envoi) => (envoi?.profils?.nom && envoi.classe_id
+  ? { id: envoi.eleve_id, nom: envoi.profils.nom, classeId: envoi.classe_id } : null);
+
+/** Prévient l'auteur par e-mail. Renvoie la phrase à afficher. */
+export async function prevenirProfesseur(contenuId, nom) {
+  try { await appeler('gerer-professeur', { action: 'prevenir', contenu_id: contenuId }); return `${nom} est prévenu par e-mail.`; } catch { return `L'e-mail à ${nom} n'est pas parti : préviens-le toi-même.`; }
+}
+
+/**
  * Enregistre un chapitre (nouvelle version s'il existe pour cette origine),
  * l'ajoute aux cours de la classe et relie l'envoi d'origine.
  * Lève une Error au message lisible.  → { contenu: { id, titre, version, publie }, suite }
  */
-export async function enregistrerContenu(client, d, { origine, publier, envoiId = null, existant = undefined }) {
+export async function enregistrerContenu(client, d, { origine, publier, envoiId = null, existant = undefined, auteurId = null }) {
   const classeId = classeDe(origine);
   const ancien = existant === undefined ? await versionExistante(client, d, origine) : existant;
-  const ligne = { titre: d.titre, donnees: d, commun: origine === 'commun', ...(publier ? { publie: true } : {}) };
+  if (ancien?.auteur_id && ancien.auteur_id !== auteurId) throw new Error('Ce chapitre existe déjà dans cette classe, fait par un professeur. Relie plutôt l\'envoi à son cours, ou choisis une autre classe.');
+  const ligne = { ...(auteurId ? { auteur_id: auteurId } : {}), titre: d.titre, donnees: d, commun: origine === 'commun', ...(publier ? { publie: true } : {}) };
   const r = ancien
     ? await client.from('contenus').update({ ...ligne, version: ancien.version + 1 }).eq('id', ancien.id).select('id, titre, version, publie').single()
     : await client.from('contenus').insert({ ...ligne, niveau: d.niveau, matiere: d.matiere, chapitre: d.chapitre, classe_origine_id: classeId, publie: publier }).select('id, titre, version, publie').single();
@@ -137,13 +171,14 @@ export async function vueAdminContenus(profil, query) {
   let envoi = null;
   const envoiId = UUID.test(query.get('envoi') ?? '') ? query.get('envoi') : null;
   if (envoiId) {
-    const { data } = await client.from('envois').select('id, matiere, chapitre, profils(pseudo, classe_id)').eq('id', envoiId).maybeSingle();
+    const { data } = await client.from('envois').select('id, matiere, chapitre, eleve_id, classe_id, profils(pseudo, nom, classe_id)').eq('id', envoiId).maybeSingle();
     envoi = data;
   }
   const { data: classes } = await client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom');
   const nomClasse = new Map((classes ?? []).map((c) => [c.id, c.nom]));
   // Pour qui : une classe (id), 'commun' ou 'generique'. Envoi : la classe de l'élève.
-  let origine = envoi?.profils?.classe_id ?? '';
+  const prof = professeurDe(envoi);
+  let origine = envoi?.classe_id ?? envoi?.profils?.classe_id ?? '';
 
   // --- Import ---
   const fichier = h('input', { type: 'file', id: 'fichier-json', accept: 'application/json,.json' });
@@ -230,6 +265,16 @@ export async function vueAdminContenus(profil, query) {
         location.hash = '#/admin/apercu';
       },
     }, 'Aperçu comme un élève');
+    const bProf = prof ? h('button', { type: 'button', class: 'btn p', onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        const { contenu } = await envoyerAuProfesseur(client, d, prof, envoi.id);
+        sessionStorage.removeItem(CLE_TEXTE);
+        sessionStorage.removeItem(CLE_RETOUR);
+        sessionStorage.setItem('hop-admin-message', `« ${contenu.titre} » attend la relecture de ${prof.nom}. ${await prevenirProfesseur(contenu.id, prof.nom)}`);
+        location.hash = '#/admin/contenus';
+      } catch (er) { message(fb, false, er.message); e.target.disabled = false; }
+    } }, `Envoyer à ${prof.nom} pour relecture`) : null;
     const bEnregistrer = h('button', { type: 'button', class: 'btn', onclick: (e) => enregistrer(false, e.currentTarget) },
       existant ? 'Mettre à jour' : 'Enregistrer sans publier');
     const bPublier = h('button', { type: 'button', class: 'btn p', onclick: (e) => enregistrer(true, e.currentTarget) },
@@ -239,15 +284,15 @@ export async function vueAdminContenus(profil, query) {
       h('div', { class: 'fb ok' }, 'JSON valide.'),
       h('h3', {}, d.titre),
       h('p', { class: 'small' }, `${d.matiere} · ${d.niveau} · chapitre « ${d.chapitre} »`),
-      h('label', { for: 'origine-contenu' }, 'Pour qui ?'), choix,
-      h('p', { class: 'small' }, 'Une classe : sa version du chapitre, ajoutée à ses cours (deux classes peuvent avoir chacune la leur). '
-        + 'Commun : visible par toutes les classes.'),
-      !origine ? null : h('p', {}, existant
+      prof ? h('p', { class: 'small' }, `Pour la classe « ${nomClasse.get(prof.classeId) ?? '?'} ». Les élèves le verront quand ${prof.nom} l'aura publié.`) : [h('label', { for: 'origine-contenu' }, 'Pour qui ?'), choix,
+        h('p', { class: 'small' }, 'Une classe : sa version du chapitre, ajoutée à ses cours (deux classes peuvent avoir chacune la leur). '
+          + 'Commun : visible par toutes les classes.')],
+      !origine || prof ? null : h('p', {}, existant
         ? `Ce chapitre existe déjà : version ${existant.version} → ${existant.version + 1} (actuellement ${existant.publie ? 'publié' : 'non publié'}). La progression des élèves est gardée tant que les id ne changent pas.`
         : 'Nouveau chapitre.'),
       h('ol', { class: 'couloirs-resume' }, d.couloirs.map((c) => h('li', {},
         c.type === 'bilan' ? 'Bilan' : `${++n}. ${c.titre}`, h('span', { class: 'small' }, ` — ${c.type}, ${detailCouloir(c)}`)))),
-      h('div', { class: 'row' }, bApercu, bEnregistrer, bPublier),
+      h('div', { class: 'row' }, bApercu, ...(prof ? [bProf] : [bEnregistrer, bPublier])),
       fb);
   }
 
@@ -259,10 +304,12 @@ export async function vueAdminContenus(profil, query) {
   const fbListe = blocMessage();
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fbListe, true, dejaDit); }
-  const [{ data: contenus, error }, { data: liens }] = await Promise.all([
-    client.from('contenus').select('id, niveau, matiere, chapitre, titre, version, publie, maj, commun, classe_origine_id').order('matiere').order('chapitre'),
+  const [{ data: contenus, error }, { data: liens }, { data: profs }] = await Promise.all([
+    client.from('contenus').select('id, niveau, matiere, chapitre, titre, version, publie, maj, commun, classe_origine_id, auteur_id').order('matiere').order('chapitre'),
     client.from('classe_contenus').select('classe_id, contenu_id'),
+    client.from('profils').select('id, nom').eq('role', 'professeur'),
   ]);
+  const nomProf = new Map((profs ?? []).map((p) => [p.id, p.nom]));
   const classesDe = new Map();
   for (const l of liens ?? []) {
     if (!classesDe.has(l.contenu_id)) classesDe.set(l.contenu_id, []);
@@ -297,8 +344,8 @@ export async function vueAdminContenus(profil, query) {
   const creations = envoi ? null : await blocCreationsIA(client);
   remplacer(corps,
     creations,
-    envoi ? h('p', { class: 'consigne' }, `Import pour l'envoi « ${envoi.chapitre} » (${envoi.matiere}) de ${envoi.profils?.pseudo ?? '?'}. `
-      + 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.') : null,
+    envoi ? h('p', { class: 'consigne' }, `Import pour l'envoi « ${envoi.chapitre} » (${envoi.matiere}) de ${prof?.nom ?? envoi.profils?.pseudo ?? '?'}. `
+      + (prof ? `${prof.nom} le relira avant de le publier.` : 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.')) : null,
     h('section', { class: 'card' },
       h('h2', {}, 'Importer un contenu'),
       h('div', { class: 'import-json' },
@@ -319,7 +366,7 @@ export async function vueAdminContenus(profil, query) {
         h('div', { class: 'envoi-tete' },
           h('span', { class: 'titre' }, c.titre),
           h('span', { class: `statut ${c.publie ? 'publie' : 'recu'}` }, c.publie ? 'Publié' : 'Non publié')),
-        h('p', { class: 'small' }, `${c.matiere} · ${c.niveau} · version ${c.version} · modifié le ${dateCourte(c.maj)}`),
+        h('p', { class: 'small' }, `${c.matiere} · ${c.niveau} · version ${c.version} · modifié le ${dateCourte(c.maj)}${c.auteur_id ? ` · ${nomProf.get(c.auteur_id) ?? 'professeur'}` : ''}`),
         h('p', { class: 'small classes-contenu' }, pourQui(c)),
         h('div', { class: 'row' },
           h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
