@@ -147,11 +147,15 @@ Connecté avec un compte admin, l'application ouvre quatre onglets :
 - **Relire** (`#/admin/relire/<id>`, sur chaque contenu) : « Vérifier les fautes » d'un chapitre
   publié (les corrections choisies sont publiées en version suivante) et « Ajouter un morceau de
   cours » (l'IA propose seulement des ajouts ; id existants intacts, progression des élèves conservée).
-- **Classes** (`#/admin/classes`) : créer une classe ; pour chacune, code lisible et lien
-  d'invitation (copier, partager, renouveler), inscriptions ouvertes ou fermées, cours à
-  cocher par matière, élèves et familles, changer un élève de classe.
-- **Comptes** (`#/admin/utilisateurs`) : inviter un parent (avec la classe de son enfant), chiffres clés, parents et enfants
-  avec leur activité, renvoi d'invitation, suppression (taper SUPPRIMER).
+- **Classes** (`#/admin/classes`) : classes de l'année, années passées repliées, création. Une
+  classe a quatre onglets : *Élèves* (code et lien d'invitation, familles, changement de classe),
+  *Cours* (à cocher, filtrés par niveau et matière), *Profs*, *Réglages* (inscriptions, classement).
+- **Comptes** (`#/admin/utilisateurs`) : chiffres clés, puis *Familles* (inviter un parent,
+  recherche, filtres par classe et par situation, activité, suppression) et *Professeurs*.
+
+Les écrans parent, professeur et admin partagent `js/vues/gestion.js` (onglets internes, blocs
+repliés, listes filtrables) et `css/gestion.css`. L'API renvoie au plus 1 000 lignes par réponse :
+pour lire une table entière, passer par `toutLire` (`js/util/pages.js`, `_shared/hop.ts`).
 
 L'outil en ligne de commande reste disponible, notamment pour la pile locale :
 

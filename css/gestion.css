@@ -1,0 +1,108 @@
+/* =============================================================================
+   Hop · espaces parent, professeur et admin
+   Écrans qui grandissent avec le nombre de classes et de familles : en-tête
+   compact, onglets internes, blocs repliés, listes filtrables.
+   ============================================================================= */
+
+.hero-gestion { padding-top: calc(22px + var(--safe-top)); padding-bottom: 20px; }
+.hero-gestion h1 { margin: 0; font-size: clamp(28px, 7.4vw, 40px); overflow-wrap: anywhere; }
+.hero-gestion p { margin: 6px 0 0; font-size: 15px; }
+.hero-gestion .fil { margin: 0 0 6px; }
+.hero-gestion .fil a { display: inline-flex; align-items: center; min-height: 32px; }
+.hero-gestion + .band { padding-top: 20px; }
+.titre-gestion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.titre-gestion .btn { flex: none; }
+
+/* --- Onglets internes : restent visibles pendant le défilement --------------- */
+.zone-onglets { min-width: 0; }
+.onglets-internes {
+  position: sticky; top: var(--haut-bandeaux, 0px); z-index: 5;
+  display: flex; gap: 4px; margin: 0 -4px 16px; padding: calc(4px + min(var(--safe-top), 0px)) 4px 4px;
+  border-radius: 16px; background: var(--line);
+}
+.onglets-internes button {
+  flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 6px 8px; border: 0; border-radius: 12px; background: none;
+  font: 600 14px/1.2 Lexend, sans-serif; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.onglets-internes button[aria-selected=true] { background: var(--tar); color: #fff; font-weight: 800; }
+.onglets-internes button:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
+.onglets-internes .compte { margin-left: 5px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .8; }
+@media (display-mode: standalone) { .onglets-internes { top: max(var(--haut-bandeaux, 0px), var(--safe-top)); } }
+
+/* --- Blocs repliés ------------------------------------------------------------- */
+.volet { padding: 0; }
+.volet > summary, .ligne-pliable > summary {
+  display: flex; align-items: center; gap: 4px 12px; min-height: 52px; padding: 10px 16px; cursor: pointer; list-style: none; border-radius: 15px;
+}
+.volet > summary::-webkit-details-marker, .ligne-pliable > summary::-webkit-details-marker { display: none; }
+.volet > summary::after, .ligne-pliable > summary::after {
+  content: ''; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--soft); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); transition: transform .15s;
+}
+.volet[open] > summary::after, .ligne-pliable[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.volet > summary:focus-visible, .ligne-pliable > summary:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
+.volet-titre { font-weight: 700; font-size: 17px; }
+.volet-corps { padding: 0 16px 16px; }
+.volet-corps > :first-child { margin-top: 0; }
+.volet-corps form.nu { margin: 0; padding: 0; border: 0; }
+@media (prefers-reduced-motion: reduce) { .volet > summary::after, .ligne-pliable > summary::after { transition: none; } }
+
+/* Lignes dans une seule carte : trente élèves tiennent en quelques écrans. */
+.lignes { background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 0 var(--line); overflow: clip; }
+.lignes > * + * { border-top: 1px solid var(--line); }
+.lignes > .groupe-liste { margin: 0; padding: 10px 16px; font-size: 14px; font-weight: 700; color: var(--soft); background: var(--bg); }
+.ligne-pliable > summary { border-radius: 0; padding: 8px 16px; }
+.ligne-texte { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.ligne-texte > strong { font-size: 16px; }
+.ligne-fin { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ligne-pliable > summary > .ligne-fin + *, .ligne-pliable > summary > .statut { margin-left: 0; }
+.ligne-pliable > summary::after { margin-left: 0; }
+.ligne-corps { padding: 2px 16px 16px; }
+.ligne-corps > :first-child { margin-top: 0; }
+.lignes .case-cours { margin: 0; padding: 12px 16px; }
+.lignes .case-cours .small { display: block; }
+
+/* --- Listes filtrables ----------------------------------------------------------- */
+.liste-filtrable { min-width: 0; }
+.liste-filtrable input[type=search] { width: 100%; margin: 0; -webkit-appearance: none; appearance: none; }
+.filtres-gestion { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin: 10px 0 0; }
+.filtres-gestion > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.filtres-gestion label { margin: 0 0 4px; font-size: 14px; }
+.filtres-gestion select { width: 100%; text-overflow: ellipsis; }
+.compte-liste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 6px 0; }
+.suite-liste { width: 100%; margin-top: 12px; }
+.liste-chapitres > .groupe-liste { margin: 10px 0 -2px; font-size: 18px; }
+[hidden] { display: none !important; }
+
+/* --- Chiffres clés : toujours trois sur une ligne --------------------------------- */
+.tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tuiles > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 13px; line-height: 1.25; }
+.tuiles strong { display: block; font-size: 24px; line-height: 1.2; color: var(--tar); font-variant-numeric: tabular-nums; }
+
+/* --- Parent ------------------------------------------------------------------------- */
+.enfant .volet { margin-top: 14px; box-shadow: none; background: var(--bg); }
+.enfant .volet .row { margin-top: 12px; }
+.enfant > .btn { width: 100%; margin-top: 14px; }
+.fratrie { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.fratrie a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.fratrie a[aria-current=page] { border-color: var(--tar); background: var(--tar); color: #fff; }
+.detail-etapes summary { min-height: 44px; line-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+@media (min-width: 901px) {
+  .onglets-internes button { font-size: 16px; }
+  .wrap.etroit:has(> .zone-onglets), .wrap.etroit:has(> .liste-filtrable) { max-width: 640px; }
+}
+
+/* Ligne entière cliquable, et menu de changement de classe dans l'en-tête. */
+.ligne-lien { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px; color: var(--ink); text-decoration: none; }
+.ligne-lien::after { content: ''; flex: none; width: 8px; height: 8px; border: solid var(--soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.ligne-lien:focus-visible { outline: 3px solid var(--acc); outline-offset: -3px; }
+.titre-gestion .menu-classe { width: auto; max-width: 100%; margin: 0; padding-right: 36px; font-size: clamp(22px, 6vw, 30px); font-weight: 800; }
+
+.points-a-revoir { margin-bottom: 24px; }
+.points-a-revoir h2 { font-size: 22px; }
+.wrap > .matiere + .volet { margin-top: 26px; }
+.prof-classe { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.prof-classe > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.prof-classe > :first-child .small { display: block; }
+.prof-classe .row { flex: none; margin: 0; }

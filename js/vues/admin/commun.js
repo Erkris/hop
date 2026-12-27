@@ -6,15 +6,22 @@
 // =============================================================================
 
 import { h, remplacer } from '../../util/dom.js';
+import { simplifier } from '../../util/listes.js';
+import { enteteGestion } from '../gestion.js';
+
+export { simplifier };
 
 /** 12 déc. 2026 */
 export const dateCourte = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 /** 12 déc. 2026 à 14:05 */
 export const dateHeure = (iso) => (iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
-/** Bandeau de titre d'un écran admin. */
-export const entete = (titre, texte, ...plus) => h('header', { class: 'band hero' }, h('div', { class: 'wrap' },
-  h('h1', {}, titre), texte ? h('p', {}, texte) : null, ...plus));
+/** Bandeau de titre d'un écran admin ou professeur. */
+export const entete = (titre, texte, ...plus) => {
+  const el = enteteGestion(titre, { sousTitre: texte });
+  el.firstChild.append(...plus.filter(Boolean));
+  return el;
+};
 
 /** Message de retour d'une action : ok = true (vert), false (rouge), null (masqué). */
 export function message(el, ok, ...contenu) {
@@ -28,9 +35,6 @@ export const redessiner = () => window.dispatchEvent(new HashChangeEvent('hashch
 
 /** Écrans admin et professeur : rien sans réseau. */
 export const horsLigne = () => h('p', { class: 'card' }, 'Pas de connexion internet : cet écran a besoin du réseau.');
-
-/** Texte sans accents, en minuscules (comparaisons souples). */
-export const simplifier = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 /** Nom de fichier sûr : « Le conte » → « le-conte ». */
 export const nomFichier = (s) => simplifier(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'hop';

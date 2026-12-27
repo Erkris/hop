@@ -10,7 +10,7 @@
 // Changer VERSION à chaque déploiement pour renouveler le cache.
 // =============================================================================
 
-const VERSION = 'hop-v44';
+const VERSION = 'hop-v45';
 
 const COQUILLE = [
   './',
@@ -20,6 +20,7 @@ const COQUILLE = [
   './css/hop.css',
   './css/couloirs.css',
   './css/ludique.css',
+  './css/gestion.css',
   './fonts/lexend-latin-wght.woff2',
   './icons/favicon.svg',
   './icons/icon-192.png',
@@ -79,6 +80,8 @@ const COQUILLE = [
   './js/util/code-eleve.js',
   './js/util/dom.js',
   './js/util/icones.js',
+  './js/util/listes.js',
+  './js/util/pages.js',
   './js/util/matiere.js',
   './js/util/mascotte.js',
   './js/util/pictos.js',
@@ -92,6 +95,7 @@ const COQUILLE = [
   './js/vues/rejoindre.js',
   './js/vues/connexion.js',
   './js/vues/envois.js',
+  './js/vues/gestion.js',
   './js/vues/lien.js',
   './js/vues/matieres.js',
   './js/vues/moi.js',

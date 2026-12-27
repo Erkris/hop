@@ -22,6 +22,9 @@ import { appeler } from '../../fonctions.js';
 import { cadre } from '../cadre.js';
 import { vueChapitre, vueCouloir } from '../chapitre.js';
 import { blocCreationsIA } from './creation-ia.js';
+import { enteteGestion, listeFiltrable, volet } from '../gestion.js';
+import { nomDeClasse, trierClasses } from '../../util/listes.js';
+import { toutLire } from '../../util/pages.js';
 import {
   entete, dateCourte, message, blocMessage, redessiner, horsLigne, nomFichier, telecharger,
 } from './commun.js';
@@ -161,8 +164,7 @@ export async function enregistrerContenu(client, d, { origine, publier, envoiId 
 export async function vueAdminContenus(profil, query) {
   const corps = h('div', { class: 'wrap etroit pile-admin' });
   const vue = cadre(profil, '#/admin/contenus',
-    entete('Contenus', 'Importe le JSON produit par Claude, vérifie l\'aperçu, puis publie.',
-      h('div', { class: 'row' }, h('a', { class: 'btn clair', href: '#/admin/ia' }, 'Réglages IA'))),
+    enteteGestion('Contenus', { action: h('a', { class: 'btn clair petit', href: '#/admin/ia' }, 'Réglages IA') }),
     h('div', { class: 'band' }, corps));
   if (!navigator.onLine) { remplacer(corps, horsLigne()); return vue; }
   const client = await sb();
@@ -174,8 +176,9 @@ export async function vueAdminContenus(profil, query) {
     const { data } = await client.from('envois').select('id, matiere, chapitre, eleve_id, classe_id, profils(pseudo, nom, classe_id)').eq('id', envoiId).maybeSingle();
     envoi = data;
   }
-  const { data: classes } = await client.from('classes').select('id, nom, annee_scolaire').order('annee_scolaire', { ascending: false }).order('nom');
-  const nomClasse = new Map((classes ?? []).map((c) => [c.id, c.nom]));
+  const { data: brutes } = await client.from('classes').select('id, nom, niveau, annee_scolaire');
+  const classes = trierClasses(brutes ?? []);
+  const nomClasse = new Map(classes.map((c) => [c.id, nomDeClasse(c, classes)]));
   // Pour qui : une classe (id), 'commun' ou 'generique'. Envoi : la classe de l'élève.
   const prof = professeurDe(envoi);
   let origine = envoi?.classe_id ?? envoi?.profils?.classe_id ?? '';
@@ -305,12 +308,13 @@ export async function vueAdminContenus(profil, query) {
   const dejaDit = sessionStorage.getItem('hop-admin-message');
   if (dejaDit) { sessionStorage.removeItem('hop-admin-message'); message(fbListe, true, dejaDit); }
   const [{ data: contenus, error }, { data: liens }, { data: profs }] = await Promise.all([
-    client.from('contenus').select('id, niveau, matiere, chapitre, titre, version, publie, maj, commun, classe_origine_id, auteur_id').order('matiere').order('chapitre'),
-    client.from('classe_contenus').select('classe_id, contenu_id'),
+    toutLire(() => client.from('contenus').select('id, niveau, matiere, chapitre, titre, version, publie, maj, commun, classe_origine_id, auteur_id').order('matiere').order('chapitre').order('id')),
+    toutLire(() => client.from('classe_contenus').select('classe_id, contenu_id').order('contenu_id').order('classe_id')),
     client.from('profils').select('id, nom').eq('role', 'professeur'),
   ]);
   const nomProf = new Map((profs ?? []).map((p) => [p.id, p.nom]));
   const classesDe = new Map();
+  const dansClasse = new Set((liens ?? []).map((l) => `${l.classe_id}|${l.contenu_id}`));
   for (const l of liens ?? []) {
     if (!classesDe.has(l.contenu_id)) classesDe.set(l.contenu_id, []);
     classesDe.get(l.contenu_id).push(nomClasse.get(l.classe_id) ?? '?');
@@ -346,8 +350,7 @@ export async function vueAdminContenus(profil, query) {
     creations,
     envoi ? h('p', { class: 'consigne' }, `Import pour l'envoi « ${envoi.chapitre} » (${envoi.matiere}) de ${prof?.nom ?? envoi.profils?.pseudo ?? '?'}. `
       + (prof ? `${prof.nom} le relira avant de le publier.` : 'Une fois le contenu publié, l\'envoi passera à « Publié » et l\'élève aura le lien vers le chapitre.')) : null,
-    h('section', { class: 'card' },
-      h('h2', {}, 'Importer un contenu'),
+    volet('Importer un JSON', [
       h('div', { class: 'import-json' },
         h('div', { class: 'import-fichier' },
           h('h3', {}, 'Importer un fichier'),
@@ -358,21 +361,32 @@ export async function vueAdminContenus(profil, query) {
           zoneTexte,
           h('p', { class: 'small', id: 'aide-json' }, 'Colle le JSON complet tel que Claude l\'a produit, puis touche « Valider ».'),
           h('div', { class: 'row' }, bVerifier, bColler, bVider))),
-      resultat),
-    h('h2', {}, 'Tous les contenus'),
+      resultat], { ouvert: Boolean(envoi || garde) }),
     fbListe,
     error ? h('p', { class: 'card erreur' }, 'Impossible de charger les contenus.')
-      : h('div', { class: 'liste-chapitres' }, contenus.length ? contenus.map((c) => h('article', { class: 'card envoi' },
-        h('div', { class: 'envoi-tete' },
-          h('span', { class: 'titre' }, c.titre),
-          h('span', { class: `statut ${c.publie ? 'publie' : 'recu'}` }, c.publie ? 'Publié' : 'Non publié')),
-        h('p', { class: 'small' }, `${c.matiere} · ${c.niveau} · version ${c.version} · modifié le ${dateCourte(c.maj)}${c.auteur_id ? ` · ${nomProf.get(c.auteur_id) ?? 'professeur'}` : ''}`),
-        h('p', { class: 'small classes-contenu' }, pourQui(c)),
-        h('div', { class: 'row' },
-          h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
-          h('a', { class: 'btn petit', href: `#/admin/relire/${c.id}` }, 'Relire'),
-          h('button', { type: 'button', class: `btn petit ${c.publie ? 'danger' : 'p'}`, onclick: (e) => basculer(c, e.currentTarget) }, c.publie ? 'Dépublier' : 'Publier'),
-          h('button', { type: 'button', class: 'btn petit', onclick: () => exporter(c) }, 'JSON')))) : h('p', { class: 'card' }, 'Aucun contenu pour l\'instant.')));
+      : listeFiltrable({
+        cle: 'contenus', elements: contenus, mot: 'contenu', indication: 'Chercher un chapitre', classeListe: 'lignes', pas: 25,
+        texte: (c) => `${c.titre} ${c.chapitre} ${c.matiere} ${nomProf.get(c.auteur_id) ?? ''}`,
+        filtres: [
+          { id: 'classe', libelle: 'Classe', tout: 'Toutes', options: [...classes.map((c) => [c.id, nomClasse.get(c.id)]), ['aucune', 'Aucune classe']],
+            garder: (c, v) => (v === 'aucune' ? !c.commun && !classesDe.has(c.id) : c.commun || dansClasse.has(`${v}|${c.id}`)) },
+          { id: 'niveau', libelle: 'Niveau', tout: 'Tous', options: [...new Set(contenus.map((c) => c.niveau))].map((n) => [n, n]), garder: (c, v) => c.niveau === v },
+          { id: 'matiere', libelle: 'Matière', tout: 'Toutes', options: [...new Set(contenus.map((c) => c.matiere))].map((m) => [m, m]), garder: (c, v) => c.matiere === v },
+          { id: 'statut', libelle: 'Statut', tout: 'Tous', options: [['publie', 'Publiés'], ['brouillon', 'Non publiés']], garder: (c, v) => c.publie === (v === 'publie') },
+        ],
+        groupe: (c) => c.matiere,
+        rendre: (c) => h('details', { class: 'ligne-pliable' },
+          h('summary', {},
+            h('span', { class: 'ligne-texte' }, h('strong', {}, c.titre), h('span', { class: 'small' }, `${c.niveau} · ${pourQui(c)}`)),
+            c.publie ? null : h('span', { class: 'statut recu' }, 'Non publié')),
+          h('div', { class: 'ligne-corps' },
+            h('p', { class: 'small' }, `Version ${c.version} · modifié le ${dateCourte(c.maj)}${c.auteur_id ? ` · ${nomProf.get(c.auteur_id) ?? 'professeur'}` : ''}`),
+            h('div', { class: 'row' },
+              h('a', { class: 'btn petit', href: `#/admin/contenu/${c.id}` }, 'Aperçu'),
+              h('a', { class: 'btn petit', href: `#/admin/relire/${c.id}` }, 'Relire'),
+              h('button', { type: 'button', class: `btn petit ${c.publie ? 'danger' : 'p'}`, onclick: (e) => basculer(c, e.currentTarget) }, c.publie ? 'Dépublier' : 'Publier'),
+              h('button', { type: 'button', class: 'btn petit', onclick: () => exporter(c) }, 'JSON')))),
+      }));
   return vue;
 }
 

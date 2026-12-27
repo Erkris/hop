@@ -281,3 +281,15 @@ export function appelInterne(req: Request) {
   const secret = Deno.env.get('NOTIFICATION_SECRET') ?? '';
   return secret !== '' && egaux(req.headers.get('x-hop-secret') ?? '', secret);
 }
+
+export type Page<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
+/** Toutes les lignes d'une table : l'API n'en renvoie que 1 000 à la fois, sans prévenir. */
+export async function toutLire<T>(demander: (de: number, a: number) => Page<T>): Promise<T[]> {
+  const tout: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await demander(de, de + 999);
+    if (error) throw error;
+    tout.push(...data!);
+    if (data!.length < 1000) return tout;
+  }
+}

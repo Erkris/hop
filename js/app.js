@@ -61,8 +61,8 @@ const ROUTES = [
   ['/envoyer', (_, profil, query) => vueEnvoyer(profil, query), [...ELEVE, ...PROF]],
   ['/moi', (_, profil) => vueMoi(profil), TOUS],
   ['/prof', (_, profil) => vueProf(profil), PROF],
-  ['/prof/classe/:id', ({ id }, profil) => vueProfClasse(profil, id), PROF],
-  ['/prof/cours', (_, profil) => vueProfCours(profil), PROF],
+  ['/prof/classe/:id', ({ id }, profil, query) => vueProfClasse(profil, id, query), PROF],
+  ['/prof/cours', (_, profil, query) => vueProfCours(profil, query), PROF],
   ['/prof/cours/:id', ({ id }, profil) => vueProfRelire(profil, id), PROF],
   ['/prof/apercu/:id', ({ id }, profil) => vueProfApercu(profil, id), PROF],
   ['/prof/apercu/:id/:couloir', ({ id, couloir }, profil) => vueProfApercu(profil, id, couloir), PROF],
@@ -85,13 +85,13 @@ const ROUTES = [
   ['/admin/apercu/:couloir', ({ couloir }, profil) => vueApercu(profil, couloir), ADMIN],
   ['/admin/contenu/:id', ({ id }, profil) => vueContenuAdmin(profil, id), ADMIN],
   ['/admin/contenu/:id/:couloir', ({ id, couloir }, profil) => vueContenuAdmin(profil, id, couloir), ADMIN],
-  ['/admin/utilisateurs', (_, profil) => vueAdminUtilisateurs(profil), ADMIN],
+  ['/admin/utilisateurs', (_, profil, query) => vueAdminUtilisateurs(profil, query), ADMIN],
   ['/admin/classes', (_, profil) => vueAdminClasses(profil), ADMIN],
   ['/admin/ia', (_, profil) => vueAdminIA(profil), ADMIN],
   ['/admin/creer', (_, profil) => vueCreerChapitre(profil), ADMIN],
   ['/admin/creation/:id', ({ id }, profil) => vueCreation(profil, id), ADMIN],
   ['/admin/relire/:id', ({ id }, profil) => vueRelireContenu(profil, id), ADMIN],
-  ['/admin/classe/:id', ({ id }, profil) => vueAdminClasse(profil, id), ADMIN],
+  ['/admin/classe/:id', ({ id }, profil, query) => vueAdminClasse(profil, id, query), ADMIN],
 ];
 
 /**

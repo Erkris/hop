@@ -12,7 +12,7 @@
 // =============================================================================
 
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { pointDAcces, ErreurHop, texte, identifiant, nouveauCode, nouveauJeton, changerClasseEleve } from '../_shared/hop.ts';
+import { pointDAcces, ErreurHop, texte, identifiant, nouveauCode, nouveauJeton, changerClasseEleve, toutLire } from '../_shared/hop.ts';
 
 const COLONNES = 'id, nom, niveau, annee_scolaire, code, jeton, inscriptions_ouvertes, cree_le';
 const ANNEE = /^(\d{4})-(\d{4})$/;
@@ -49,17 +49,17 @@ export default {
       case 'lister': {
         const [classes, eleves, cours] = await Promise.all([
           admin.from('classes').select(COLONNES).order('annee_scolaire', { ascending: false }).order('nom'),
-          admin.from('profils').select('classe_id').eq('role', 'eleve'),
-          admin.from('classe_contenus').select('classe_id'),
+          toutLire((de, a) => admin.from('profils').select('classe_id').eq('role', 'eleve').order('id').range(de, a)),
+          toutLire((de, a) => admin.from('classe_contenus').select('classe_id').order('classe_id').order('contenu_id').range(de, a)),
         ]);
-        for (const r of [classes, eleves, cours]) if (r.error) throw r.error;
+        if (classes.error) throw classes.error;
         const compter = (lignes: { classe_id: string }[]) => {
           const n = new Map<string, number>();
           for (const l of lignes) n.set(l.classe_id, (n.get(l.classe_id) ?? 0) + 1);
           return n;
         };
-        const nEleves = compter(eleves.data!);
-        const nCours = compter(cours.data!);
+        const nEleves = compter(eleves);
+        const nCours = compter(cours);
         return { classes: classes.data!.map((c) => ({ ...c, eleves: nEleves.get(c.id) ?? 0, cours: nCours.get(c.id) ?? 0 })) };
       }
 
@@ -69,9 +69,13 @@ export default {
         if (error) throw error;
         // Familles : l'e-mail de chaque parent (dans Auth, inaccessible depuis la page).
         const emails = new Map<string, string | null>();
-        for (const pid of new Set(eleves!.map((e) => e.parent_id))) {
-          const { data } = await admin.auth.admin.getUserById(pid);
-          emails.set(pid, data?.user?.email ?? null);
+        const parents = [...new Set(eleves!.map((e) => e.parent_id))];
+        // Dix à la fois : une classe entière une par une ferait attendre plusieurs secondes.
+        for (let i = 0; i < parents.length; i += 10) {
+          await Promise.all(parents.slice(i, i + 10).map(async (pid) => {
+            const { data } = await admin.auth.admin.getUserById(pid);
+            emails.set(pid, data?.user?.email ?? null);
+          }));
         }
         return {
           classe: c,
