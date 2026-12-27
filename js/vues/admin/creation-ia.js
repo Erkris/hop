@@ -57,11 +57,12 @@ export function boutonCreerDepuisEnvoi(envoi, fb) {
   return h('button', {
     type: 'button', class: 'btn p',
     onclick: async (e) => {
-      e.currentTarget.disabled = true;
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
       try {
         const { generation_id: id } = await appeler('generer-contenu', { action: 'demarrer', envoi_id: envoi.id });
         location.hash = `#/admin/creation/${id}`;
-      } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+      } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
     },
   }, icone('etincelles', { taille: 20 }), ' Créer le chapitre avec l\'IA');
 }
@@ -238,8 +239,9 @@ function blocErreur(gen, fb) {
       h('button', {
         type: 'button', class: 'btn p',
         onclick: async (e) => {
-          e.currentTarget.disabled = true;
-          try { await appeler('generer-contenu', { action: 'reprendre', generation_id: gen.id }); relancer(e.currentTarget); } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+          const bouton = e.currentTarget; // e.currentTarget est vide après un await
+          bouton.disabled = true;
+          try { await appeler('generer-contenu', { action: 'reprendre', generation_id: gen.id }); relancer(bouton); } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
         },
       }, 'Réessayer cette étape'),
       boutonRegenerer(gen, fb),
@@ -253,8 +255,9 @@ function boutonRegenerer(gen, fb) {
     type: 'button', class: 'btn p',
     onclick: async (e) => {
       if (!confirm('Régénérer tout le chapitre ? Les retouches faites seront perdues.')) return;
-      e.currentTarget.disabled = true;
-      try { await appeler('generer-contenu', { action: 'regenerer', generation_id: gen.id, consigne: consigne.value.trim() || undefined }); relancer(e.currentTarget); } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
+      try { await appeler('generer-contenu', { action: 'regenerer', generation_id: gen.id, consigne: consigne.value.trim() || undefined }); relancer(bouton); } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
     },
   }, 'Régénérer');
   zone.append(h('label', { for: 'ia-consigne' }, 'Consigne pour l\'IA (facultatif)'), consigne, h('div', { class: 'row' }, envoyer));
@@ -268,9 +271,10 @@ function boutonAbandonner(gen, fb) {
     type: 'button', class: 'btn danger',
     onclick: async (e) => {
       if (!confirm('Abandonner cette création ? Le brouillon ne sera plus proposé.')) return;
-      e.currentTarget.disabled = true;
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
       const { error } = await (await sb()).from('generations').update({ statut: 'abandonnee' }).eq('id', gen.id);
-      if (error) { message(fb, false, error.message); e.currentTarget.disabled = false; return; }
+      if (error) { message(fb, false, error.message); bouton.disabled = false; return; }
       sessionStorage.setItem('hop-admin-message', 'Création abandonnée.');
       location.hash = '#/admin/contenus';
     },
@@ -291,13 +295,14 @@ function blocActions(gen, client, classes, cout, fb) {
       const r = valider(d);
       if (!r.ok) { message(fb, false, `Le chapitre a encore des erreurs : ${r.erreurs.slice(0, 3).join(' ; ')}`); return; }
       if (!exercicesSurs(d, fb)) return;
-      e.currentTarget.disabled = true;
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
       try {
         const { contenu, suite } = await enregistrerContenu(client, d, { origine: choix.value, publier: true, envoiId: gen.envoi_id });
         await client.from('generations').update({ statut: 'publiee', contenu_id: contenu.id }).eq('id', gen.id);
         sessionStorage.setItem('hop-admin-message', `« ${contenu.titre} » publié (version ${contenu.version}).${suite}`);
         location.hash = '#/admin/contenus';
-      } catch (er) { message(fb, false, er.message); e.currentTarget.disabled = false; }
+      } catch (er) { message(fb, false, er.message); bouton.disabled = false; }
     },
   }, 'Publier');
   const auProfesseur = prof ? h('button', {
@@ -360,13 +365,14 @@ function blocActionsComplement(gen, client, cout, fb) {
       const erreurs = [...elementsModifies(gen.original, d), ...valider(d).erreurs];
       if (erreurs.length) { message(fb, false, `Publication impossible : ${erreurs.slice(0, 3).join(' ; ')}`); return; }
       if (!exercicesSurs(d, fb)) return;
-      e.currentTarget.disabled = true;
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
       // Nouvelle version, seulement si personne n'a modifié le chapitre entre-temps.
       const { data, error } = await client.from('contenus').update({ donnees: d, titre: d.titre, version: gen.version_depart + 1 })
         .eq('id', gen.contenu_id).eq('version', gen.version_depart).select('id, titre, version');
       if (error || !data?.length) {
         message(fb, false, error ? `Publication impossible : ${error.message}` : 'Le chapitre a été modifié depuis le début de l\'ajout : abandonne et recommence.');
-        e.currentTarget.disabled = false;
+        bouton.disabled = false;
         return;
       }
       await client.from('generations').update({ statut: 'publiee' }).eq('id', gen.id);
@@ -479,11 +485,12 @@ function demandeIA(co, ctx) {
     type: 'button', class: 'btn p petit',
     onclick: async (e) => {
       if (!champ.value.trim()) { champ.focus(); return; }
-      e.currentTarget.disabled = true;
+      const bouton = e.currentTarget; // e.currentTarget est vide après un await
+      bouton.disabled = true;
       try {
         await appeler('generer-contenu', { action: 'retoucher', generation_id: ctx.gen.id, couloir_id: co.id, demande: champ.value.trim() });
-        relancer(e.currentTarget);
-      } catch (er) { message(ctx.fb, false, er.message); e.currentTarget.disabled = false; }
+        relancer(bouton);
+      } catch (er) { message(ctx.fb, false, er.message); bouton.disabled = false; }
     },
   }, 'Envoyer à l\'IA');
   zone.append(champ, h('div', { class: 'row' }, envoyer));

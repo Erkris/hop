@@ -19,6 +19,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { pointDAcces, ErreurHop, identifiant, texte } from '../_shared/hop.ts';
 import { photosDeposees } from '../_shared/photos-ia.ts';
 import { lancer } from '../_shared/generation.ts';
+import { couloirsARefaire, libelleEtape, prochaineEtape } from '../_shared/ia-contenu.js';
 
 // --- Démarrage ---------------------------------------------------------------------
 
@@ -54,7 +55,7 @@ async function demarrer(admin: SupabaseClient, corps: Record<string, unknown>) {
 // --- Point d'accès -------------------------------------------------------------------
 
 async function generation(admin: SupabaseClient, id: string) {
-  const { data, error } = await admin.from('generations').select('id, type, statut, brouillon').eq('id', id).maybeSingle();
+  const { data, error } = await admin.from('generations').select('id, type, statut, niveau, matiere, chapitre, plan, brouillon').eq('id', id).maybeSingle();
   if (error) throw error;
   if (!data) throw new ErreurHop(404, 'Création introuvable.');
   return data;
@@ -74,7 +75,13 @@ export default {
       case 'reprendre': {
         const g = await generation(admin, identifiant(corps.generation_id));
         if (g.statut !== 'erreur') throw new ErreurHop(409, 'Cette création n\'est pas en erreur.');
-        await admin.from('generations').update({ statut: 'en_cours', erreur: null, occupe_depuis: null }).eq('id', g.id);
+        // Un couloir écrit mais incorrect est retiré : l'étape suivante le refait.
+        const rates = g.type === 'complement' ? [] : couloirsARefaire(g);
+        const brouillon = rates.length ? { ...g.brouillon, couloirs: g.brouillon.couloirs.filter((c: { id: string }) => !rates.includes(c.id)) } : undefined;
+        const suite = brouillon ? prochaineEtape({ plan: g.plan, brouillon }) : null;
+        await admin.from('generations').update({
+          statut: 'en_cours', erreur: null, occupe_depuis: null, ...(suite ? { brouillon, etape: libelleEtape(g.plan, suite.index) } : {}),
+        }).eq('id', g.id);
         return { lance: await lancer(admin, g.id) };
       }
       case 'regenerer': {

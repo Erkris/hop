@@ -232,6 +232,15 @@ export function prochaineEtape(gen) {
   return index < 0 ? null : { type: 'couloir', index };
 }
 
+/** Couloirs déjà écrits mais incorrects : « Réessayer » les fait refaire, eux seuls. */
+export function couloirsARefaire(gen) {
+  if (!gen.plan) return [];
+  return (gen.brouillon?.couloirs ?? []).filter((c) => {
+    const entree = gen.plan.couloirs.find((x) => x.id === c.id);
+    return entree && validerCouloir(c, gen, gen.plan, entree).length > 0;
+  }).map((c) => c.id);
+}
+
 /** « Couloir 3 sur 7 : Calculer une vitesse » */
 export const libelleEtape = (plan, index) => `Couloir ${index + 1} sur ${plan.couloirs.length} : ${plan.couloirs[index].titre}`;
 
